@@ -80,7 +80,7 @@ export async function appendWorldEvent(
   });
 }
 
-/** 把 world 的裁决写入指定 stage memory，供 stage 下一轮读取。 */
+/** 把 world 的裁决写入指定 stage memory，供 stage 下一回合读取。 */
 export async function appendStageDirective(
   executor: Executor,
   gameId: string,

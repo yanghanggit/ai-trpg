@@ -10,7 +10,7 @@ import type { World } from "../src/game/world-definition/types";
 import { TEST_WORLD } from "./test-world";
 
 /**
- * 工具名属于工具层：只出现在工具定义与本轮任务文本里。system prompt 与
+ * 工具名属于工具层：只出现在工具定义与任务提示词里。system prompt 与
  * openingBriefing 只写世界、身份与规则；工具会改名，内容不该跟着改。
  *
  * 工具名都是小写 snake_case，所以这里直接扫 System prompt 里的 snake_case 词：

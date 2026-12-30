@@ -32,7 +32,7 @@ export type JobResult = {
   stage?: { id: string; name: string };
   /**
    * 推理 loop 是否走到了终结工具。
-   * 没走到时本轮暂存作废、按一次 wait 兜底——这一位留着让控制面能看见。
+   * 没走到时本回合暂存作废、按一次 wait 兜底——这一位留着让控制面能看见。
    */
   loopSuccess?: boolean;
   /**
@@ -62,8 +62,8 @@ export type JobResult = {
   };
   /** 故事总结落在哪个文件（相对仓库根）；只有 `game.story` 填。 */
   path?: string;
-  /** 故事总结跑了几轮推理；只有 `game.story` 填。 */
-  rounds?: number;
+  /** 故事总结跑了几次迭代；只有 `game.story` 填。 */
+  iterations?: number;
   /** 故事总结读了几份记忆；只有 `game.story` 填。 */
   memoriesRead?: number;
   /** 故事总结读过事件流没有；只有 `game.story` 填。 */

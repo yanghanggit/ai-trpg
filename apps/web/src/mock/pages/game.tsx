@@ -109,7 +109,7 @@ function MockStage({
       },
     };
   }, [session.view, draftItems]);
-  // 每次渲染新建数组会让牌库对齐白跑一轮。
+  // 每次渲染新建数组会让牌库对齐白跑一次。
   const actionList = useMemo(() => actionsOf(previewItems, actions), [previewItems, actions]);
   const revealNames = useRevealNames();
   const revealStageNames = useRevealStageNames();

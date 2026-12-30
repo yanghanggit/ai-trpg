@@ -6,8 +6,8 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
-  DEFAULT_STAGE_MAX_ROUNDS,
-  DEFAULT_WORLD_MAX_ROUNDS,
+  DEFAULT_STAGE_MAX_ITERATIONS,
+  DEFAULT_WORLD_MAX_ITERATIONS,
 } from "../src/game/agents/loop-defaults";
 import { runStageTurn } from "../src/game/agents/stage-turn/turn";
 import { applyWorldPlan } from "../src/game/agents/world-turn/arbitrate";
@@ -69,15 +69,15 @@ class ScriptedService implements ChatCompletionService {
   }
 }
 
-/** 按轮次返回不同工具调用；空数组表示这一轮直接 stop。 */
+/** 按迭代返回不同工具调用；空数组表示这一次直接 stop。 */
 class ScriptedRoundsService implements ChatCompletionService {
-  private round = 0;
+  private iteration = 0;
 
-  constructor(private readonly rounds: ToolCall[][]) {}
+  constructor(private readonly iterations: ToolCall[][]) {}
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
-    const toolCalls = this.rounds[this.round] ?? [];
-    this.round += 1;
+    const toolCalls = this.iterations[this.iteration] ?? [];
+    this.iteration += 1;
     return new ChatCompletionResult({
       request,
       aiMessage: { type: "ai", content: "", toolCalls },
@@ -87,12 +87,12 @@ class ScriptedRoundsService implements ChatCompletionService {
   }
 }
 
-describe("turn round budgets", () => {
+describe("turn iteration budgets", () => {
   it("按任务提示正常规划时，定位、通知与收尾能装进预算", () => {
-    // 最坏情况：world 定位、通知、收尾各占一轮，加纠偏上限
-    expect(DEFAULT_WORLD_MAX_ROUNDS).toBe(5);
-    // 最坏情况：stage 通知、环境、区域、通路、通道、收尾各占一轮，加纠偏上限
-    expect(DEFAULT_STAGE_MAX_ROUNDS).toBe(8);
+    // 最坏情况：world 定位、通知、收尾各占一次迭代，加纠偏上限
+    expect(DEFAULT_WORLD_MAX_ITERATIONS).toBe(5);
+    // 最坏情况：stage 通知、环境、区域、通路、通道、收尾各占一次迭代，加纠偏上限
+    expect(DEFAULT_STAGE_MAX_ITERATIONS).toBe(8);
   });
 });
 
@@ -228,7 +228,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     });
     const before = await getGameState(handle.db, created.game.slug);
 
-    // 明确提交空计划 = 本轮没有世界级变更；不写拒绝记忆，也不递增版本。
+    // 明确提交空计划 = 本回合没有世界级变更；不写拒绝记忆，也不递增版本。
     const result = await runWorldTurn(
       handle.db,
       created.game.slug,
@@ -402,10 +402,10 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     expect(result.state.game.status).toBe("active");
   });
 
-  it("轮次用尽时仍落账已暂存的通知", async () => {
+  it("迭代耗尽时仍落账已暂存的通知", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "世界轮次耗尽测试局",
+      name: "世界迭代耗尽测试局",
       world: TEST_WORLD,
     });
     const directive = "门廊的灯灭了。";

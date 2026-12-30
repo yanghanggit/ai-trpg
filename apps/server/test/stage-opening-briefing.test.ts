@@ -32,7 +32,7 @@ const WEATHER_WORLD: World = {
             { key: "weather", label: "天气", value: "暴雨，门廊顶上漏得站不住人" },
             {
               key: "task",
-              label: "这一轮要做的",
+              label: "这一回合要做的",
               value: "把漏进来的雨写进 environment；檐下站不住人",
             },
           ],
@@ -125,8 +125,8 @@ describe.skipIf(!testDatabaseUrl)("舞台开场简报", () => {
     expect(briefs).toHaveLength(1);
     expect(briefs[0]?.content).toContain("# 开场简报");
     expect(briefs[0]?.content).toContain("天气：暴雨，门廊顶上漏得站不住人");
-    expect(briefs[0]?.content).toContain("这一轮要做的：把漏进来的雨写进 environment");
-    // 当回合就看得见：这一轮喂给模型的历史里已经有它。
+    expect(briefs[0]?.content).toContain("这一回合要做的：把漏进来的雨写进 environment");
+    // 当回合就看得见：这一回合喂给模型的历史里已经有它。
     expect(service.history.some((content) => content.includes("# 开场简报"))).toBe(true);
   });
 
@@ -262,7 +262,7 @@ describe.skipIf(!testDatabaseUrl)("舞台开场简报", () => {
           ? {
               ...stage,
               openingBriefing: [
-                { key: "task", label: "这一轮要做的", value: "给守烬人施予「淋湿」" },
+                { key: "task", label: "这一回合要做的", value: "给守烬人施予「淋湿」" },
               ],
             }
           : stage,

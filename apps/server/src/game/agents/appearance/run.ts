@@ -2,7 +2,7 @@ import type { Database } from "../../../db/pool";
 import { describeError } from "../../errors";
 import { assertWorldFaceText } from "../../kernel/addressing/guard";
 import { currentAppearance, findAppearanceByKey } from "../../persistence/appearances";
-import { DEFAULT_APPEARANCE_MAX_ROUNDS } from "../loop-defaults";
+import { DEFAULT_APPEARANCE_MAX_ITERATIONS } from "../loop-defaults";
 import { appearanceKey } from "./key";
 import { appearanceRendererOf } from "./render";
 import { type AppearanceSubject, loadAppearanceSubject } from "./subject";
@@ -56,7 +56,7 @@ export async function renderAppearance(
       forbiddenNames,
       label: call.label,
       actorName: subject.actor.name,
-      maxRounds: params.maxRounds ?? DEFAULT_APPEARANCE_MAX_ROUNDS,
+      maxIterations: params.maxIterations ?? DEFAULT_APPEARANCE_MAX_ITERATIONS,
       ...(params.logger ? { logger: params.logger } : {}),
       ...(params.trace ? { trace: params.trace } : {}),
     });

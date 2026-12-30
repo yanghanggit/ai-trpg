@@ -2,11 +2,11 @@ import type { ActorWithStage } from "../../actor-state/locate";
 import type { GameStateSlice } from "../../kernel/game-state";
 import type { IdentityBinding } from "../../kernel/plan/actor";
 
-/** 同名不阻止，只在本轮结果里提醒冲突；重名时展示退回未命名者，各自保留目标序号。 */
+/** 同名不阻止，只在本回合结果里提醒冲突；重名时展示退回未命名者，各自保留目标序号。 */
 export function describeNameCollision(input: {
   state: GameStateSlice;
   current: ActorWithStage;
-  /** 本轮已经记下的称呼，用来发现同一批次内的重名。 */
+  /** 本回合已经记下的称呼，用来发现同一批次内的重名。 */
   pending: readonly IdentityBinding[];
   binding: IdentityBinding;
 }): string {

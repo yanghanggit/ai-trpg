@@ -125,7 +125,7 @@ export type ActorPlanTxOptions = {
 /**
  * 落账一个 actor 计划：一个事务，失败或拒绝整份丢弃。
  *
- * 拒绝也写进自己的记忆（带当时状态），因为「这轮没成」对 actor 是事实。
+ * 拒绝也写进自己的记忆（带当时状态），因为「这回合没成」对 actor 是事实。
  */
 export async function applyActorPlanTransaction(
   db: Database,
@@ -259,7 +259,7 @@ async function runActorPlanTransaction(
     }
 
     if (plannedExtras > TURN_LIMITS.cognition) {
-      const rejection = `本轮最多 ${TURN_LIMITS.cognition} 条认知，实际提交 ${plannedExtras} 条`;
+      const rejection = `本回合最多 ${TURN_LIMITS.cognition} 条认知，实际提交 ${plannedExtras} 条`;
       await appendMemoryResult(`# 行动结果\n行动被拒绝：${rejection}。`, {
         kind: MEMORY_KINDS.actionRejected,
       });
@@ -515,7 +515,7 @@ async function runActorPlanTransaction(
       }
     }
 
-    // 落账后的状态挂在最后一条行动记忆上；整轮只有认知时不挂。
+    // 落账后的状态挂在最后一条行动记忆上；整回合只有认知时不挂。
     const state = await describeMemoryState(tx, gameId, actorId, world.id, {
       stage: finalStage,
     });

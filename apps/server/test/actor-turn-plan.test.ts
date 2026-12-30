@@ -53,7 +53,7 @@ describe("turn plan session", () => {
     // 位置类动作 + 四句对话在同一个计划里。
     expect(session.draft?.actions).toHaveLength(TURN_LIMITS.dialogue + 1);
     expect(() => session.addAction(say("多出来的一句"))).toThrow(
-      `本轮最多 ${TURN_LIMITS.dialogue} 句对话`,
+      `本回合最多 ${TURN_LIMITS.dialogue} 句对话`,
     );
   });
 
@@ -67,7 +67,7 @@ describe("turn plan session", () => {
     const duplicated = createPlanSession();
     duplicated.addAction(wait());
     expect(() => duplicated.addAction(wait())).toThrow(
-      `本轮位置类最多 ${TURN_LIMITS.position} 个动作`,
+      `本回合位置类最多 ${TURN_LIMITS.position} 个动作`,
     );
 
     const wear = createPlanSession();
@@ -114,7 +114,7 @@ describe("turn plan session", () => {
     }
     expect(() =>
       session.addIdentity({ targetSignatureSeq: signatureSeqOf(99), name: "多出来的人" }),
-    ).toThrow(`本轮最多 ${TURN_LIMITS.cognition} 条认知`);
+    ).toThrow(`本回合最多 ${TURN_LIMITS.cognition} 条认知`);
     // 覆盖已有目标序号不算新增，满额时仍然可以改称呼。
     expect(session.addIdentity({ targetSignatureSeq: signatureSeqOf(1), name: "改过的人" })).toBe(
       "updated",
@@ -125,7 +125,7 @@ describe("turn plan session", () => {
       mixed.noteRoute({ fromStageId: "a", toStageId: `b${index}` });
     }
     expect(() => mixed.noteRouteFailure({ toStageRef: "不存在", reason: "unknown_stage" })).toThrow(
-      `本轮最多 ${TURN_LIMITS.cognition} 条认知`,
+      `本回合最多 ${TURN_LIMITS.cognition} 条认知`,
     );
   });
 

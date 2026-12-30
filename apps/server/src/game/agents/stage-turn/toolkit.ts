@@ -20,7 +20,7 @@ import {
 } from "./tools";
 
 /**
- * 一个仲裁动作的两个接口：给模型看的工具形状，与把参数写进本轮计划的那一步。
+ * 一个仲裁动作的两个接口：给模型看的工具形状，与把参数写进本回合计划的那一步。
  *
  * 与 actor 侧同样的理由：一张表而不是两张平行表，`Record<StageActionKind, …>`
  * 保证新增仲裁动作时不会漏掉一半。工具形状按本舞台此刻的可供性生成。
@@ -57,7 +57,7 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
         );
       }
       session.setEnvironment(environment);
-      return "environment 已加入本轮计划";
+      return "environment 已加入本回合计划";
     },
   },
   apply_status_effect: {
@@ -66,14 +66,14 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
     available: (context) => context.effectTargetKeys.length > 0,
     apply: (session, args) => {
       session.addEffect(narrow(parseApplyStatusEffect(args), "apply_status_effect"));
-      return "状态效果已加入本轮计划";
+      return "状态效果已加入本回合计划";
     },
   },
   notify_world: {
     build: () => buildNotifyWorldTool(),
     apply: (session, args) => {
       session.addNotification(parseWorldNotification(args));
-      return "通知已加入本轮计划";
+      return "通知已加入本回合计划";
     },
   },
   open_passage: {
@@ -81,7 +81,7 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
     available: (context) => context.sealed.length > 0,
     apply: (session, args) => {
       session.addPassage(narrow(parseOpenPassage(args), "open_passage").targetStageSeq);
-      return "通道开启已加入本轮计划";
+      return "通道开启已加入本回合计划";
     },
   },
   update_zone: {
@@ -89,7 +89,7 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
     available: (context) => context.zoneKeys.length > 0,
     apply: (session, args) => {
       session.addZone(narrow(parseUpdateZone(args), "update_zone"));
-      return "区域现状已加入本轮计划";
+      return "区域现状已加入本回合计划";
     },
   },
   update_gate: {
@@ -97,7 +97,7 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
     available: (context) => context.gateKeys.length > 0,
     apply: (session, args) => {
       session.addGate(narrow(parseUpdateGate(args), "update_gate"));
-      return "通路现状已加入本轮计划";
+      return "通路现状已加入本回合计划";
     },
   },
 };

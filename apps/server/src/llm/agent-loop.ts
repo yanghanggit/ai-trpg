@@ -1,7 +1,7 @@
 /**
  * 通用 agentic 循环（provider 无关）。
  *
- * 循环只管机制：按轮发请求、维护消息历史、执行工具、通讯重试与落轨迹。
+ * 循环只管机制：逐次迭代发请求、维护消息历史、执行工具、通讯重试与落轨迹。
  * 何时算完成、stop 后要不要纠偏，由调用方通过策略钩子决定；provider 由调用方注入。
  */
 
@@ -43,13 +43,13 @@ export type AgentLoopInput = {
   service: ChatCompletionService;
 };
 
-export type AgentLoopRoundContext = {
-  round: number;
-  maxRounds: number;
+export type AgentLoopIterationContext = {
+  iteration: number;
+  maxIterations: number;
 };
 
-/** 每轮请求前的覆盖项；省略的字段沿用 loop 的当前值。 */
-export type AgentLoopRoundPlan = {
+/** 每次迭代请求前的覆盖项；省略的字段沿用 loop 的当前值。 */
+export type AgentLoopIterationPlan = {
   prompt?: string;
   toolChoice?: ToolChoice;
 };
@@ -66,29 +66,29 @@ export type AgentLoopToolOutcome = {
 
 export type AgentLoopOptions = {
   mutateMessages?: boolean;
-  maxRounds?: number;
+  maxIterations?: number;
   toolChoice?: ToolChoice;
   thinking?: boolean;
   /** 单次 completion 的超时；省略时由 provider 决定。 */
   timeoutMs?: number;
-  /** 可重试的通讯失败就地重发：不计入 `maxRounds`，也不单独记一轮。 */
+  /** 可重试的通讯失败就地重发：不计入 `maxIterations`，也不单独记一次迭代。 */
   retry?: {
     /** 默认 0。 */
     attempts?: number;
     /** 退避基数（毫秒）：第 n 次重试前等待 `delayMs * 2^(n-1)`，默认 500。 */
     delayMs?: number;
   };
-  /** 每轮开始叫一次；一轮一次模型调用，这是进度的最细粒度。 */
-  onRound?: (round: number, maxRounds: number) => void;
-  /** 每轮请求前调用，可覆盖本次请求的 prompt 与 toolChoice。 */
-  beforeRound?: (
-    context: AgentLoopRoundContext & { prompt: string },
-  ) => AgentLoopRoundPlan | undefined;
+  /** 每次迭代开始叫一次；一次迭代一次模型调用，这是进度的最细粒度。 */
+  onIteration?: (iteration: number, maxIterations: number) => void;
+  /** 每次迭代请求前调用，可覆盖本次请求的 prompt 与 toolChoice。 */
+  beforeIteration?: (
+    context: AgentLoopIterationContext & { prompt: string },
+  ) => AgentLoopIterationPlan | undefined;
   /** `finishReason === "stop"` 且无工具调用时调用；默认 `done`。 */
-  onStop?: (context: AgentLoopRoundContext) => AgentLoopStopDecision;
+  onStop?: (context: AgentLoopIterationContext) => AgentLoopStopDecision;
   /** 一批工具调用执行完后调用；默认 `continue`。 */
   onToolResults?: (
-    context: AgentLoopRoundContext & { outcomes: readonly AgentLoopToolOutcome[] },
+    context: AgentLoopIterationContext & { outcomes: readonly AgentLoopToolOutcome[] },
   ) => "done" | "continue";
   inputMetadata?: Readonly<MessageMetadata>;
   loopId?: string;
@@ -97,20 +97,22 @@ export type AgentLoopOptions = {
   trace?: TraceContext;
 };
 
-export type AgentLoopRound = {
+export type AgentLoopIteration = {
   completion: ChatCompletionResult;
   appended: ChatMessage[];
 };
 
 /**
- * loop 失败的可解释原因：取最后一轮 provider 错误的消息。
+ * loop 失败的可解释原因：取最后一次迭代 provider 错误的消息。
  *
  * 没有 provider 错误时返回 undefined——那是「模型没按约定提交」这类业务原因，
  * 由调用方补自己的说法，基建不替业务解释。
  */
 export function loopErrorReason(loop: AgentLoopResult): string | undefined {
-  return loop.rounds
-    .flatMap((round) => (round.completion.error ? [round.completion.error.message] : []))
+  return loop.iterations
+    .flatMap((iteration) =>
+      iteration.completion.error ? [iteration.completion.error.message] : [],
+    )
     .at(-1);
 }
 
@@ -119,7 +121,7 @@ export class AgentLoopResult {
   readonly startIndex: number;
   readonly endIndex: number;
   readonly messages: ChatMessage[];
-  readonly rounds: AgentLoopRound[];
+  readonly iterations: AgentLoopIteration[];
   readonly startMessage: HumanMessage | undefined;
 
   constructor(init: {
@@ -127,14 +129,14 @@ export class AgentLoopResult {
     startIndex: number;
     endIndex: number;
     messages: ChatMessage[];
-    rounds: AgentLoopRound[];
+    iterations: AgentLoopIteration[];
     startMessage?: HumanMessage;
   }) {
     this.success = init.success;
     this.startIndex = init.startIndex;
     this.endIndex = init.endIndex;
     this.messages = init.messages;
-    this.rounds = init.rounds;
+    this.iterations = init.iterations;
     this.startMessage = init.startMessage;
   }
 
@@ -149,7 +151,7 @@ export class AgentLoopResult {
 
 class LoopSpanTracker {
   readonly startIndex: number;
-  readonly rounds: AgentLoopRound[] = [];
+  readonly iterations: AgentLoopIteration[] = [];
   private readonly history: ChatMessage[];
   private readonly loopId: string | undefined;
   private startMarked = false;
@@ -169,10 +171,10 @@ class LoopSpanTracker {
     this.history.push({ type: "human", content, metadata });
   }
 
-  recordRound(completion: ChatCompletionResult, roundStart: number): void {
-    this.rounds.push({
+  recordIteration(completion: ChatCompletionResult, iterationStart: number): void {
+    this.iterations.push({
       completion,
-      appended: this.history.slice(roundStart),
+      appended: this.history.slice(iterationStart),
     });
   }
 
@@ -194,7 +196,7 @@ class LoopSpanTracker {
       startIndex: this.startIndex,
       endIndex: this.history.length,
       messages: this.history,
-      rounds: this.rounds,
+      iterations: this.iterations,
       startMessage: candidate && isHumanMessage(candidate) ? candidate : undefined,
     });
   }
@@ -223,13 +225,13 @@ export async function agentLoop(
   const { name, site, inputMessage, messages, tools, handlers, service } = input;
   const {
     mutateMessages = true,
-    maxRounds = 5,
+    maxIterations = 5,
     toolChoice = "auto",
     thinking = false,
     timeoutMs,
     retry,
-    onRound,
-    beforeRound,
+    onIteration,
+    beforeIteration,
     onStop,
     onToolResults,
     inputMetadata,
@@ -240,8 +242,8 @@ export async function agentLoop(
   const retryAttempts = retry?.attempts ?? 0;
   const retryDelayMs = retry?.delayMs ?? 500;
 
-  if (!Number.isInteger(maxRounds) || maxRounds < 1) {
-    throw new RangeError("maxRounds 必须为 >= 1 的整数");
+  if (!Number.isInteger(maxIterations) || maxIterations < 1) {
+    throw new RangeError("maxIterations 必须为 >= 1 的整数");
   }
   if (!Number.isInteger(retryAttempts) || retryAttempts < 0) {
     throw new RangeError("retry.attempts 必须为 >= 0 的整数");
@@ -255,13 +257,13 @@ export async function agentLoop(
   const tracker = new LoopSpanTracker(history, loopId);
 
   try {
-    for (let round = 1; round <= maxRounds; round += 1) {
-      logger.debug(`[agent_loop:${name}] 第 ${round}/${maxRounds} 轮`);
-      onRound?.(round, maxRounds);
-      const plan = beforeRound?.({ round, maxRounds, prompt: currentPrompt });
+    for (let iteration = 1; iteration <= maxIterations; iteration += 1) {
+      logger.debug(`[agent_loop:${name}] 第 ${iteration}/${maxIterations} 次推理`);
+      onIteration?.(iteration, maxIterations);
+      const plan = beforeIteration?.({ iteration, maxIterations, prompt: currentPrompt });
       const prompt = plan?.prompt ?? currentPrompt;
-      const roundToolChoice = plan?.toolChoice ?? toolChoice;
-      const roundStart = history.length;
+      const iterationToolChoice = plan?.toolChoice ?? toolChoice;
+      const iterationStart = history.length;
 
       const request = new ChatCompletionRequest({
         label: name,
@@ -269,7 +271,7 @@ export async function agentLoop(
         inputMessage: prompt,
         messages: history,
         tools,
-        toolChoice: roundToolChoice,
+        toolChoice: iterationToolChoice,
         thinking,
         ...(timeoutMs === undefined ? {} : { timeoutMs }),
       });
@@ -280,7 +282,7 @@ export async function agentLoop(
 
         await traceEvent(trace, {
           event: "llm_call",
-          round,
+          iteration,
           ...attemptMark,
           ...(loopId === undefined ? {} : { loopId }),
           label: name,
@@ -302,7 +304,7 @@ export async function agentLoop(
 
         await traceEvent(trace, {
           event: "llm_result",
-          round,
+          iteration,
           ...attemptMark,
           ...(loopId === undefined ? {} : { loopId }),
           label: name,
@@ -332,22 +334,22 @@ export async function agentLoop(
 
         const delayMs = retryDelayMs * 2 ** (attempt - 1);
         logger.warn(
-          `[agent_loop:${name}] 第 ${round} 轮第 ${attempt} 次请求失败（${completion.error.kind}），${delayMs}ms 后就地重试`,
+          `[agent_loop:${name}] 第 ${iteration} 次推理第 ${attempt} 次请求失败（${completion.error.kind}），${delayMs}ms 后就地重试`,
         );
         await sleep(delayMs);
       }
 
       if (completion.error) {
         logger.error(
-          `[agent_loop:${name}] LLM 请求失败，第 ${round} 轮，中止本轮: ${completion.error.message}`,
+          `[agent_loop:${name}] LLM 请求失败，第 ${iteration} 次推理，中止本次迭代: ${completion.error.message}`,
         );
-        tracker.recordRound(completion, roundStart);
+        tracker.recordIteration(completion, iterationStart);
         continue;
       }
 
       if (prompt.length > 0) {
-        // 本轮提示只服务这一次请求：之后没有下一轮会用到，也不该留进记忆。
-        if (round < maxRounds) {
+        // 本次提示只服务这一次请求：之后没有下一次迭代会用到，也不该留进记忆。
+        if (iteration < maxIterations) {
           tracker.appendStartMessage(prompt, inputMetadata);
         }
         currentPrompt = "";
@@ -356,27 +358,27 @@ export async function agentLoop(
       const aiMessage = completion.aiMessage;
       if (!aiMessage) {
         logger.error(`[agent_loop:${name}] LLM 回复消息为空，中止`);
-        tracker.recordRound(completion, roundStart);
+        tracker.recordIteration(completion, iterationStart);
         return tracker.buildResult(false);
       }
 
       history.push(aiMessage);
 
       if (completion.finishReason === "stop") {
-        const decision = onStop?.({ round, maxRounds }) ?? { action: "done" };
+        const decision = onStop?.({ iteration, maxIterations }) ?? { action: "done" };
         if (decision.action === "done") {
-          logger.debug(`[agent_loop:${name}] LLM stop，第 ${round} 轮`);
-          tracker.recordRound(completion, roundStart);
+          logger.debug(`[agent_loop:${name}] LLM stop，第 ${iteration} 次推理`);
+          tracker.recordIteration(completion, iterationStart);
           return tracker.buildResult(true);
         }
         if (decision.action === "fail") {
-          logger.error(`[agent_loop:${name}] LLM stop 后按策略中止，第 ${round} 轮`);
-          tracker.recordRound(completion, roundStart);
+          logger.error(`[agent_loop:${name}] LLM stop 后按策略中止，第 ${iteration} 次推理`);
+          tracker.recordIteration(completion, iterationStart);
           return tracker.buildResult(false);
         }
-        logger.warn(`[agent_loop:${name}] LLM stop 后按策略注入重试，第 ${round} 轮`);
+        logger.warn(`[agent_loop:${name}] LLM stop 后按策略注入重试，第 ${iteration} 次推理`);
         history.push({ type: "human", content: decision.message });
-        tracker.recordRound(completion, roundStart);
+        tracker.recordIteration(completion, iterationStart);
         continue;
       }
 
@@ -384,7 +386,7 @@ export async function agentLoop(
         logger.error(
           `[agent_loop:${name}] 意外的 finishReason=${JSON.stringify(completion.finishReason)}，中止`,
         );
-        tracker.recordRound(completion, roundStart);
+        tracker.recordIteration(completion, iterationStart);
         return tracker.buildResult(false);
       }
 
@@ -415,15 +417,15 @@ export async function agentLoop(
         outcomes.push({ name: toolCall.function.name, succeeded });
       }
 
-      tracker.recordRound(completion, roundStart);
+      tracker.recordIteration(completion, iterationStart);
 
-      if (onToolResults?.({ round, maxRounds, outcomes }) === "done") {
-        logger.debug(`[agent_loop:${name}] 第 ${round} 轮工具调用后结束循环`);
+      if (onToolResults?.({ iteration, maxIterations, outcomes }) === "done") {
+        logger.debug(`[agent_loop:${name}] 第 ${iteration} 次推理工具调用后结束循环`);
         return tracker.buildResult(true);
       }
     }
 
-    logger.error(`[agent_loop:${name}] 达到最大轮次限制 ${maxRounds}，中止`);
+    logger.error(`[agent_loop:${name}] 达到最大迭代次数限制 ${maxIterations}，中止`);
     return tracker.buildResult(false);
   } finally {
     // 异常 / 取消路径也补打终点标记，避免留下悬空起点。

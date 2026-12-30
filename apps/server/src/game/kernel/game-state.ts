@@ -59,7 +59,7 @@ export type TurnDelivery = {
 
 export type ActorTurnResult = TurnDelivery & {
   ok: boolean;
-  /** 本轮交给落账层的计划（含 wait 兜底与排序）；是否落账看 `ok`。 */
+  /** 本回合交给落账层的计划（含 wait 兜底与排序）；是否落账看 `ok`。 */
   plan: ActorPlan;
   /** agent loop 有没有按计划收尾；玩家提交的回合没有循环，省略。 */
   loopSuccess?: boolean;
@@ -99,16 +99,16 @@ export type StageEffectOutcome = {
 
 export type StageTurnResult = TurnDelivery & {
   ok: boolean;
-  /** 本轮产生的计划；没写也没收尾时为 null，是否落账看 `ok`。 */
+  /** 本回合产生的计划；没写也没收尾时为 null，是否落账看 `ok`。 */
   plan: StagePlan | null;
   loopSuccess: boolean;
-  /** 本轮施予的回执；`appearanceChanged` 的那些由 `advanceStage` 补外观重算。 */
+  /** 本回合施予的回执；`appearanceChanged` 的那些由 `advanceStage` 补外观重算。 */
   effects: StageEffectOutcome[];
 };
 
 export type WorldTurnResult = TurnDelivery & {
   ok: boolean;
-  /** 本轮产生的计划；没写也没收尾时为 null，是否落账看 `ok`。 */
+  /** 本回合产生的计划；没写也没收尾时为 null，是否落账看 `ok`。 */
   plan: WorldPlan | null;
   loopSuccess: boolean;
 };
@@ -116,5 +116,5 @@ export type WorldTurnResult = TurnDelivery & {
 /** 回合的三个阶段：出计划（模型）、落账（写事务）、`finalizing`（落账之后的结算与送达）。 */
 export type TurnStep = "planning" | "applying" | "finalizing";
 
-/** 阶段回调：`detail` 只放一句人能读的补充（例如「第 2/4 轮」）。 */
+/** 阶段回调：`detail` 只放一句人能读的补充（例如「第 2/4 次推理」）。 */
 export type TurnStepReporter = (step: TurnStep, detail?: string) => void | Promise<void>;

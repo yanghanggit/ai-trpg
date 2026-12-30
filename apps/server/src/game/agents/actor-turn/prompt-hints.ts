@@ -5,11 +5,11 @@ import type { ActorTurnContext } from "./context";
 import { ACTOR_TOOL_NAMES } from "./tool-names";
 
 /**
- * 任务提示词里的「按能力出现的提示」：每条只管一件事，空字符串表示这轮不适用。
+ * 任务提示词里的「按能力出现的提示」：每条只管一件事，空字符串表示本回合不适用。
  *
  * 分工是硬的：**单个工具怎么用、参数与代价，写在工具描述里**（工具只在能做的时候出现在
  * 列表里，所以这类规则天然按能力出现，不需要在提示词里再抄一遍）。这里只放工具描述
- * 管不了的事——跨工具的先后顺序，以及本轮没有对应工具可调时的取舍。
+ * 管不了的事——跨工具的先后顺序，以及本回合没有对应工具可调时的取舍。
  *
  * 工具名一律从工具定义里取，与工具表同源；提示里不写死名字。
  *
@@ -61,7 +61,7 @@ const unarmedHint: Hint = (context) => {
   }
   return context.allowed.includes("brawl")
     ? `当前没有能出手的武器：近战只能用 ${ACTION_TOOL_NAMES.brawl}（身体攻击，不吃武器数值）。`
-    : `当前既没有能出手的武器，也没有 ${ACTION_TOOL_NAMES.brawl}：本轮无法发起攻击。`;
+    : `当前既没有能出手的武器，也没有 ${ACTION_TOOL_NAMES.brawl}：本回合无法发起攻击。`;
 };
 
 const movementHint: Hint = (context) => {
@@ -104,15 +104,15 @@ const HINTS: readonly Hint[] = [
   movementHint,
 ];
 
-/** 最后一轮的临时提示：拼在本次 inputMessage 上，不进记忆。 */
-export function buildFinalRoundHint(finishTurn: string): string {
+/** 最后一次迭代的临时提示：拼在本次 inputMessage 上，不进记忆。 */
+export function buildFinalIterationHint(finishTurn: string): string {
   return [
-    "# 最后一轮",
-    `这是本回合最后一次推理机会，本次回复之后本轮结束。已决定做什么，就在这次回复里同时调用动作工具与 ${finishTurn}；仍需信息就在这次回复里一并调完查询工具并立即收尾，不要再留到下一轮。`,
+    "# 最后一次推理",
+    `这是本回合最后一次推理机会，本次回复之后不再有新的推理。已决定做什么，就在这次回复里同时调用动作工具与 ${finishTurn}；仍需信息就在这次回复里一并调完查询工具并立即收尾，不要再留到下一次推理。`,
   ].join("\n");
 }
 
-/** 把本轮适用的提示按固定顺序各占一行；没有一条适用时返回空串。 */
+/** 把适用于本回合的提示按固定顺序各占一行；没有一条适用时返回空串。 */
 export function renderHints(context: ActorTurnContext): string {
   return HINTS.map((hint) => hint(context))
     .filter((hint) => hint.length > 0)

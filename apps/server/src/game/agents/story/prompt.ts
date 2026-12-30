@@ -5,7 +5,7 @@ import { worldFunctionPrompt } from "../world-function";
 import { STORY_TOOL_NAMES } from "./tool-names";
 
 /**
- * 故事整理的提示词：宪法来自世界职能，任务只说明这一轮要读什么、写成什么样。
+ * 故事整理的提示词：宪法来自世界职能，任务只说明要读什么、写成什么样。
  *
  * 只依赖状态与记忆条数，不碰数据库；回合怎么跑在 `turn.ts`。
  */
@@ -28,7 +28,7 @@ export function buildStoryInput(state: GameState, memories: readonly AgentMemory
 
 游戏可能仍在进行，也可能已经结束；只根据当前已经发生的记忆和事件写作，不要虚构尚未发生的结局。
 
-# 本轮任务
+# 本次任务
 
 写一段完整、连贯的故事：开头、发展、冲突与当前阶段的收束，能解释关键角色为什么行动；保留关键因果、关系、道具、地点与结局。
 

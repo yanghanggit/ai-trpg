@@ -34,7 +34,7 @@ import { loadWorldByGame } from "../../persistence/worlds";
 import { stageSceneryChoices } from "../../stage-state/zones";
 import { combatReadoutOf } from "../../values/readout";
 import { resolveRuleSnapshot } from "../../values/rule-snapshot";
-import { DEFAULT_AFFIX_MAX_ROUNDS } from "../loop-defaults";
+import { DEFAULT_AFFIX_MAX_ITERATIONS } from "../loop-defaults";
 import { runTurnLoop } from "../turn-loop/turn";
 import { buildAffixPrompt, buildAffixSystemPrompt } from "./prompt";
 import { AFFIX_TOOL_NAMES } from "./tool-names";
@@ -282,7 +282,7 @@ async function evaluateAffix(
     },
     [tools.submitAffix],
     {
-      maxRounds: DEFAULT_AFFIX_MAX_ROUNDS,
+      maxIterations: DEFAULT_AFFIX_MAX_ITERATIONS,
       // 词缀是静态结算后的补充：失败只等于少一次追加，不为它额外等待重试。
       errorRetries: 0,
       loopId: randomUUID(),
@@ -291,8 +291,8 @@ async function evaluateAffix(
   );
 
   if (!loop.success) {
-    const failure = loop.rounds
-      .flatMap((round) => (round.completion.error ? [round.completion.error] : []))
+    const failure = loop.iterations
+      .flatMap((iteration) => (iteration.completion.error ? [iteration.completion.error] : []))
       .at(-1);
     return {
       actorName: actor.name,

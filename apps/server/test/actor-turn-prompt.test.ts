@@ -166,12 +166,12 @@ describe("actor 任务提示词", () => {
     );
   });
 
-  it("三步流程按「查与记 → 做 → 收尾」给出额度与本轮可用的动作", () => {
+  it("三步流程按「查与记 → 做 → 收尾」给出额度与本回合可用的动作", () => {
     const task = renderTask(stubContext({ allowed: ["say", "move"] }), 5);
 
-    expect(task).toContain("# 本轮任务");
+    expect(task).toContain("# 本回合任务");
     expect(task).toContain(
-      `约束：最多 ${TURN_LIMITS.dialogue} 句对话、${TURN_LIMITS.cognition} 条认知、5 轮推理；` +
+      `约束：最多 ${TURN_LIMITS.dialogue} 句对话、${TURN_LIMITS.cognition} 条认知、5 次推理；` +
         "动作段只取自身、换装、对外、位置四类之一（自身类至多 1 个、换装类不限条数、对外类至多 1 个、位置类至多 1 个）",
     );
     expect(task).toContain("1. 查与记");

@@ -33,7 +33,7 @@ describe("核对自己抓得住违规", () => {
 
   const TASK = [
     "export function buildXInput(): string {",
-    '  return "# 本轮任务\\n这一段是任务提示词，长度足够长。";',
+    '  return "# 本回合任务\\n这一段是任务提示词，长度足够长。";',
     "}",
     "",
   ].join("\n");

@@ -39,7 +39,7 @@ export async function resolvePlan(
   const resolved: ResolvedAction[] = [];
   // actor-facing 目标只走当前舞台的签名序号；名字与 id 都不从解析器进入。
   const visibleTarget = (signatureSeq: SignatureSeq) => lookupVisible(stage.id, signatureSeq);
-  // 归属与装备在本轮解析期不回灌：本回合的卸下/换上要到下一回合才影响可用动作。
+  // 归属与装备在本回合解析期不回灌：本回合的卸下/换上要到下一回合才影响可用动作。
   const sources = await resolveActionSources(executor, actorRow.actor);
   const allowed = allowedActionKinds(actorRow.actor.actions, sources.slot, sources.held);
 

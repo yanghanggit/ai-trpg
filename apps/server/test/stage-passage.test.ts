@@ -40,7 +40,7 @@ class ScriptedService implements ChatCompletionService {
   }
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
-    // 每次只返回一步，未用完的调用留到下一轮；脚本耗尽后返回空调用结束 loop。
+    // 每次只返回一步，未用完的调用留到下一次迭代；脚本耗尽后返回空调用结束 loop。
     const toolCalls = this.pending.splice(0, 1);
     return new ChatCompletionResult({
       request,
@@ -51,7 +51,7 @@ class ScriptedService implements ChatCompletionService {
   }
 }
 
-/** 记录本轮暴露的工具名，然后提交一个空计划（用于观察能力过滤）。 */
+/** 记录本回合暴露的工具名，然后提交一个空计划（用于观察能力过滤）。 */
 class ToolCaptureService implements ChatCompletionService {
   tools: string[] = [];
 

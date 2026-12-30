@@ -3,10 +3,10 @@ import { expect, it } from "vitest";
 import TurnRunningDialog from "./TurnRunningDialog";
 
 it("回合弹窗居中阻塞：显示转圈与进度，按 ESC 不关闭", () => {
-  render(<TurnRunningDialog progress="第 3/4 轮" />);
+  render(<TurnRunningDialog progress="第 3/4 次推理" />);
 
   const dialog = screen.getByRole("dialog", { name: "回合进行中" });
-  expect(dialog).toHaveTextContent("第 3/4 轮");
+  expect(dialog).toHaveTextContent("第 3/4 次推理");
   expect(dialog.querySelector(".busy-dialog__spinner")).not.toBeNull();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 

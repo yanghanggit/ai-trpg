@@ -222,7 +222,7 @@ function toolCallResult(
   });
 }
 
-/** 只记录本轮装配了哪些工具，然后交一份空转计划。 */
+/** 只记录本回合装配了哪些工具，然后交一份空转计划。 */
 class ToolCaptureService implements ChatCompletionService {
   tools: string[] = [];
 
@@ -1732,7 +1732,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       { service, inferenceService: silentService },
     );
     expect(strikeResult.ok).toBe(true);
-    // 到达 agent 轮数上限后放弃追加，不重试到回合外。
+    // 到达 agent 迭代次数上限后放弃追加，不重试到回合外。
     expect(service.calls).toBe(3);
 
     const state = await getGameState(handle.db, created.game.slug);

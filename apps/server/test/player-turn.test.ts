@@ -107,7 +107,7 @@ describe("player turn request", () => {
     const dialogues = playerTurnSchema.safeParse({ actions: tooManyDialogues });
     expect(dialogues.success).toBe(false);
     expect(dialogues.error?.issues[0]?.message).toContain(
-      `本轮最多 ${TURN_LIMITS.dialogue} 句对话`,
+      `本回合最多 ${TURN_LIMITS.dialogue} 句对话`,
     );
 
     // 动作段跨类：位置 + 自身互斥。
@@ -123,7 +123,7 @@ describe("player turn request", () => {
     });
     expect(repeated.success).toBe(false);
     expect(repeated.error?.issues[0]?.message).toContain(
-      `本轮位置类最多 ${TURN_LIMITS.position} 个动作`,
+      `本回合位置类最多 ${TURN_LIMITS.position} 个动作`,
     );
 
     // 动作只有列表一种写法：裸动作是空回合。

@@ -35,7 +35,7 @@ function submitStagePlan(): ToolCall {
   return call("finish_stage_turn");
 }
 
-/** 一轮里返回给定调用；同时记录本轮暴露的工具与输入。 */
+/** 一个回合里返回给定调用；同时记录本回合暴露的工具与输入。 */
 class ScriptedService implements ChatCompletionService {
   tools: string[] = [];
   input = "";

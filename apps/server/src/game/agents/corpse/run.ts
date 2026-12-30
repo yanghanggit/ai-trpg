@@ -6,7 +6,7 @@ import { bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { renderWithMemory } from "../bypass/render";
 import type { MemoryTarget } from "../bypass/target";
 import type { MemoryRenderOptions } from "../bypass/types";
-import { DEFAULT_CONDITION_MAX_ROUNDS } from "../loop-defaults";
+import { DEFAULT_CONDITION_MAX_ITERATIONS } from "../loop-defaults";
 import { buildSubmitConditionTool, parseCondition } from "./tool";
 import type { ConditionOutcome } from "./types";
 
@@ -22,7 +22,7 @@ export async function inferCondition(
     target,
     {
       inputMessage,
-      maxRounds: options.maxRounds ?? DEFAULT_CONDITION_MAX_ROUNDS,
+      maxIterations: options.maxIterations ?? DEFAULT_CONDITION_MAX_ITERATIONS,
       tool: buildSubmitConditionTool(),
       parse: (args) => parseCondition(args, target.actorNames),
       label: "情景条件",

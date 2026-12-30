@@ -35,7 +35,7 @@ export function describePlanProgress(plan: ActorPlan | null): string {
 }
 
 /**
- * 本轮计划的本子：动作与认知先暂存在这里，只有 `finish` 冻结过的计划才落账。
+ * 本回合计划的本子：动作与认知先暂存在这里，只有 `finish` 冻结过的计划才落账。
  *
  * 未收尾的草稿只供逐次工具回执展示进度；回合结束时未冻结的草稿整份作废，
  * 由结算按一次 `wait` 兜底并把原因写进记忆。
@@ -93,7 +93,7 @@ export function createPlanSession(): TurnPlanSession {
     if (total >= TURN_LIMITS.cognition) {
       throw new GameError(
         "invalid_action",
-        `本轮最多 ${TURN_LIMITS.cognition} 条认知；需要更多时请分几个回合`,
+        `本回合最多 ${TURN_LIMITS.cognition} 条认知；需要更多时请分几个回合`,
       );
     }
   };

@@ -7,10 +7,10 @@ import type { MemoryTarget } from "./target";
 import type { MemoryRenderCall, MemoryRenderOptions, MemoryRenderResult } from "./types";
 
 /**
- * 一次旁路推理：借当事人的记忆跑一轮，只认一个终止工具。
+ * 一次旁路推理：借当事人的记忆跑一次，只认一个终止工具。
  *
  * 记忆原样带走——system prompt 就是它的宪法，所以这里不再携带任何设定。
- * `mutateMessages: false`：这一轮的推理轮次与工具调用都留在副本里，不进 memory。
+ * `mutateMessages: false`：本次推理的迭代与工具调用都留在副本里，不进 memory。
  * 产物怎么落账不在这里：本函数只把提交的值交回调用方。
  */
 export async function renderWithMemory<T>(
@@ -42,7 +42,7 @@ export async function renderWithMemory<T>(
     [call.tool],
     {
       mutateMessages: false,
-      maxRounds: call.maxRounds,
+      maxIterations: call.maxIterations,
       loopId: randomUUID(),
       ...(options.logger ? { logger: options.logger } : {}),
       ...(options.trace ? { trace: options.trace } : {}),

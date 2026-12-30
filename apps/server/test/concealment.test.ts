@@ -388,7 +388,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
       expect(state.messages.map((message) => message.kind)).toEqual(["announce", "hide"]);
       expect(actorIn(state, "守烬人").concealed).toBe(true);
       const keeperMemory = memoriesOf(await getGameMemories(handle.db, state.game.id), "守烬人");
-      expect(keeperMemory.includes("本轮提交顺序与执行顺序不同")).toBe(reordered);
+      expect(keeperMemory.includes("本回合提交顺序与执行顺序不同")).toBe(reordered);
       if (reordered) {
         expect(keeperMemory).toContain("announce → hide");
       }

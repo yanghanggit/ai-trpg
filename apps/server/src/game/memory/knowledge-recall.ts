@@ -78,7 +78,7 @@ export function existingKnowledgeRecallKeys(messages: readonly ChatMessage[]): S
   return keys;
 }
 
-/** 把本轮新增条目按 scope 合成记忆消息；已存在的 hash 与同一批里的重复都会被跳过。 */
+/** 把本回合新增条目按 scope 合成记忆消息；已存在的 hash 与同一批里的重复都会被跳过。 */
 export function buildKnowledgeRecallMessages(
   recalls: readonly KnowledgeRecall[],
   knownKeys: Set<string>,

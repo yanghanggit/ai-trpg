@@ -101,7 +101,7 @@ export function registerTraceCommands(program: Command): void {
     options: [
       optionalOption("--game <ref>", "只读这一局"),
       optionalOption("--since <YYYYMMDD>", "只看这天之后"),
-      optionalOption("--limit <count>", "最多几轮"),
+      optionalOption("--limit <count>", "最多几个回合"),
     ],
     schema: listInput,
     run: async (input, client) => {
@@ -199,7 +199,7 @@ export function registerTraceCommands(program: Command): void {
     options: [
       optionalOption("--game <ref>", "只读这一局"),
       optionalOption("--turn <turnId>", "回合 id"),
-      optionalOption("--latest", "渲染最近一轮"),
+      optionalOption("--latest", "渲染最近一个回合"),
       optionalOption("--out <path>", "输出目录或 .md 文件"),
     ],
     schema: renderInput,

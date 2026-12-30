@@ -77,7 +77,7 @@ export function useGameActions(slug: string) {
   /**
    * 跑一次故事总结：入队、等到终态，回作业结果（含落盘路径）。
    *
-   * 多轮 LLM 在作业里跑，所以这里等的是库里那一行，不是请求的回执。
+   * 多次迭代 LLM 在作业里跑，所以这里等的是库里那一行，不是请求的回执。
    */
   async function story(): Promise<{ path?: string }> {
     const { job } = unwrap(

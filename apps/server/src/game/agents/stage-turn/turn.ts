@@ -11,8 +11,8 @@ import { ensureStageOpeningBriefing } from "../../memory/stage-opening";
 import { loadAgentMemory } from "../../memory/store";
 import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../../persistence/plans";
 import { findStage } from "../../stage-state/locate";
-import { DEFAULT_STAGE_MAX_ROUNDS } from "../loop-defaults";
-import { roundProgress } from "../step-progress";
+import { DEFAULT_STAGE_MAX_ITERATIONS } from "../loop-defaults";
+import { iterationProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop/turn";
 import { applyStagePlan, validateStagePlan } from "./arbitrate";
 import { STAGE_ACTION_KINDS, stageTurnContext } from "./context";
@@ -22,9 +22,9 @@ import { STAGE_ACTION_TOOLKITS } from "./toolkit";
 import { buildFinishStageTurnTool } from "./tools";
 
 export type StageTurnOptions = {
-  maxRounds?: number;
+  maxIterations?: number;
   logger?: Logger;
-  /** 阶段回调：规划按轮上报，落账与收尾各报一次（作业层用它写进度）。 */
+  /** 阶段回调：规划按迭代上报，落账与收尾各报一次（作业层用它写进度）。 */
   onStep?: TurnStepReporter;
 };
 
@@ -113,8 +113,8 @@ export async function buildStageTurnPlan(
     },
     [finishStageTurnTool],
     {
-      maxRounds: options.maxRounds ?? DEFAULT_STAGE_MAX_ROUNDS,
-      ...roundProgress(options.onStep),
+      maxIterations: options.maxIterations ?? DEFAULT_STAGE_MAX_ITERATIONS,
+      ...iterationProgress(options.onStep),
       loopId: randomUUID(),
       ...(options.logger ? { logger: options.logger } : {}),
       ...(trace ? { trace } : {}),

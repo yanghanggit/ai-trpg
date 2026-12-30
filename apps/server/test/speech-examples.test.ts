@@ -121,7 +121,7 @@ describe.skipIf(!testDatabaseUrl)("口语例句注入", () => {
     expect(messages).toHaveLength(3);
     expect(messages[2]?.content).toContain("只用于宣告的例句。");
 
-    // say 只取 say 与通用例句；通用已出现过，本轮应选未用过的 say 例句。
+    // say 只取 say 与通用例句；通用已出现过，本回合应选未用过的 say 例句。
     await applyActorPlan(
       handle.db,
       created.game.id,

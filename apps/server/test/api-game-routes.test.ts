@@ -232,7 +232,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
     const jobId = (queued.json() as { job: { jobId: string } }).job.jobId;
 
-    // 测试里没有常驻 worker：用真实注册表 + 假服务把队列跑一轮。
+    // 测试里没有常驻 worker：用真实注册表 + 假服务把队列跑一批。
     const worker = new JobWorker(
       new JobStore(handle.db),
       createJobRegistry({

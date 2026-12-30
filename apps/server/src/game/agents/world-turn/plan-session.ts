@@ -2,11 +2,11 @@ import { GameError } from "../../errors";
 import type { WorldAction, WorldPlan } from "../../kernel/plan/world";
 
 /**
- * world 本轮计划的本子：写进去就刷新快照。
+ * world 本回合计划的本子：写进去就刷新快照。
  *
- * 与 stage 同一条约定：模型忘记收尾或轮次用尽时，已暂存的动作照样落账。
- * 同一舞台本轮只留一条通知，后一次覆盖前一次；不同舞台各自保留。
- * 与 actor 不同的是，空计划是合法的 no-op——「这一轮没有世界级变更」是常见结论。
+ * 与 stage 同一条约定：模型忘记收尾或迭代耗尽时，已暂存的动作照样落账。
+ * 同一舞台本回合只留一条通知，后一次覆盖前一次；不同舞台各自保留。
+ * 与 actor 不同的是，空计划是合法的 no-op——「这一回合没有世界级变更」是常见结论。
  */
 export type WorldPlanSession = {
   add(action: WorldAction): void;

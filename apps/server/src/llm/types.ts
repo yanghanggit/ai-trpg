@@ -64,7 +64,7 @@ export type AIMessage = {
   type: "ai";
   content: string;
   metadata?: MessageMetadata;
-  /** 模型发起的工具调用；回传给下一轮时由 provider 转成 wire 格式。 */
+  /** 模型发起的工具调用；回传给下一次迭代时由 provider 转成 wire 格式。 */
   toolCalls?: ToolCall[];
   /** thinking 模式下的推理内容；不参与后续请求。 */
   reasoningContent?: string;

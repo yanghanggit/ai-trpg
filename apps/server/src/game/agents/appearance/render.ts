@@ -40,7 +40,7 @@ export function llmAppearanceRenderer(deps: {
         },
         [submitAppearanceTool],
         {
-          maxRounds: context.maxRounds,
+          maxIterations: context.maxIterations,
           loopId: randomUUID(),
           ...(context.logger ? { logger: context.logger } : {}),
           ...(context.trace ? { trace: context.trace } : {}),

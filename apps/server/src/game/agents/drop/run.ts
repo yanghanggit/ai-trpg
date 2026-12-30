@@ -4,7 +4,7 @@ import type { ItemDraft } from "../../persistence/items";
 import { renderWithMemory } from "../bypass/render";
 import { loadMemoryTarget } from "../bypass/target";
 import type { MemoryRenderOptions } from "../bypass/types";
-import { DEFAULT_DROP_MAX_ROUNDS } from "../loop-defaults";
+import { DEFAULT_DROP_MAX_ITERATIONS } from "../loop-defaults";
 import { buildDropInput } from "./input";
 import { buildDropMaterialsTool, parseDrops } from "./tool";
 
@@ -45,7 +45,7 @@ export async function inferCorpseDrops(
     target,
     {
       inputMessage: buildDropInput(actor),
-      maxRounds: options.maxRounds ?? DEFAULT_DROP_MAX_ROUNDS,
+      maxIterations: options.maxIterations ?? DEFAULT_DROP_MAX_ITERATIONS,
       tool: buildDropMaterialsTool(),
       parse: (args) => parseDrops(args, target.actorNames),
       label: "掉落",

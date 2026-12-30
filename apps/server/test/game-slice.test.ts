@@ -349,10 +349,10 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     // 玩家专属的目标态换装不进模型工具表：模型只有兜底的命令式两条。
     expect(keeperService.tools).not.toContain("wear");
     // 读写提交是一个协议：四类额度先写清、只读可并发、提交与动作同回复。
-    expect(keeperService.input).toContain("约束：最多 4 句对话、8 条认知、4 轮推理；");
+    expect(keeperService.input).toContain("约束：最多 4 句对话、8 条认知、4 次推理；");
     expect(keeperService.input).toContain("可以放在同一次回复里");
     expect(keeperService.input).toContain("finish_turn 与动作工具在同一回复里调用");
-    expect(keeperService.input).not.toContain("可以分多轮调用");
+    expect(keeperService.input).not.toContain("可以分多次调用");
 
     // 只会搜尸体、没有探囊的角色：有 loot 与装备动作，但没有查看与偷窃。
     const corpseService = new ToolCaptureService();
@@ -409,7 +409,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       true,
     );
     expect(result.ok).toBe(false);
-    expect(result.rejection).toContain(`本轮位置类最多 ${TURN_LIMITS.position} 个动作`);
+    expect(result.rejection).toContain(`本回合位置类最多 ${TURN_LIMITS.position} 个动作`);
     expect(result.plan).toEqual({ actions: [{ kind: "wait" }, { kind: "wait" }] });
 
     const state = await getGameState(handle.db, created.game.slug);
@@ -421,7 +421,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     const keeperMemory = memories.find((memory) => memory.name === "守烬人");
     expect(
       keeperMemory?.messages.some((message) =>
-        message.content.includes(`本轮位置类最多 ${TURN_LIMITS.position} 个动作`),
+        message.content.includes(`本回合位置类最多 ${TURN_LIMITS.position} 个动作`),
       ),
     ).toBe(true);
   });
@@ -561,7 +561,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       true,
     );
     expect(result.ok).toBe(false);
-    expect(result.rejection).toContain(`本轮最多 ${TURN_LIMITS.dialogue} 句对话`);
+    expect(result.rejection).toContain(`本回合最多 ${TURN_LIMITS.dialogue} 句对话`);
 
     const state = await getGameState(handle.db, created.game.slug);
     expect(state.game.clock).toBe(0);
@@ -591,13 +591,13 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   it("未调用 finish_turn 时暂存动作作废，按 wait 兜底并写入记忆提醒", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "轮次用尽测试局",
+      name: "迭代耗尽测试局",
       world: TEST_WORLD,
     });
     const gateId = created.world.stages.find((stage) => stage.name === "灰烬门廊")?.id;
     const hallSeq = stageSeqOfName(created, "断钟中殿");
 
-    // 暂存一个 move 后从不调 finish_turn：轮次用尽时该动作作废，不能真的移动。
+    // 暂存一个 move 后从不调 finish_turn：迭代耗尽时该动作作废，不能真的移动。
     class NoSubmitService implements ChatCompletionService {
       async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
         const toolCalls: ToolCall[] = [
@@ -621,7 +621,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       created.game.slug,
       "守烬人",
       new NoSubmitService(),
-      { maxRounds: 1 },
+      { maxIterations: 1 },
     );
     expect(result.loopSuccess).toBe(false);
     expect(result.ok).toBe(true);
@@ -672,7 +672,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       created.game.slug,
       "守烬人",
       new EmptyFinishService(),
-      { maxRounds: 1 },
+      { maxIterations: 1 },
     );
     expect(result.ok).toBe(true);
     expect(result.plan?.actions.map((action) => action.kind)).toEqual(["wait"]);

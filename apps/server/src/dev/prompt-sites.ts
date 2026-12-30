@@ -38,7 +38,7 @@ export type PromptTaskSource = {
 };
 
 export type PromptSite = {
-  /** 本轮任务提示词的构建符号；与 `tasks` 二选一。 */
+  /** 任务提示词的构建符号；与 `tasks` 二选一。 */
   task?: string;
   /** 任务文本在 `messages` 里，`inputMessage` 只是标签。 */
   taskInMessages?: boolean;
@@ -202,9 +202,9 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
     note: "世界裁决，带「世界裁决」标题写进 stage memory",
   },
   {
-    entry: "src/game/agents/actor-turn/prompt-hints.ts:buildFinalRoundHint",
+    entry: "src/game/agents/actor-turn/prompt-hints.ts:buildFinalIterationHint",
     targets: ["actor"],
-    note: "最后一轮的临时提示，拼在本次 inputMessage 上、不进记忆",
+    note: "最后一次迭代的临时提示，拼在本次 inputMessage 上、不进记忆",
   },
   {
     entry: "src/game/agents/turn-loop/turn.ts:buildTerminalNudge",

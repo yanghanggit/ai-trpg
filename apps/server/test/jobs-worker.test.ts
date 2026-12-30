@@ -51,7 +51,7 @@ describe.skipIf(!testDatabaseUrl)("JobWorker", () => {
     });
   }
 
-  it("领取失败不退出常驻循环：下一轮继续", async () => {
+  it("领取失败不退出常驻循环：下次轮询继续", async () => {
     const registry = new JobRegistry();
     // 前两次领取抛错（模拟数据库短暂不可用），之后恢复正常。
     let calls = 0;

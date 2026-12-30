@@ -143,7 +143,7 @@ describe("trace", () => {
     });
     await traceEvent(first, {
       event: "llm_call",
-      round: 1,
+      iteration: 1,
       label: "守烬人",
       site: "actor-turn",
       settings: {
@@ -155,7 +155,7 @@ describe("trace", () => {
         maxTokens: null,
       },
       tools: [],
-      inputMessage: "本轮任务",
+      inputMessage: "本次任务",
       messages: [
         { type: "system", content: "系统提示" },
         { type: "human", content: "记忆消息" },
@@ -163,7 +163,7 @@ describe("trace", () => {
     });
     await traceEvent(first, {
       event: "llm_result",
-      round: 1,
+      iteration: 1,
       label: "守烬人",
       content: "你好。",
       toolCalls: [{ id: "c1", type: "function", function: { name: "say", arguments: "{}" } }],
@@ -227,14 +227,14 @@ describe("trace", () => {
     expect(tail.map((line) => line.event)).toEqual(["plan", "applied", "turn_end"]);
 
     const rendered = renderTurnText(events);
-    expect(rendered).toContain("## 第 1 轮 LLM 请求");
+    expect(rendered).toContain("## 第 1 次迭代 · LLM 请求");
     expect(rendered).toContain("model: test");
     expect(rendered).toContain("排队 34ms");
-    expect(rendered).toContain("### 第 1 轮上下文消息");
+    expect(rendered).toContain("### 第 1 次迭代 · 上下文消息");
     expect(rendered).toContain("system: 系统提示\n\n---\n\nhuman: 记忆消息");
-    expect(rendered).toContain("### 第 1 轮任务提示词（追加在队尾）");
-    expect(rendered.indexOf("### 第 1 轮上下文消息")).toBeLessThan(
-      rendered.indexOf("### 第 1 轮任务提示词"),
+    expect(rendered).toContain("### 第 1 次迭代 · 任务提示词（追加在队尾）");
+    expect(rendered.indexOf("### 第 1 次迭代 · 上下文消息")).toBeLessThan(
+      rendered.indexOf("### 第 1 次迭代 · 任务提示词"),
     );
     expect(rendered).toContain("## 计划");
     expect(rendered).toContain("## 被拒");
@@ -246,11 +246,11 @@ describe("trace", () => {
     const files = renderTurnFiles(events);
     expect(files.map((file) => file.name)).toEqual([
       "00-turn.md",
-      "01-round-01-request-response.md",
+      "01-iteration-01-request-response.md",
     ]);
     expect(files[0]?.text).toContain("## 计划");
-    expect(files[0]?.text).not.toContain("## 第 1 轮 LLM 请求");
-    expect(files[1]?.text).toContain("## 第 1 轮 LLM 请求");
+    expect(files[0]?.text).not.toContain("## 第 1 次迭代 · LLM 请求");
+    expect(files[1]?.text).toContain("## 第 1 次迭代 · LLM 请求");
     expect(files[1]?.text).not.toContain("## 计划");
 
     const stats = await traceStats({ gameSlug: GAME.slug });

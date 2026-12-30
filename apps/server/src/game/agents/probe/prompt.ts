@@ -2,7 +2,7 @@
  * 探针的提示词：先声明这是一次只读问答，再把那段话原样附在后面。
  *
  * 探针复用目标 agent 自己的 system prompt 与 memory（在 `turn.ts` 里装配），
- * 所以这里不重复任何设定，只负责把「本轮不是回合」说清楚。
+ * 所以这里不重复任何设定，只负责把「探针不是行动回合」说清楚。
  */
 export function buildProbeInput(question: string): string {
   return `# 探针模式

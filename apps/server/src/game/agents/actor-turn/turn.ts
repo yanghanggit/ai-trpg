@@ -26,14 +26,14 @@ import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../../persist
 import { resolveRouteQuestion, routeWorldFromState } from "../../route/build";
 import { describeRoute, describeRouteFailure } from "../../route/describe";
 import type { RouteWorld } from "../../route/types";
-import { DEFAULT_ACTOR_MAX_ROUNDS } from "../loop-defaults";
-import { roundProgress } from "../step-progress";
+import { DEFAULT_ACTOR_MAX_ITERATIONS } from "../loop-defaults";
+import { iterationProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop/turn";
 import { actorTurnContext } from "./context";
 import { describeNameCollision } from "./identity";
 import { createPlanSession, describePlanProgress } from "./plan-session";
 import { renderActorTurnInput } from "./prompt";
-import { buildFinalRoundHint } from "./prompt-hints";
+import { buildFinalIterationHint } from "./prompt-hints";
 import {
   buildActorLookStageTool,
   buildFinishTurnTool,
@@ -53,16 +53,16 @@ import {
 } from "./tools";
 
 export type AgentTurnOptions = {
-  maxRounds?: number;
+  maxIterations?: number;
   logger?: Logger;
   /** 真实 RAG provider；所有 actor 都能用 query 检索，测试可注入假 provider。 */
   knowledgeProvider?: EmbeddingProvider;
-  /** 阶段回调：规划阶段按轮上报，落账与落账之后的结算由编排层上报。 */
+  /** 阶段回调：规划阶段按迭代上报，落账与落账之后的结算由编排层上报。 */
   onStep?: TurnStepReporter;
   /**
    * 上层预先开好的回合轨迹；不给就自己开一条。
    *
-   * 同一个 `turnId` 下才能把这一轮之外的记录（如推进对账）挂到同一轮账上，
+   * 同一个 `turnId` 下才能把这一回合之外的记录（如推进对账）挂到同一份回合轨迹上，
    * 否则它们会变成一条没有回合边界的孤立轨迹。
    */
   trace?: TraceContext;
@@ -109,7 +109,7 @@ export async function buildAgentActorPlan(
   if (!memory) {
     throw new GameError("invalid_state", `actor 缺少 memory: ${current.actor.name}`);
   }
-  const maxRounds = options.maxRounds ?? DEFAULT_ACTOR_MAX_ROUNDS;
+  const maxIterations = options.maxIterations ?? DEFAULT_ACTOR_MAX_ITERATIONS;
 
   const trace =
     options.trace ??
@@ -202,7 +202,7 @@ export async function buildAgentActorPlan(
     {
       site: "actor-turn",
       name: current.actor.name,
-      inputMessage: renderActorTurnInput(context, maxRounds),
+      inputMessage: renderActorTurnInput(context, maxIterations),
       messages: memory.messages,
       tools: [
         lookStageTool,
@@ -258,11 +258,11 @@ export async function buildAgentActorPlan(
         [recallRouteTool.function.name]: (args) => {
           const resolution = resolveRouteQuestion(state, current, parseRecallRoute(args));
           if (!resolution.ok) {
-            // 失败的回忆也要进认知：同一轮内同一句问题只记一次。
+            // 失败的回忆也要进认知：同一回合内同一句问题只记一次。
             session.noteRouteFailure(resolution.failure);
             return `# 路线\n${describeRouteFailure(routeWorldOnce(), resolution.failure)}`;
           }
-          // 一轮里同一条问题只记一次：重复调用只回话，不重复写记忆。
+          // 本回合里同一条问题只记一次：重复调用只回话，不重复写记忆。
           session.noteRoute(resolution.query);
           return `# 路线\n${describeRoute(routeWorldOnce(), resolution.query)}`;
         },
@@ -276,9 +276,9 @@ export async function buildAgentActorPlan(
     },
     [finishTurnTool],
     {
-      maxRounds,
-      ...roundProgress(options.onStep),
-      finalRoundHint: buildFinalRoundHint(finishTurnTool.function.name),
+      maxIterations,
+      ...iterationProgress(options.onStep),
+      finalIterationHint: buildFinalIterationHint(finishTurnTool.function.name),
       loopId: randomUUID(),
       ...optional,
     },
@@ -297,8 +297,8 @@ export async function buildAgentActorPlan(
     session.plan !== null
       ? undefined
       : staged
-        ? "本轮没有调用 finish_turn，暂存的行动与认知已作废，按 wait 兜底。"
-        : "本轮没有提交任何行动，已按 wait 兜底；原地观望请显式提交 wait。";
+        ? "本回合没有调用 finish_turn，暂存的行动与认知已作废，按 wait 兜底。"
+        : "本回合没有提交任何行动，已按 wait 兜底；原地观望请显式提交 wait。";
   const canonical = canonicalizeActorPlan(submitted, {
     loopSuccess: loop.success,
     ...(waitFallbackNote === undefined ? {} : { waitFallbackNote }),
@@ -343,7 +343,7 @@ export async function buildAgentActorPlan(
 }
 
 /**
- * 一个 actor 的一轮，由引擎自己决定：建计划 → 存 plan → 消费落账。
+ * 一个 actor 的一回合，由引擎自己决定：建计划 → 存 plan → 消费落账。
  *
  * 只到落账为止；词缀、效果结算、外观与死亡宣布归 `game-ops`（`advanceAgentTurns`）。
  * 玩家接管的 actor 走 `submitPlayerTurn`，这里直接拒。

@@ -20,7 +20,7 @@ import type { ItemChoice } from "../../kernel/item-state";
 import { type ActorStageRef, adjacentStageRefsForActor, moveExitsForActor } from "./observed-stage";
 
 /**
- * 一轮 actor 回合里「看得到什么、能做什么」的全部派生结果。
+ * 一个 actor 回合里「看得到什么、能做什么」的全部派生结果。
  *
  * 任务提示词与工具表都从这里取：同一份 targets / allowed / 道具候选不会各算一遍，
  * 也就不会出现提示词里说能做、工具里却没有的错位。
@@ -44,7 +44,7 @@ export type ActorTurnContext = {
   targets: SignatureSeq[];
   /** `use` 能指向的角色：自己与同舞台他人。 */
   selfAndTargets: SignatureSeq[];
-  /** 本轮真正会出现在工具列表里的动作：固有动作 ∪ 槽位携带 ∪ 持有携带。 */
+  /** 本回合真正会出现在工具列表里的动作：固有动作 ∪ 槽位携带 ∪ 持有携带。 */
   allowed: ActionKind[];
   /** 自己持有的全部道具候选：give 等动作按序号指认。 */
   ownItems: ItemChoice[];

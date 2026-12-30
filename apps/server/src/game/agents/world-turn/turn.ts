@@ -10,8 +10,8 @@ import type { TurnStepReporter, WorldTurnResult } from "../../kernel/game-state"
 import type { WorldAction, WorldPlan } from "../../kernel/plan/world";
 import { loadAgentMemory } from "../../memory/store";
 import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../../persistence/plans";
-import { DEFAULT_WORLD_MAX_ROUNDS } from "../loop-defaults";
-import { roundProgress } from "../step-progress";
+import { DEFAULT_WORLD_MAX_ITERATIONS } from "../loop-defaults";
+import { iterationProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop/turn";
 import { applyWorldPlan, validateWorldPlan } from "./arbitrate";
 import { createWorldPlanSession } from "./plan-session";
@@ -25,9 +25,9 @@ import {
 } from "./tools";
 
 export type WorldTurnOptions = {
-  maxRounds?: number;
+  maxIterations?: number;
   logger?: Logger;
-  /** 阶段回调：规划按轮上报，落账与收尾各报一次（作业层用它写进度）。 */
+  /** 阶段回调：规划按迭代上报，落账与收尾各报一次（作业层用它写进度）。 */
   onStep?: TurnStepReporter;
 };
 
@@ -79,12 +79,12 @@ export async function buildWorldTurnPlan(
   const session = createWorldPlanSession();
   const canNotify = state.world.actions.includes("notify_stage");
 
-  const maxRounds = options.maxRounds ?? DEFAULT_WORLD_MAX_ROUNDS;
+  const maxIterations = options.maxIterations ?? DEFAULT_WORLD_MAX_ITERATIONS;
   const loop = await runTurnLoop(
     {
       site: "world-turn",
       name: state.world.name,
-      inputMessage: buildWorldTurnInput(state, maxRounds),
+      inputMessage: buildWorldTurnInput(state, maxIterations),
       messages: memory.messages,
       tools: [lookStageTool, ...(canNotify ? [notifyStageTool] : []), finishWorldTurnTool],
       handlers: {
@@ -107,15 +107,15 @@ export async function buildWorldTurnPlan(
         [finishWorldTurnTool.function.name]: () => {
           const empty = session.plan === null;
           session.finish();
-          return empty ? "世界计划已收尾：本轮无世界级变更" : "世界计划已收尾";
+          return empty ? "世界计划已收尾：本回合无世界级变更" : "世界计划已收尾";
         },
       },
       service,
     },
     [finishWorldTurnTool],
     {
-      maxRounds,
-      ...roundProgress(options.onStep),
+      maxIterations,
+      ...iterationProgress(options.onStep),
       loopId: randomUUID(),
       ...(options.logger ? { logger: options.logger } : {}),
       ...(trace ? { trace } : {}),

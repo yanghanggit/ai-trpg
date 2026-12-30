@@ -55,7 +55,7 @@ export async function storyOp(
     contentVersion: result.contentVersion,
     version: result.version,
     story: result.story,
-    rounds: result.rounds,
+    iterations: result.iterations,
     memoriesRead: result.memoriesRead,
     eventsRead: result.eventsRead,
   });
@@ -157,24 +157,24 @@ export type StoryEntry = {
   createdAt: string;
   title: string;
   version: number | null;
-  rounds: number | null;
+  iterations: number | null;
   path: string;
 };
 
 const STORY_TITLE = /^#\s*(.+)$/m;
 const STORY_TIME = /^- 生成时间:\s*(.+)$/m;
 const STORY_VERSION = /^- 游戏版本:\s*(\d+)$/m;
-const STORY_ROUNDS = /^- agent 轮数:\s*(\d+)$/m;
+const STORY_ITERATIONS = /^- agent 迭代数:\s*(\d+)$/m;
 
 function storyMeta(name: string, path: string, text: string, mtime: Date): StoryEntry {
   const version = STORY_VERSION.exec(text)?.[1];
-  const rounds = STORY_ROUNDS.exec(text)?.[1];
+  const iterations = STORY_ITERATIONS.exec(text)?.[1];
   return {
     name,
     createdAt: STORY_TIME.exec(text)?.[1]?.trim() ?? mtime.toISOString(),
     title: STORY_TITLE.exec(text)?.[1]?.trim() ?? name,
     version: version === undefined ? null : Number(version),
-    rounds: rounds === undefined ? null : Number(rounds),
+    iterations: iterations === undefined ? null : Number(iterations),
     path,
   };
 }

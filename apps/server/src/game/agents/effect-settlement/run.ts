@@ -11,7 +11,7 @@ import { bumpGameVersion } from "../../persistence/games";
 import { recordStatusEffectRemoval } from "../../status-effects/removal";
 import type { StatusEffectTickResult } from "../../status-effects/tick";
 import { combatReadoutOf } from "../../values/readout";
-import { DEFAULT_EFFECT_SETTLEMENT_MAX_ROUNDS } from "../loop-defaults";
+import { DEFAULT_EFFECT_SETTLEMENT_MAX_ITERATIONS } from "../loop-defaults";
 import { runTurnLoop } from "../turn-loop/turn";
 import { buildEffectSettlementPrompt, EFFECT_SETTLEMENT_SYSTEM_PROMPT } from "./prompt";
 import { EFFECT_SETTLEMENT_TOOL_NAMES } from "./tool-names";
@@ -144,7 +144,7 @@ export async function settleAgentStatusEffects(
     },
     [finishStatusSettlementTool],
     {
-      maxRounds: DEFAULT_EFFECT_SETTLEMENT_MAX_ROUNDS,
+      maxIterations: DEFAULT_EFFECT_SETTLEMENT_MAX_ITERATIONS,
       // 结算的补充后果：失败只等于这一回合没有移除，不重试、不回滚已算完的部分。
       errorRetries: 0,
       loopId: randomUUID(),
@@ -153,8 +153,8 @@ export async function settleAgentStatusEffects(
   );
 
   if (!loop.success) {
-    const failure = loop.rounds
-      .flatMap((round) => (round.completion.error ? [round.completion.error] : []))
+    const failure = loop.iterations
+      .flatMap((iteration) => (iteration.completion.error ? [iteration.completion.error] : []))
       .at(-1);
     return fail(failure?.message ?? "结算未完成");
   }

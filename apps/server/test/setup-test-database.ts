@@ -6,7 +6,7 @@
  * 建库一次几十毫秒，同一个 worker 之后的文件直接复用，摊到文件上可以忽略。
  *
  * 隔离只做一件事：把 `TEST_DATABASE_URL` 改指向本进程的库。用例里照旧
- * `openDatabase("TEST_DATABASE_URL")`，不必知道自己被隔离了。库在本轮结束时由
+ * `openDatabase("TEST_DATABASE_URL")`，不必知道自己被隔离了。库在测试结束时由
  * `global-setup.ts` 统一收回，与用例自己的 `afterAll` 关池顺序无关。
  */
 

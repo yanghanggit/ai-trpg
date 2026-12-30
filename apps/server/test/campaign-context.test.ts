@@ -20,7 +20,7 @@ import { TEST_WORLD } from "./test-world";
  * 约束一：凡是会产出世界面文本或改写长期记忆的运行时 agent，都必须拿到该局的
  * campaignSetting 与 globalRules——带 memory 的实体由 system prompt 携带，世界职能
  * 由各自的宪法携带。
- * 约束二：世界职能的任务提示词只放本轮事实，内容一律不进任务层。
+ * 约束二：世界职能的任务提示词只放本回合事实，内容一律不进任务层。
  */
 
 const WORLD = {
@@ -67,7 +67,7 @@ describe("runtime agents carry the campaign setting", () => {
     }
   });
 
-  it("旁路（掉落）的任务提示词只放本轮事实，环境只经情景条件进入", () => {
+  it("旁路（掉落）的任务提示词只放本回合事实，环境只经情景条件进入", () => {
     const drop = buildDropInput(ACTOR);
     expect(drop).not.toContain(TEST_WORLD.campaignSetting);
     expect(drop).not.toContain(STAGE.environment);
@@ -102,7 +102,7 @@ describe("runtime agents carry the campaign setting", () => {
     expect(prompt).toContain("描述：血槽里嵌着旧锈。");
   });
 
-  it("故事整理与记忆压缩的任务提示词只放本轮事实", () => {
+  it("故事整理与记忆压缩的任务提示词只放本回合事实", () => {
     expect(buildStoryInput(GAME_STATE, [])).not.toContain(TEST_WORLD.campaignSetting);
     expect(
       buildCompactionInput(

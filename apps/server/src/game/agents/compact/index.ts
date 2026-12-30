@@ -9,7 +9,7 @@ import type { CompactMemoryOptions, CompactMemoryResult, CompactTarget } from ".
 /**
  * 手动压缩的入口：单主体与全量两条，共用同一份落账。
  *
- * 全量压缩只读一次名字审计输入：它在整轮里不变，逐条重查只是浪费。
+ * 全量压缩只读一次名字审计输入：它在整个压缩过程中不变，逐条重查只是浪费。
  */
 export async function compactMemory(
   db: Database,

@@ -18,7 +18,7 @@ import type { ResolvedInspect } from "./types";
  * 查看他人随身携带的道具：与 `steal` / `loot` 同组的动作，不是免费读取。
  *
  * 理由：背包清单是对方的私有信息，白拿清单等于让窃取没有风险。把它做成动作之后，
- * 一次查看要占掉本轮唯一的行动，而且一定惊动目标——先侦察再动手的代价被摆回台面上。
+ * 一次查看要占掉本回合唯一的行动，而且一定惊动目标——先侦察再动手的代价被摆回台面上。
  * 清单本身只有查看者自己知道。
  *
  * 只列目标原背包；掉落背包随现场观察展开，不在这里重复。
@@ -99,7 +99,7 @@ export async function applyInspect(
     trace,
   );
 
-  // 清单只回给查看者；它随行动事实写进记忆，下一轮仍然记得对方原背包里有什么。
+  // 清单只回给查看者；它随行动事实写进记忆，下一回合仍然记得对方原背包里有什么。
   const items = await listActorItems(executor, target.id);
   return `你查看了${actionRef(address(target.id))}随身携带的东西；${actionRef(
     address(target.id),

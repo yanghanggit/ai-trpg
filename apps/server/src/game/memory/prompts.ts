@@ -127,7 +127,7 @@ ${zones.length === 0 ? "无" : zones.join("\n")}
 
 ${gates.length === 0 ? "无" : gates.join("\n")}
 
-这是本局此舞台最早的记忆。此后只有舞台真的变化时才追加事件；某一刻的环境以当轮回合输入的「当前环境」为准。`;
+这是本局此舞台最早的记忆。此后只有舞台真的变化时才追加事件；某一刻的环境以当前回合输入的「当前环境」为准。`;
 }
 
 export function buildStageSystemPrompt(

@@ -168,7 +168,7 @@ const CONDITION_FACTS = {
   condition: "仰面倒在石阶上，一条腿蜷着，斗篷边缘烧焦，脸上覆着灰，肋侧的轮廓塌下去一块。",
 };
 
-/** 按本轮可用工具分别提交情景条件、尸体外观或空的掉落；`calls` 只数外观推理。 */
+/** 按本回合可用工具分别提交情景条件、尸体外观或空的掉落；`calls` 只数外观推理。 */
 class DeathAppearanceService implements ChatCompletionService {
   calls = 0;
   input = "";
@@ -209,7 +209,7 @@ class DeathAppearanceService implements ChatCompletionService {
       });
     }
     this.calls += 1;
-    // 只有第一轮带 inputMessage，后续轮次沿用同一份 messages。
+    // 只有第一次迭代带 inputMessage，后续迭代沿用同一份 messages。
     if (this.input === "") {
       this.input = request.inputMessage;
     }
@@ -775,13 +775,13 @@ describe.skipIf(!testDatabaseUrl)("death phase does not block death", () => {
   });
 });
 
-/** 记录本轮 input 与完整工具定义的假服务；用于检查目标枚举。 */
+/** 记录本回合 input 与完整工具定义的假服务；用于检查目标枚举。 */
 class TargetCaptureService implements ChatCompletionService {
   input = "";
   tools: { function: { name: string; parameters: unknown } }[] = [];
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
-    // 只有第一轮带 inputMessage，后续轮次沿用同一份 messages。
+    // 只有第一次迭代带 inputMessage，后续迭代沿用同一份 messages。
     if (this.input === "") {
       this.input = request.inputMessage;
     }

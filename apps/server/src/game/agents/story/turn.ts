@@ -3,7 +3,7 @@ import type { ChatCompletionService } from "../../../llm/protocol";
 import { GameError } from "../../errors";
 import { getGameState } from "../../game-state";
 import { getGameMemories } from "../../memory/store";
-import { DEFAULT_STORY_MAX_ROUNDS } from "../loop-defaults";
+import { DEFAULT_STORY_MAX_ITERATIONS } from "../loop-defaults";
 import { runTurnLoop } from "../turn-loop/turn";
 import { buildStoryInput, buildStorySystemPrompt } from "./prompt";
 import { STORY_TOOL_NAMES } from "./tool-names";
@@ -101,7 +101,7 @@ export async function runStory(
     },
     [submitStoryTool],
     {
-      maxRounds: options.maxRounds ?? DEFAULT_STORY_MAX_ROUNDS,
+      maxIterations: options.maxIterations ?? DEFAULT_STORY_MAX_ITERATIONS,
       ...(options.logger ? { logger: options.logger } : {}),
       ...(trace ? { trace } : {}),
     },
@@ -121,7 +121,7 @@ export async function runStory(
     contentVersion: state.game.contentVersion,
     version: state.game.version,
     story,
-    rounds: loop.rounds.length,
+    iterations: loop.iterations.length,
     memoriesRead: [...readKeys],
     eventsRead,
   };

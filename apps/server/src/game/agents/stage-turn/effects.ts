@@ -59,7 +59,7 @@ export type StageEffectChange = {
   effect: StatusEffect;
 };
 
-/** 本轮已经落上的效果：一个人可能被施予多次，后一次必须看得见前一次。 */
+/** 本回合已经落上的效果：一个人可能被施予多次，后一次必须看得见前一次。 */
 export type StageEffectState = Map<string, StatusEffect[]>;
 
 /** 落账一条施予：刷新只改时长、不认新名字；返回值决定是否补外观重算。 */

@@ -142,7 +142,7 @@ describe.skipIf(!testDatabaseUrl)("作业状态流的上限", () => {
     });
 
     await reader?.cancel();
-    // 断开是异步的：让事件循环跑一轮再连。
+    // 断开是异步的：让事件循环转一圈再连。
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     const again = await fetch(streamUrl(), { headers: { accept: "text/event-stream" } });

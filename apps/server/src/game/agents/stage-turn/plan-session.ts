@@ -6,15 +6,15 @@ import type { GateWrite } from "./gates";
 import type { ZoneWrite } from "./zones";
 
 /**
- * stage 本轮计划的本子：写进去就算数。
+ * stage 本回合计划的本子：写进去就算数。
  *
  * 一次仲裁可以同时改 environment、开通道、发通知，写入直接进入计划；模型忘记收尾时，
  * 已写下的仲裁照样生效。收尾后不可再写或重复收尾。
  * environment 与 world 通知是快照，重复提交后一次覆盖前一次；
- * 通道的第二次写入当场拒绝，避免等落账才被打回。区域、通路与施予不设每轮条数上限。
+ * 通道的第二次写入当场拒绝，避免等落账才被打回。区域、通路与施予不设每回合条数上限。
  */
 export type StagePlanSession = {
-  /** environment 是快照：同一轮重复提交后一次覆盖前一次。 */
+  /** environment 是快照：同一回合重复提交后一次覆盖前一次。 */
   setEnvironment(environment: string): void;
   addNotification(notification: string): void;
   addEffect(action: Extract<StageAction, { kind: "apply_status_effect" }>): void;
@@ -22,7 +22,7 @@ export type StagePlanSession = {
   addZone(action: ZoneWrite): void;
   addGate(action: GateWrite): void;
   finish(): void;
-  /** 本轮要落账的仲裁计划；一次都没写过时是 `null`（= 回合没走完）。 */
+  /** 本回合要落账的仲裁计划；一次都没写过时是 `null`（= 回合没走完）。 */
   readonly plan: StagePlan | null;
 };
 
@@ -75,7 +75,7 @@ export function createStagePlanSession(): StagePlanSession {
     addPassage: (targetStageSeq) => {
       ensureOpen();
       if (count("open_passage") >= 1) {
-        throw new GameError("invalid_action", "本轮最多打开一条通道");
+        throw new GameError("invalid_action", "本回合最多打开一条通道");
       }
       actions.push({ kind: "open_passage", targetStageSeq });
       snapshot();

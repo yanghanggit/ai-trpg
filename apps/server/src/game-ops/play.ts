@@ -430,7 +430,7 @@ export async function submitPlayerAction(
 export type ActorTurnOutput = {
   ok: boolean;
   plan: ActorPlan;
-  /** 这一轮 agent loop 有没有按计划收尾；玩家提交的回合没有循环，省略。 */
+  /** 这一回合的 agent loop 有没有按计划收尾；玩家提交的回合没有循环，省略。 */
   loopSuccess?: boolean;
   /** 这次落账后是否需要补一个舞台回合。 */
   needsStage: boolean;
@@ -888,7 +888,7 @@ export async function advanceWorld(
 
 export type WorldRoundOutput = {
   ok: boolean;
-  /** 本轮已经收过：没有重复写账，也没有再推进时钟。 */
+  /** 本轮的世界回合已经收过：没有重复写账，也没有再推进时钟。 */
   skipped: boolean;
   state: GameStateSlice;
   messageCursor: number;
@@ -900,7 +900,7 @@ export type WorldRoundOutput = {
  * 真实 world 仲裁仍由 `advanceWorld` 在开发期入口运行；这里只做一次“空计划”落账——
  * 推进时钟、记一条 world 账、把行动轮标记为完成，不写 memory、不写公共事件、不结束游戏。
  *
- * 守卫放在落账前：活人没走完不推；这一轮已经收过则幂等跳过（`skipped`）。
+ * 守卫放在落账前：活人没走完不推；这一轮的世界回合已经收过则幂等跳过（`skipped`）。
  * 占位回合不 bump version，与空 world 计划保持同一口径。
  */
 export async function advanceWorldPlaceholder(

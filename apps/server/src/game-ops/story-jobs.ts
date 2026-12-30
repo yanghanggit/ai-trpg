@@ -1,5 +1,5 @@
 /**
- * 故事总结作业：把多轮 LLM 与落盘从请求里拆出来。
+ * 故事总结作业：把多次迭代的 LLM 调用与落盘从请求里拆出来。
  *
  * 作业不等于回合：它不写 clock、不动 version、不落回合账，只在 `var/stories/` 写一份 .md。
  * 结果只回路径与读数，正文在文件里——作业行不是产物的第二份拷贝。
@@ -34,7 +34,7 @@ export type StoryJobResult = {
   ok: boolean;
   /** 落在哪个文件（相对仓库根的路径）。 */
   path?: string;
-  rounds?: number;
+  iterations?: number;
   memoriesRead?: number;
   eventsRead?: boolean;
 };
@@ -79,7 +79,7 @@ async function runStoryJob(
   return {
     ok: true,
     path: result.path,
-    rounds: result.rounds,
+    iterations: result.iterations,
     memoriesRead: result.memoriesRead.length,
     eventsRead: result.eventsRead,
   };

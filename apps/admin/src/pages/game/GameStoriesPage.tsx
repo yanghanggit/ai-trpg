@@ -14,7 +14,7 @@ type Props = {
 /**
  * 故事：这一局生成过哪几份总结。
  *
- * 「跑一次」是真的起一个 agent：读全部记忆 + 事件流、多轮 LLM，回来才落一份 .md，
+ * 「跑一次」是真的起一个 agent：读全部记忆 + 事件流、多次迭代 LLM，回来才落一份 .md，
  * 并在轨迹里留一条 story 回合。所以它带着「跑一次要等一会儿」，也允许刷新后接着看清单。
  */
 export default function GameStoriesPage({ data, onOpen, onRefresh, onRun }: Props) {
@@ -48,7 +48,7 @@ export default function GameStoriesPage({ data, onOpen, onRefresh, onRun }: Prop
       <section className="panel">
         <h2>
           故事总结
-          <Hint text="story agent 读全部记忆与事件流、多轮 LLM 后交一份故事。落盘在 var/stories；跑它不改局状态，但会在轨迹里留一条 story 回合。" />
+          <Hint text="story agent 读全部记忆与事件流、多次迭代 LLM 后交一份故事。落盘在 var/stories；跑它不改局状态，但会在轨迹里留一条 story 回合。" />
         </h2>
         <p className="muted">
           <code>{data.dir ?? "…"}</code>
@@ -65,7 +65,7 @@ export default function GameStoriesPage({ data, onOpen, onRefresh, onRun }: Prop
                 <th>生成时间</th>
                 <th>标题</th>
                 <th>版本</th>
-                <th>轮数</th>
+                <th>迭代数</th>
                 <th>文件</th>
                 <th />
               </tr>
@@ -76,7 +76,7 @@ export default function GameStoriesPage({ data, onOpen, onRefresh, onRun }: Prop
                   <td>{formatAt(story.createdAt)}</td>
                   <td>{story.title}</td>
                   <td>{story.version === null ? "—" : formatNumber(story.version)}</td>
-                  <td>{story.rounds === null ? "—" : formatNumber(story.rounds)}</td>
+                  <td>{story.iterations === null ? "—" : formatNumber(story.iterations)}</td>
                   <td>
                     <code>{story.name}</code>
                   </td>

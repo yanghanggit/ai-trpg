@@ -23,7 +23,7 @@ export function buildSubmitEnvironmentTool(): ToolDefinition {
     function: {
       name: STAGE_TOOL_NAMES.submitEnvironment,
       description:
-        "提交本舞台 environment 的完整快照；它是普通写动作，不结束本轮。没有变化就不要调用。",
+        "提交本舞台 environment 的完整快照；它是普通写动作，不结束本回合。没有变化就不要调用。",
       parameters: {
         type: "object",
         properties: {
@@ -44,13 +44,14 @@ export function parseEnvironment(args: Record<string, unknown>): string | undefi
   return environment.length > 0 ? environment : undefined;
 }
 
-/** 终结工具：把本轮已暂存的动作交出去；空计划表示本轮无改动。 */
+/** 终结工具：把本回合已暂存的动作交出去；空计划表示本回合无改动。 */
 export function buildFinishStageTurnTool(): ToolDefinition {
   return {
     type: "function",
     function: {
       name: STAGE_TOOL_NAMES.finishTurn,
-      description: "结束本轮：本轮写库的动作按加入顺序落账；没有动作时直接调用它，本轮就是无改动。",
+      description:
+        "结束本回合：本回合写库的动作按加入顺序落账；没有动作时直接调用它，本回合就是无改动。",
       parameters: {
         type: "object",
         properties: {},
@@ -78,7 +79,7 @@ export function buildUpdateZoneTool(availableZoneKeys: readonly string[]): ToolD
           situation: {
             type: "string",
             description:
-              "改写后的区域现状；把当前状态与本轮变化合成一句完整快照，省略或空串表示没有现状",
+              "改写后的区域现状；把当前状态与本回合变化合成一句完整快照，省略或空串表示没有现状",
           },
         },
         required: ["targetZoneKey"],
@@ -111,7 +112,7 @@ export function buildApplyStatusEffectTool(input: {
     function: {
       name: STAGE_TOOL_NAMES.applyStatusEffect,
       description:
-        "给本舞台的一个角色施予一条状态效果，算本轮的一条写库动作。效果的定义必须照记忆里开场简报给出的抄，不要自己编；目标身上已经有同 key 的效果时，这一步只刷新它的剩余时长。",
+        "给本舞台的一个角色施予一条状态效果，算本回合的一条写库动作。效果的定义必须照记忆里开场简报给出的抄，不要自己编；目标身上已经有同 key 的效果时，这一步只刷新它的剩余时长。",
       parameters: {
         type: "object",
         properties: {
@@ -180,13 +181,13 @@ export function parseApplyStatusEffect(args: Record<string, unknown>): StageActi
   };
 }
 
-/** 把一条需要世界知晓的舞台报告记进本轮，算本轮的一条写库动作。 */
+/** 把一条需要世界知晓的舞台报告记进本回合，算本回合的一条写库动作。 */
 export function buildNotifyWorldTool(): ToolDefinition {
   return {
     type: "function",
     function: {
       name: STAGE_TOOL_NAMES.notifyWorld,
-      description: `把一条需要世界知晓的舞台报告记进本轮，算本轮的一条写库动作。报告只写本舞台已发生的事实与需要裁决的问题，不写裁决、结论与后果；状态描述、担忧与请求知情都不是事实，不要报。`,
+      description: `把一条需要世界知晓的舞台报告记进本回合，算本回合的一条写库动作。报告只写本舞台已发生的事实与需要裁决的问题，不写裁决、结论与后果；状态描述、担忧与请求知情都不是事实，不要报。`,
       parameters: {
         type: "object",
         properties: {
@@ -215,7 +216,7 @@ export function buildOpenPassageTool(sealedStageSeqs: readonly StageSeq[]): Tool
     type: "function",
     function: {
       name: STAGE_TOOL_NAMES.openPassage,
-      description: `把本舞台通往某个尚未开启的相邻舞台的通道打开，算本轮的一条写库动作。`,
+      description: `把本舞台通往某个尚未开启的相邻舞台的通道打开，算本回合的一条写库动作。`,
       parameters: {
         type: "object",
         properties: {
@@ -257,7 +258,7 @@ export function buildUpdateGateTool(availableGateKeys: readonly string[]): ToolD
           situation: {
             type: "string",
             description:
-              "改写后的通路现状；把当前状态与本轮变化合成一句完整快照，省略或空串表示没有现状",
+              "改写后的通路现状；把当前状态与本回合变化合成一句完整快照，省略或空串表示没有现状",
           },
         },
         required: ["targetGateKey"],

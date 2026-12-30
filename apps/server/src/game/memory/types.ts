@@ -46,7 +46,7 @@ export type MemoryExecutor = Pick<Database, "select" | "insert" | "update">;
 
 export type MemoryRow = typeof agentMemories.$inferSelect;
 
-/** 下一轮 prompt 要用的形态：只有消息，不带序号与时间。 */
+/** 下一回合 prompt 要用的形态：只有消息，不带序号与时间。 */
 export type LoadedMemory = {
   row: MemoryRow;
   messages: ChatMessage[];

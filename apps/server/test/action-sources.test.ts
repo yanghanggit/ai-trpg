@@ -236,7 +236,7 @@ describe("action sources", () => {
   });
 });
 
-/** 只记录本轮任务提示词，然后提交一个 wait。 */
+/** 只记录本回合任务提示词，然后提交一个 wait。 */
 class PromptCaptureService implements ChatCompletionService {
   tools: readonly import("../src/llm/types").ToolDefinition[] = [];
   input = "";
@@ -319,7 +319,7 @@ describe.skipIf(!testDatabaseUrl)("unarmed action options", () => {
     };
     const service = await promptFor(weaponless, "守烬人", "无攻击手段提示测试局");
     // 引擎不会因为空手就授予 brawl：没有这一条固有动作就真的没有攻击方式。
-    expect(service.input).toContain("本轮无法发起攻击");
+    expect(service.input).toContain("本回合无法发起攻击");
     expect(service.tools.map((tool) => tool.function.name)).not.toContain("brawl");
   });
 

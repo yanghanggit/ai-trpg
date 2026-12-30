@@ -82,7 +82,7 @@ export function buildFinishWorldTurnTool(): ToolDefinition {
     type: "function",
     function: {
       name: WORLD_TOOL_NAMES.finishTurn,
-      description: "收尾：本轮写入的通知按加入顺序落账。",
+      description: "收尾：本回合写入的通知按加入顺序落账。",
       parameters: {
         type: "object",
         properties: {},

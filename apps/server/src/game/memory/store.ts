@@ -277,7 +277,7 @@ function toMemoryState(memory: MemoryRow, rows: readonly MessageRow[]): AgentMem
   };
 }
 
-/** 单个记忆主体的完整记忆（带序号与时间），供日志查看，不用于下一轮 prompt。 */
+/** 单个记忆主体的完整记忆（带序号与时间），供日志查看，不用于下一回合 prompt。 */
 export async function getMemoryState(
   db: Database,
   gameId: string,

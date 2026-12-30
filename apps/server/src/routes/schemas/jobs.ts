@@ -60,7 +60,7 @@ const jobResultSchema = z
       .optional(),
     /** 故事总结落盘的位置与读数；其它作业不填。 */
     path: z.string().optional(),
-    rounds: z.number().optional(),
+    iterations: z.number().optional(),
     memoriesRead: z.number().optional(),
     eventsRead: z.boolean().optional(),
   })

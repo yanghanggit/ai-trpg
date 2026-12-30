@@ -24,7 +24,7 @@ export function buildRemoveStatusEffectTool(effectKeys: readonly string[]): Tool
   };
 }
 
-/** 终结工具：把本轮已暂存的移除交出去；空计划表示这一回合没有补充后果。 */
+/** 终结工具：把本回合已暂存的移除交出去；空计划表示本回合没有补充后果。 */
 export function buildFinishStatusSettlementTool(): ToolDefinition {
   return {
     type: "function",

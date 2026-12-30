@@ -15,7 +15,7 @@ import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import { describeStageGates } from "../../stage-state/gates";
 import { describeStageZones } from "../../stage-state/zones";
 import { combatReadoutOf } from "../../values/readout";
-import { DEFAULT_ACTOR_MAX_ROUNDS } from "../loop-defaults";
+import { DEFAULT_ACTOR_MAX_ITERATIONS } from "../loop-defaults";
 import type { ActorTurnContext } from "./context";
 import {
   describeActorRoster,
@@ -27,15 +27,15 @@ import { ACTOR_TOOL_NAMES } from "./tool-names";
 import { ACTOR_LOOKUP_TOOL_NAMES, ACTOR_MEMORY_TOOL_NAMES } from "./tools";
 
 /**
- * 本轮 actor 输入：`# 当前环境`（从 state 派生的事实）与 `# 本轮任务`（顺序与约束）。
+ * 本回合 actor 输入：`# 当前环境`（从 state 派生的事实）与 `# 本回合任务`（顺序与约束）。
  *
  * 新内容按归属放：事实进环境段，跨工具的顺序进流程段，工具自身的契约留在工具描述。
  */
 export function renderActorTurnInput(
   context: ActorTurnContext,
-  maxRounds: number = DEFAULT_ACTOR_MAX_ROUNDS,
+  maxIterations: number = DEFAULT_ACTOR_MAX_ITERATIONS,
 ): string {
-  return `${renderEnvironment(context)}\n\n${renderTask(context, maxRounds)}`;
+  return `${renderEnvironment(context)}\n\n${renderTask(context, maxIterations)}`;
 }
 
 function renderEnvironment(context: ActorTurnContext): string {
@@ -97,8 +97,8 @@ function renderActorList(context: ActorTurnContext): string {
   return describeActorRoster(context.others, context.address);
 }
 
-/** 本轮任务：三步流程 + 按能力出现的提示。 */
-export function renderTask(context: ActorTurnContext, maxRounds: number): string {
+/** 本回合任务：三步流程 + 按能力出现的提示。 */
+export function renderTask(context: ActorTurnContext, maxIterations: number): string {
   // 动作清单写工具名而不是 kind：模型看到的、要调用的都是工具名。
   const describe = (kinds: readonly ActionKind[]) =>
     kinds.map((kind) => `${ACTION_TOOL_NAMES[kind]}（${ACTION_SUMMARIES[kind]}）`).join("、");
@@ -133,12 +133,12 @@ export function renderTask(context: ActorTurnContext, maxRounds: number): string
       ? `2. 说话：${dialogueList}，可以连说几句。一次说话是这一回合对目标说的一整段话，多句请写在同一个 message 里，不要拆成多次调用。`
       : `2. 做动作：${otherList}。动作段只能取${segmentLabels}中的一类；${dialogueNote}`;
 
-  return `# 本轮任务
+  return `# 本回合任务
 
-约束：最多 ${TURN_LIMITS.dialogue} 句对话、${TURN_LIMITS.cognition} 条认知、${maxRounds} 轮推理；动作段只取${segmentLabels}四类之一（${segmentLimits}）。
+约束：最多 ${TURN_LIMITS.dialogue} 句对话、${TURN_LIMITS.cognition} 条认知、${maxIterations} 次推理；动作段只取${segmentLabels}四类之一（${segmentLimits}）。
 
-1. 查与记：不确定的先查（${ACTOR_LOOKUP_TOOL_NAMES.join("、")}）；查到的知识条目会自动记进你的记忆，要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。都不占行动名额，可以放在同一次回复里，并在前几轮做完。
-${doLine}动作工具只暂存（加入本轮计划），不落账；原地观望也要显式加入 ${wait}。
+1. 查与记：不确定的先查（${ACTOR_LOOKUP_TOOL_NAMES.join("、")}）；查到的知识条目会自动记进你的记忆，要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。都不占行动名额，可以放在同一次回复里，并在前几次推理做完。
+${doLine}动作工具只暂存（加入本回合计划），不落账；原地观望也要显式加入 ${wait}。
 3. 收尾：${finishTurn} 与动作工具在同一回复里调用。${concealment}
 
 ${renderHints(context)}`;

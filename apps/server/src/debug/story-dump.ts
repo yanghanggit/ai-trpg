@@ -21,7 +21,7 @@ export type StoryDumpInput = {
   contentVersion: string;
   version: number;
   story: string;
-  rounds?: number;
+  iterations?: number;
   memoriesRead?: readonly string[];
   eventsRead?: boolean;
   now?: Date;
@@ -59,7 +59,7 @@ function storyMarkdown(input: StoryDumpInput): string {
 - 内容版本: ${input.contentVersion}
 - 游戏版本: ${input.version}
 - 生成时间: ${generatedAt}
-- agent 轮数: ${input.rounds ?? "-"}
+- agent 迭代数: ${input.iterations ?? "-"}
 - 读取记忆: ${memories.length}
 - 读取事件流: ${input.eventsRead === true ? "是" : "否"}
 

@@ -391,7 +391,7 @@ const storyEntrySchema = z
     createdAt: z.string(),
     title: z.string(),
     version: z.number().nullable(),
-    rounds: z.number().nullable(),
+    iterations: z.number().nullable(),
     path: z.string(),
   })
   .meta({ id: "GameStoryEntry" });
@@ -1037,7 +1037,7 @@ export function createGameRoutes(
           tags: ["games"],
           summary: "入队一次故事总结（异步跑，落盘到 var/stories）",
           description:
-            "多轮 LLM 与落盘都在作业里完成：请求只回作业 id，结果里带文件路径与读数。" +
+            "多次迭代的 LLM 调用与落盘都在作业里完成：请求只回作业 id，结果里带文件路径与读数。" +
             "作业不等于回合——不写 clock、不动 version、不落回合账。同一局同一时刻只跑一份。",
           params: gameParams,
           response: { 202: z.object({ job: jobSchema }) },

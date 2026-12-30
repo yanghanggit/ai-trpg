@@ -143,7 +143,7 @@ describe("runTurnLoop", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("finalRoundHint 只拼在最后一轮请求上，不进消息历史", async () => {
+  it("finalIterationHint 只拼在最后一次迭代请求上，不进消息历史", async () => {
     const { calls, service } = scriptedService((request) =>
       completion(request, {
         finishReason: "tool_calls",
@@ -154,14 +154,14 @@ describe("runTurnLoop", () => {
 
     const result = await runTurnLoop(
       baseInput(service, {
-        name: "final-round-hint",
+        name: "final-iteration-hint",
         inputMessage: "查天气",
         messages,
         tools: [weatherTool, submitTool],
         handlers: { get_weather: () => "25°C" },
       }),
       [submitTool],
-      { maxRounds: 2, finalRoundHint: "最后一次机会" },
+      { maxIterations: 2, finalIterationHint: "最后一次机会" },
     );
 
     expect(result.ok).toBe(false);
@@ -188,7 +188,7 @@ describe("runTurnLoop", () => {
 
     expect(result.ok).toBe(true);
     expect(calls).toHaveLength(3);
-    expect(result.rounds).toHaveLength(1);
+    expect(result.iterations).toHaveLength(1);
   });
 
   it("errorRetries 覆盖为 0 时不重试", async () => {
@@ -201,7 +201,7 @@ describe("runTurnLoop", () => {
     );
 
     const result = await runTurnLoop(baseInput(service), [submitTool], {
-      maxRounds: 1,
+      maxIterations: 1,
       errorRetries: 0,
       errorRetryDelayMs: 0,
     });

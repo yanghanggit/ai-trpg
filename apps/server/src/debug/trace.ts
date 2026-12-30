@@ -1,12 +1,12 @@
 /**
- * 过程轨迹：一轮游戏的动作因果，按局分目录、按天追加 JSONL。
+ * 过程轨迹：一局游戏的动作因果，按局分目录、按天追加 JSONL。
  *
  * 读者顺序是 agent → 人，所以它刻意做成「文件 + 事件」而不是「流 + 日志行」：
  * 跑完之后能被重新读取、跨局跨天聚合、用 rg/jq 直接分析；指标与正文在同一条事件里，
  * 不需要解析散文就能统计拒绝原因、失败阶段、工具使用。
  *
  * 三层各自一个所有者，互不替代：L0 状态在数据库（角色此刻知道什么），
- * 这里只记 L1 轨迹（这一轮发生了什么），L2 进程日志是 pino（启动、5xx、未捕获异常）。
+ * 这里只记 L1 轨迹（这一回合发生了什么），L2 进程日志是 pino（启动、5xx、未捕获异常）。
  *
  * 目录：<repoRoot>/var/trace/<user>/<gameSlug>/<YYYYMMDD>.jsonl，可用 `TRACE_DIR` 覆盖。
  * 落盘是尽力而为：写不进去只告警一次，不回滚游戏。
@@ -68,7 +68,7 @@ export type TraceLine = {
 } & TraceEvent;
 
 /**
- * 事件目录。判定标准仍是「复盘时能不能只靠它还原这一轮」：
+ * 事件目录。判定标准仍是「复盘时能不能只靠它还原这一回合」：
  * 决策输入（llm_call）、决策输出（llm_result）、计划与应用（plan/applied）、
  * 拒绝原因（rejected）、子阶段结果（phase）、回合边界（turn_start/turn_end）。
  */
@@ -89,8 +89,8 @@ export type TraceEvent =
   | { event: "turn_end"; ok: boolean; loopSuccess?: boolean; detail?: unknown }
   | {
       event: "llm_call";
-      round: number;
-      /** 同一轮内的第几次发出；只有就地重试时才会 > 1。 */
+      iteration: number;
+      /** 同一次迭代内的第几次发出；只有就地重试时才会 > 1。 */
       attempt?: number;
       loopId?: string;
       label: string;
@@ -112,8 +112,8 @@ export type TraceEvent =
     }
   | {
       event: "llm_result";
-      round: number;
-      /** 同一轮内的第几次响应；只有就地重试时才会 > 1。 */
+      iteration: number;
+      /** 同一次迭代内的第几次响应；只有就地重试时才会 > 1。 */
       attempt?: number;
       loopId?: string;
       label: string;
@@ -588,10 +588,10 @@ function planActionKinds(actions: unknown): string[] {
 }
 
 /**
- * 回合摘要，按发生时间升序；`limit` 取最近 N 轮。
+ * 回合摘要，按发生时间升序；`limit` 取最近 N 个回合。
  *
  * 排序不能省：文件是按「局 → 日期」读的，跨局时行序不是时间序。先按 `startedAt` 排再切尾，
- * 否则「最近 N 轮」会变成「某几个局的回合」。
+ * 否则「最近 N 个回合」会变成「某几个局的回合」。
  */
 export async function listTurns(query: TraceQuery = {}): Promise<TraceTurnSummary[]> {
   const turns = summarize(await readLines(await traceFiles(query))).sort((left, right) =>
@@ -600,7 +600,7 @@ export async function listTurns(query: TraceQuery = {}): Promise<TraceTurnSummar
   return query.limit === undefined ? turns : turns.slice(-query.limit);
 }
 
-/** 一整轮的完整事件链；找不到时返回空数组。 */
+/** 一个回合的完整事件链；找不到时返回空数组。 */
 export async function readTurn(turnId: string, query: TraceQuery = {}): Promise<TraceLine[]> {
   const lines = await readLines(await traceFiles(query));
   return lines.filter((line) => line.turnId === turnId);
@@ -734,7 +734,7 @@ function pushSection(out: string[], heading: string, body?: string): void {
   }
 }
 
-/** 一轮事件的人读视图：派生自同一份 JSONL，允许按需落盘审阅。 */
+/** 一个回合事件的人读视图：派生自同一份 JSONL，允许按需落盘审阅。 */
 export function renderTurnText(events: readonly TraceLine[]): string {
   const first = events[0];
   if (!first) {
@@ -773,7 +773,7 @@ export function renderTurnText(events: readonly TraceLine[]): string {
         const attempt = line.attempt === undefined ? "" : `（第 ${line.attempt} 次尝试）`;
         out.push(
           "",
-          `## 第 ${line.round} 轮 LLM 请求 · ${line.site}${attempt}`,
+          `## 第 ${line.iteration} 次迭代 · LLM 请求 · ${line.site}${attempt}`,
           "",
           settingsText(line.settings),
           "",
@@ -781,7 +781,7 @@ export function renderTurnText(events: readonly TraceLine[]): string {
         );
         pushSection(
           out,
-          `### 第 ${line.round} 轮上下文消息`,
+          `### 第 ${line.iteration} 次迭代 · 上下文消息`,
           markdownFence(
             getBufferString(line.messages, {
               systemPrefix: "system",
@@ -796,7 +796,7 @@ export function renderTurnText(events: readonly TraceLine[]): string {
         if (line.inputMessage.length > 0) {
           pushSection(
             out,
-            `### 第 ${line.round} 轮任务提示词（追加在队尾）`,
+            `### 第 ${line.iteration} 次迭代 · 任务提示词（追加在队尾）`,
             markdownFence(line.inputMessage),
           );
         }
@@ -815,11 +815,11 @@ export function renderTurnText(events: readonly TraceLine[]): string {
             ? undefined
             : `ctx ${Math.round(line.contextUsageRatio * 100)}%`,
         ].filter(Boolean);
-        out.push("", `## 第 ${line.round} 轮 LLM 响应${attempt}`, "", parts.join(" | "));
+        out.push("", `## 第 ${line.iteration} 次迭代 · LLM 响应${attempt}`, "", parts.join(" | "));
         if (line.error) {
           pushSection(
             out,
-            `### 第 ${line.round} 轮错误${attempt}`,
+            `### 第 ${line.iteration} 次迭代 · 错误${attempt}`,
             markdownFence(
               `[${line.error.kind}] ${line.error.message}${line.error.retryable ? "（可重试）" : ""}`,
             ),
@@ -828,21 +828,21 @@ export function renderTurnText(events: readonly TraceLine[]): string {
         if (line.content) {
           pushSection(
             out,
-            `### 第 ${line.round} 轮响应正文${attempt}`,
+            `### 第 ${line.iteration} 次迭代 · 响应正文${attempt}`,
             markdownFence(line.content),
           );
         }
         if (line.reasoningContent) {
           pushSection(
             out,
-            `### 第 ${line.round} 轮推理${attempt}`,
+            `### 第 ${line.iteration} 次迭代 · 推理内容${attempt}`,
             markdownFence(line.reasoningContent),
           );
         }
         if ((line.toolCalls ?? []).length > 0) {
           pushSection(
             out,
-            `### 第 ${line.round} 轮工具调用${attempt}`,
+            `### 第 ${line.iteration} 次迭代 · 工具调用${attempt}`,
             markdownFence(
               (line.toolCalls ?? [])
                 .map((call) => `${call.function.name} ${call.function.arguments}`)
@@ -936,7 +936,7 @@ export function renderTurnText(events: readonly TraceLine[]): string {
           markdownFence(
             [
               `期望名次: ${line.expectedPosition ?? "无"}`,
-              `实际名次: ${line.actualPosition ?? "不在顺位上"}`,
+              `实际名次: ${line.actualPosition ?? "不在回合顺位上"}`,
               `一致: ${line.followed === null ? "无从判断" : String(line.followed)}`,
             ].join("\n"),
           ),
@@ -956,22 +956,22 @@ export function renderTurnText(events: readonly TraceLine[]): string {
 }
 
 /**
- * 把一轮轨迹拆成「总览 + 每个 request/response 一个 Markdown」。
+ * 把一个回合的轨迹拆成「总览 + 每个 request/response 一个 Markdown」。
  *
- * 轮次文件只放该次 LLM 调用的请求与响应；计划、落账、观察等结果放总览，
+ * 迭代文件只放该次 LLM 调用的请求与响应；计划、落账、观察等结果放总览，
  * 避免一次请求文件被后续事件撑成大杂烩。
  */
 export function renderTurnFiles(events: readonly TraceLine[]): { name: string; text: string }[] {
   const opening = events.find((line) => line.event === "turn_start");
-  const rounds = new Map<string, TraceLine[]>();
+  const iterations = new Map<string, TraceLine[]>();
   for (const line of events) {
     if (line.event !== "llm_call" && line.event !== "llm_result") {
       continue;
     }
-    const key = `${line.round}:${line.attempt ?? 1}`;
-    const group = rounds.get(key) ?? [];
+    const key = `${line.iteration}:${line.attempt ?? 1}`;
+    const group = iterations.get(key) ?? [];
     group.push(line);
-    rounds.set(key, group);
+    iterations.set(key, group);
   }
 
   const files: { name: string; text: string }[] = [
@@ -982,16 +982,16 @@ export function renderTurnFiles(events: readonly TraceLine[]): { name: string; t
       ),
     },
   ];
-  for (const [index, group] of [...rounds.values()].entries()) {
+  for (const [index, group] of [...iterations.values()].entries()) {
     const first = group[0];
     if (!first || (first.event !== "llm_call" && first.event !== "llm_result")) {
       continue;
     }
     const attempt = first.attempt ?? 1;
     const suffix = attempt > 1 ? `-attempt-${String(attempt).padStart(2, "0")}` : "";
-    const name = `${String(index + 1).padStart(2, "0")}-round-${String(first.round).padStart(2, "0")}${suffix}-request-response.md`;
-    const roundEvents = opening ? [opening, ...group] : group;
-    files.push({ name, text: renderTurnText(roundEvents) });
+    const name = `${String(index + 1).padStart(2, "0")}-iteration-${String(first.iteration).padStart(2, "0")}${suffix}-request-response.md`;
+    const iterationEvents = opening ? [opening, ...group] : group;
+    files.push({ name, text: renderTurnText(iterationEvents) });
   }
   return files;
 }

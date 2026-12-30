@@ -27,15 +27,15 @@ function vector(index = 0): number[] {
 }
 
 class KnowledgeService implements ChatCompletionService {
-  private round = 0;
+  private iteration = 0;
   /** 每次请求的完整消息，用来验证工具结果确实回到了 loop。 */
   readonly requests: { messages: readonly { type: string; content: string }[] }[] = [];
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
-    this.round += 1;
+    this.iteration += 1;
     this.requests.push({ messages: request.messages });
     const toolCalls: ToolCall[] =
-      this.round === 1
+      this.iteration === 1
         ? [
             {
               id: randomUUID(),
@@ -68,14 +68,14 @@ class KnowledgeService implements ChatCompletionService {
 }
 
 class PersonalKnowledgeService implements ChatCompletionService {
-  private round = 0;
+  private iteration = 0;
   readonly requests: { messages: readonly { type: string; content: string }[] }[] = [];
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
-    this.round += 1;
+    this.iteration += 1;
     this.requests.push({ messages: request.messages });
     const toolCalls: ToolCall[] =
-      this.round === 1
+      this.iteration === 1
         ? [
             {
               id: randomUUID(),
@@ -148,7 +148,7 @@ describe.skipIf(!testDatabaseUrl)("knowledge retrieval tool", () => {
     });
     expect(result.ok).toBe(true);
 
-    // 检索结果作为 tool 消息回到第二轮请求；长期记忆只写整理后的检索记载，不写 tool 消息。
+    // 检索结果作为 tool 消息回到第二次迭代请求；长期记忆只写整理后的检索记载，不写 tool 消息。
     const secondRound = service.requests[1]?.messages ?? [];
     const toolMessage = secondRound.find(
       (message) => message.type === "tool" && message.content.includes("世界知识检索"),

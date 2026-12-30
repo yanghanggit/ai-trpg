@@ -101,7 +101,7 @@ export function isDialogueKind(kind: ActionKind): kind is CommunicationKind {
 export function turnActionViolation(actions: readonly { kind: ActionKind }[]): string | undefined {
   const dialogues = actions.filter((action) => actionClassOf(action.kind) === "dialogue").length;
   if (dialogues > TURN_LIMITS.dialogue) {
-    return `本轮最多 ${TURN_LIMITS.dialogue} 句对话，实际提交 ${dialogues} 句`;
+    return `本回合最多 ${TURN_LIMITS.dialogue} 句对话，实际提交 ${dialogues} 句`;
   }
   const segment = actions.filter((action) => actionClassOf(action.kind) !== "dialogue");
   const classes = [...new Set(segment.map((action) => actionClassOf(action.kind)))];
@@ -116,7 +116,7 @@ export function turnActionViolation(actions: readonly { kind: ActionKind }[]): s
   if (only !== undefined) {
     const limit = TURN_LIMITS[only];
     if (limit !== null && segment.length > limit) {
-      return `本轮${ACTION_CLASS_LABELS[only]}类最多 ${limit} 个动作，实际提交 ${segment.length} 个`;
+      return `本回合${ACTION_CLASS_LABELS[only]}类最多 ${limit} 个动作，实际提交 ${segment.length} 个`;
     }
   }
   return undefined;

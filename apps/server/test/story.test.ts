@@ -97,8 +97,8 @@ describe.skipIf(!testDatabaseUrl)("game story", () => {
     expect(result.story).toContain("灰烬门廊");
     expect(result.memoriesRead).toHaveLength(6);
     expect(result.eventsRead).toBe(true);
-    expect(result.rounds).toBe(9);
-    // 故事整理的宪法带该局设定与自己的口径；任务提示词只放本轮事实。
+    expect(result.iterations).toBe(9);
+    // 故事整理的宪法带该局设定与自己的口径；任务提示词只放本回合事实。
     expect(service.systemPrompts[0]).toContain(TEST_WORLD.campaignSetting);
     expect(service.systemPrompts[0]).toBe(TEST_WORLD.functionPrompts.story);
     expect(service.inputs[0]).not.toContain(TEST_WORLD.campaignSetting);

@@ -24,7 +24,7 @@ describe("story dump", () => {
       contentVersion: "test.v1",
       version: 4,
       story: "测试角色把测试对象击倒在测试舞台里。",
-      rounds: 5,
+      iterations: 5,
       memoriesRead: ["world:测试世界", "actor:测试角色"],
       eventsRead: true,
       now: new Date("2026-01-02T03:04:05"),
@@ -36,6 +36,7 @@ describe("story dump", () => {
     expect(content).toContain("# 角色死亡故事 E2E · 故事总结");
     expect(content).toContain("- slug: player-death-story-e2e");
     expect(content).toContain("- 状态: completed");
+    expect(content).toContain("- agent 迭代数: 5");
     expect(content).toContain("读取记忆: 2");
     expect(content).toContain("测试角色把测试对象击倒在测试舞台里。");
 

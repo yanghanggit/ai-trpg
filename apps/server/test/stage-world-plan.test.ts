@@ -4,7 +4,7 @@ import { createWorldPlanSession } from "../src/game/agents/world-turn/plan-sessi
 import { stageSeqOf } from "../src/game/kernel/addressing/refs";
 
 describe("stage plan session", () => {
-  it("environment 是快照：同一轮写两次只留后一次", () => {
+  it("environment 是快照：同一回合写两次只留后一次", () => {
     const session = createStagePlanSession();
     session.setEnvironment("地上有灰。");
     session.setEnvironment("地上有灰，还有一串新脚印。");
@@ -45,7 +45,7 @@ describe("stage plan session", () => {
     expect(() => session.finish()).toThrow("计划已收尾");
   });
 
-  it("world 通知是快照：同一轮写两次只留后一次", () => {
+  it("world 通知是快照：同一回合写两次只留后一次", () => {
     const session = createStagePlanSession();
     session.addNotification("第一条报告。");
     session.addNotification("第二条报告。");
@@ -57,10 +57,10 @@ describe("stage plan session", () => {
   it("有上限的动作在写入时就拒绝", () => {
     const passages = createStagePlanSession();
     passages.addPassage(stageSeqOf(1));
-    expect(() => passages.addPassage(stageSeqOf(2))).toThrow("本轮最多打开一条通道");
+    expect(() => passages.addPassage(stageSeqOf(2))).toThrow("本回合最多打开一条通道");
   });
 
-  it("区域写入不设每轮条数上限", () => {
+  it("区域写入不设每回合条数上限", () => {
     const session = createStagePlanSession();
     session.addZone({ kind: "update_zone", targetZoneKey: "zone-0", situation: "第一处。" });
     session.addZone({

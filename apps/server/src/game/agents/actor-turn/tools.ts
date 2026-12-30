@@ -170,7 +170,7 @@ export function buildFinishTurnTool(): ToolDefinition {
     type: "function",
     function: {
       name: ACTOR_TOOL_NAMES.finishTurn,
-      description: "结束本轮：已暂存的行动与认知更新按此落账。",
+      description: "结束本回合：已暂存的行动与认知更新按此落账。",
       parameters: {
         type: "object",
         properties: {},
@@ -352,7 +352,7 @@ ${describeStageGates(stage.gates)}
 /**
  * 任务提示词「先弄清再动手」那一步的两组工具，组内顺序即提示词的顺序。
  *
- * 共同点：不受能力开关限制、不占本轮行动名额、不进公共事件流。区别是副作用——
+ * 共同点：不受能力开关限制、不占本回合行动名额、不进公共事件流。区别是副作用——
  * 第一组查当前信息（`query` / `recall_self` 的命中条目另在落账时写入检索记忆）；
  * 第二组在计划落账时写自己的认知（`signatureNames` 与路线记忆）。
  *

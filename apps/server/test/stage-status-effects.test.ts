@@ -58,7 +58,7 @@ const ENABLED_WORLD: World = {
           openingBriefing: [
             {
               key: "task",
-              label: "这一轮要做的",
+              label: "这一回合要做的",
               value: `灰落满门廊：给在场的人施予「${ASH_COVER.name}」与「${SILENT_ECHO.name}」。施予时照抄 key、名字、规则文本、时长与可见外观。`,
             },
           ],
@@ -78,7 +78,7 @@ function call(name: string, args: Record<string, unknown> = {}): ToolCall {
   };
 }
 
-/** 一轮里返回给定调用；同时记录本轮暴露的工具与输入。 */
+/** 一个回合里返回给定调用；同时记录本回合暴露的工具与输入。 */
 class ScriptedService implements ChatCompletionService {
   tools: string[] = [];
   toolsJson = "";
@@ -348,7 +348,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     expect(after.messages).toHaveLength(before.messages.length);
   });
 
-  it("同一轮给同一个角色两条不同的效果，两条都落上", async () => {
+  it("同一回合给同一个角色两条不同的效果，两条都落上", async () => {
     const slug = await newGame(ENABLED_WORLD, "施予·同一人两条");
     const { state, stage } = await gateOf(slug);
     const result = await applyStagePlan(
@@ -370,7 +370,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     ]);
   });
 
-  it("同一轮给不同角色同一条效果，第二个仍校验新文本", async () => {
+  it("同一回合给不同角色同一条效果，第二个仍校验新文本", async () => {
     const slug = await newGame(ENABLED_WORLD, "施予·多人同 key");
     const { state, stage } = await gateOf(slug);
     const result = await applyStagePlan(
@@ -388,7 +388,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("同一轮重复施予同一条，只落一条，也不重复写事件", async () => {
+  it("同一回合重复施予同一条，只落一条，也不重复写事件", async () => {
     const slug = await newGame(ENABLED_WORLD, "施予·同一人重复");
     const { state, stage } = await gateOf(slug);
     const before = (await getGameState(handle.db, slug)).messages.length;

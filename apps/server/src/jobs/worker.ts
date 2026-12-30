@@ -133,7 +133,7 @@ export class JobWorker {
 
     try {
       while (!this.stopping) {
-        // 一轮领取失败不等于永远跑不了：数据库短暂不可用之后，worker 要能自己接着走。
+        // 一次领取失败不等于永远跑不了：数据库短暂不可用之后，worker 要能自己接着走。
         try {
           if (this.staleAfterMs > 0 && Date.now() - lastReclaimAt >= this.reclaimIntervalMs) {
             const reclaimed = await this.store.reclaimStale(
@@ -153,7 +153,7 @@ export class JobWorker {
             this.track(this.process(job));
           }
         } catch (error) {
-          this.logger.warn("作业轮询失败，下一轮继续", error);
+          this.logger.warn("作业轮询失败，下次轮询继续", error);
         }
 
         if (this.stopping) {
@@ -168,7 +168,7 @@ export class JobWorker {
     }
   }
 
-  /** 领取并执行一轮，返回本轮领取的作业数；供测试与一次性 worker 使用。 */
+  /** 领取并执行一批，返回本批领取的作业数；供测试与一次性 worker 使用。 */
   async runOnce(): Promise<number> {
     const jobs: JobRecord[] = [];
     while (jobs.length < this.concurrency) {

@@ -26,7 +26,7 @@ export type ApplyActorPlanOptions = {
   trace?: TraceContext;
   /** 阶段回调：落账前 `applying`。 */
   onStep?: TurnStepReporter;
-  /** 本轮 query / recall_self 命中的条目；由落账写入 actor 检索记忆。 */
+  /** 本回合 query / recall_self 命中的条目；由落账写入 actor 检索记忆。 */
   knowledgeRecalls?: readonly KnowledgeRecall[];
   /** 解析前就确定的拒绝原因：照常写拒绝记忆，不解析计划。 */
   rejection?: string;
@@ -46,7 +46,7 @@ export type ApplyActorPlanResult = {
   rejection?: string;
   /** 拒绝类别，与写入 memory 的 kind 一致；轨迹按它聚合。 */
   rejectionCode?: string;
-  /** 本轮交给落账层的计划（已排序；空计划兜底时是合成的 wait）；没产生计划时为 null，是否落账看 `ok`。 */
+  /** 本回合交给落账层的计划（已排序；空计划兜底时是合成的 wait）；没产生计划时为 null，是否落账看 `ok`。 */
   plan: ActorPlan | null;
   affixFollowUps?: AffixFollowUp[];
   /**

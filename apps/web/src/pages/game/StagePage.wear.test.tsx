@@ -351,7 +351,7 @@ describe("StagePage：换装与提示", () => {
       fireEvent.click(screen.getByRole("button", { name: /主角\s*无名旅人/ }));
       const detail = screen.getByRole("dialog", { name: "角色" });
 
-      /** 拖到目标槽心松手；源卡拖动后会被替换，每轮重查。 */
+      /** 拖到目标槽心松手；源卡拖动后会被替换，每次重查。 */
       function dragTo(selector: string) {
         const card = document.querySelector('[data-hand-card="羊毛斗篷"]');
         const target = detail.querySelector(selector);

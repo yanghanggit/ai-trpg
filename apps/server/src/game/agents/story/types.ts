@@ -8,7 +8,7 @@ import type { Logger } from "../../../logging";
  */
 
 export type StoryOptions = {
-  maxRounds?: number;
+  maxIterations?: number;
   logger?: Logger;
 };
 
@@ -20,7 +20,7 @@ export type StoryResult = {
   contentVersion: string;
   version: number;
   story: string;
-  rounds: number;
+  iterations: number;
   memoriesRead: string[];
   eventsRead: boolean;
 };

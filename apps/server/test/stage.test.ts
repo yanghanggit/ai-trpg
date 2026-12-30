@@ -145,15 +145,15 @@ class CapturingWaitService implements ChatCompletionService {
   }
 }
 
-/** 按轮次返回工具调用；轮次耗尽后直接 stop，用来观察终结工具的纠偏。 */
+/** 按迭代返回工具调用；迭代耗尽后直接 stop，用来观察终结工具的纠偏。 */
 class RoundsService implements ChatCompletionService {
-  private round = 0;
+  private iteration = 0;
 
-  constructor(private readonly rounds: ToolCall[][]) {}
+  constructor(private readonly iterations: ToolCall[][]) {}
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
-    const toolCalls = this.rounds[this.round] ?? [];
-    this.round += 1;
+    const toolCalls = this.iterations[this.iteration] ?? [];
+    this.iteration += 1;
     return new ChatCompletionResult({
       request,
       aiMessage: { type: "ai", content: "", toolCalls },
@@ -331,7 +331,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       accepted.state.world.stages.find((stage) => stage.name === "灰烬门廊")?.environment,
     ).toBe(allowed);
 
-    // 本轮就要打开的那条通道，同一轮里就可以点名：守卫看的是「本轮结束后走不走得到」。
+    // 本回合就要打开的那条通道，同一回合里就可以点名：守卫看的是「本回合结束后走不走得到」。
     const gateStage = accepted.state.world.stages.find((stage) => stage.name === "灰烬门廊");
     if (!gateStage) {
       throw new Error("缺少灰烬门廊");
@@ -530,7 +530,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
       created.game.slug,
       "灰烬门廊",
       new SpeechOnlyStageService(),
-      { maxRounds: 1 },
+      { maxIterations: 1 },
     );
 
     expect(result.ok).toBe(false);

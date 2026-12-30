@@ -30,7 +30,7 @@ export type AppearanceRenderContext = {
   label: string;
   /** 只进日志与轨迹，不进提示词。 */
   actorName: string;
-  maxRounds: number;
+  maxIterations: number;
   logger?: Logger;
   trace?: TraceContext;
 };
@@ -59,7 +59,7 @@ export type AppearanceParams = (
   logger?: Logger;
   /** 所属回合的轨迹；有值则把这次推理并入该回合。 */
   trace?: TraceContext;
-  maxRounds?: number;
+  maxIterations?: number;
 };
 
 /** 一次外观任务的输入：动态那一格的来源、广播策略与任务名。 */

@@ -2,7 +2,7 @@
  * 回合作业：入队、串行键、执行与失败码。
  *
  * 只覆盖作业这一层的行为——回合本身怎么结算由 `game` 的用例负责；这里用假服务把
- * worker 跑一轮，确认「入队 → 执行 → 计数 / 结果 / 错误码」这条链闭合。
+ * worker 跑一批，确认「入队 → 执行 → 计数 / 结果 / 错误码」这条链闭合。
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -63,7 +63,7 @@ class WaitService implements ChatCompletionService {
 }
 
 /**
- * 从不调用收尾工具的 actor 服务：每轮都只写一个动作。
+ * 从不调用收尾工具的 actor 服务：每次迭代都只写一个动作。
  *
  * 用来确认「没走终结工具也照常落账」，以及这件事留在作业结果里。
  */
@@ -130,7 +130,7 @@ class RejectedPlanService implements ChatCompletionService {
   }
 }
 
-/** 只提交舞台的空计划：舞台回合允许这一轮没有变化。 */
+/** 只提交舞台的空计划：舞台回合允许本回合没有变化。 */
 class EmptyPlanService implements ChatCompletionService {
   constructor(private readonly tool: "finish_stage_turn") {}
 
@@ -189,7 +189,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     );
   }
 
-  /** 用给定服务跑一轮 worker；返回处理掉的作业数。 */
+  /** 用给定服务跑一批 worker；返回处理掉的作业数。 */
   async function drain(
     service: ChatCompletionService = new WaitService(),
     judge?: DialogueJudge,
@@ -256,7 +256,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     expect(await drain(new NoFinishService())).toBe(1);
 
     const view = await readJob(handle.db, game, job.jobId);
-    // 落账照做（wait 真的落了），只是记下这一轮不是模型决定要交的那一份。
+    // 落账照做（wait 真的落了），只是记下这一回合不是模型决定要交的那一份。
     expect(view).toMatchObject({
       status: "succeeded",
       result: { ok: true, actions: ["wait"], loopSuccess: false },

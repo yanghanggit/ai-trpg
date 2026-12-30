@@ -77,7 +77,7 @@ async function runStagePlanTransaction(
     if (!memory) {
       throw new GameError("invalid_state", `stage 缺少 memory: ${stage.id}`);
     }
-    // 先补基线，再写本轮结论与事件。
+    // 先补基线，再写本回合结论与事件。
     if (await ensureStageOpeningSnapshot(tx, memory, stage)) {
       await traceEvent(trace, {
         event: "observed",
@@ -106,9 +106,9 @@ async function runStagePlanTransaction(
     if (!plan) {
       // 走到这里只有一个来由：既没写下任何动作，也没调收尾（推理没落地）。
       // 提示词已经说过该怎么做，所以这里只补上「它什么都没落账」与下一步，
-      // 让下一轮改写法，而不是重猜一遍做错了什么。
+      // 让下一回合改写法，而不是重猜一遍做错了什么。
       return reject(
-        "本轮既没写下动作、也没收尾，什么都没落账：下一轮先把要落的动作写下来，再收尾。",
+        "本回合既没写下动作、也没收尾，什么都没落账：下一回合先把要落的动作写下来，再收尾。",
         MEMORY_KINDS.planFailed,
       );
     }
@@ -127,7 +127,7 @@ async function runStagePlanTransaction(
     );
     const zoneWrites = plan.actions.filter(isZoneWrite);
     const gateWrites = plan.actions.filter(isGateWrite);
-    // 允许点名的舞台：本舞台自己的名字，加上开着的出入边对面，以及本轮就要打开的那条。
+    // 允许点名的舞台：本舞台自己的名字，加上开着的出入边对面，以及本回合就要打开的那条。
     // 边表只有本 world 的十几行，跟着回合查一次比按需缓存更好读。
     const guardStageFacing = stageFacingGuard({
       actorNames,
@@ -142,10 +142,10 @@ async function runStagePlanTransaction(
       ]),
     });
     if (environments.length > 1) {
-      return reject("本轮最多一次 environment 更新。", MEMORY_KINDS.actionRejected);
+      return reject("本回合最多一次 environment 更新。", MEMORY_KINDS.actionRejected);
     }
     if (passages.length > 1) {
-      return reject("本轮最多打开一条通道。", MEMORY_KINDS.actionRejected);
+      return reject("本回合最多打开一条通道。", MEMORY_KINDS.actionRejected);
     }
     if (notifications.length > 0 && !stageActions.includes("notify_world")) {
       return reject(

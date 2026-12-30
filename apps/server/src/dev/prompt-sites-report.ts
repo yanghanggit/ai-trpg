@@ -58,7 +58,7 @@ export function sortRows(rows: readonly PromptSiteRow[]): PromptSiteRow[] {
   );
 }
 
-/** 宽表输出；对齐按本轮最长的一格算，不写死列宽。 */
+/** 宽表输出；对齐按本次输出最长的一格算，不写死列宽。 */
 export function formatRows(rows: readonly PromptSiteRow[]): string {
   const columns: readonly (keyof PromptSiteRow)[] = ["layer", "site", "entry", "detail"];
   const width = (key: keyof PromptSiteRow): number =>

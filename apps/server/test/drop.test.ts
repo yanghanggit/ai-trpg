@@ -26,7 +26,7 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 const CORPSE_APPEARANCE = "他仰面倒在石阶上，灰袍翻起一角，指缝里嵌着冷灰。";
 
-/** 按本轮可用工具分别提交尸体外观或掉落材料的假服务。 */
+/** 按本回合可用工具分别提交尸体外观或掉落材料的假服务。 */
 class DropService implements ChatCompletionService {
   inputs: string[] = [];
   systemPrompts: string[] = [];
@@ -189,7 +189,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(declaredNames(hit.deaths ?? [])).toEqual(["提灯修士"]);
     expect(hit.deaths?.[0]?.settlement?.dropped).toEqual(["浸血的灰袍碎片"]);
     expect(failureReasons(hit.deaths ?? [], "drop")).toEqual([]);
-    // 掉落是旁路：宪法就是死者自己的，不再另有一份职能文本；任务提示词只放本轮事实。
+    // 掉落是旁路：宪法就是死者自己的，不再另有一份职能文本；任务提示词只放本回合事实。
     expect(
       service.systemPrompts.some(
         (prompt) =>

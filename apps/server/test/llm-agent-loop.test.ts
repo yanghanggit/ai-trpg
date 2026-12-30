@@ -96,8 +96,8 @@ function baseInput(
 }
 
 describe("agentLoop", () => {
-  it("每轮开始时上报一次（逐轮进度只靠这个钩子）", async () => {
-    const rounds: [number, number][] = [];
+  it("每次迭代开始时上报一次（进度只靠这个钩子）", async () => {
+    const iterations: [number, number][] = [];
     const { service } = scriptedService((request, index) =>
       index === 0
         ? completion(request, {
@@ -115,14 +115,14 @@ describe("agentLoop", () => {
         handlers: { get_weather: () => "晴" },
       }),
       {
-        maxRounds: 3,
-        onRound: (round, total) => {
-          rounds.push([round, total]);
+        maxIterations: 3,
+        onIteration: (iteration, total) => {
+          iterations.push([iteration, total]);
         },
       },
     );
 
-    expect(rounds).toEqual([
+    expect(iterations).toEqual([
       [1, 3],
       [2, 3],
     ]);
@@ -175,8 +175,8 @@ describe("agentLoop", () => {
     });
     expect(result.startMessage?.metadata?.[LOOP_ID_ATTR]).toBe("loop-1");
     expect(messages.at(-1)?.metadata?.[LOOP_END_ATTR]).toBe("loop-1");
-    expect(result.rounds).toHaveLength(2);
-    expect(result.rounds[0]?.appended.map((message) => message.type)).toEqual([
+    expect(result.iterations).toHaveLength(2);
+    expect(result.iterations[0]?.appended.map((message) => message.type)).toEqual([
       "human",
       "ai",
       "tool",
@@ -192,7 +192,7 @@ describe("agentLoop", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("onStop 返回 retry 时注入 human 消息继续下一轮", async () => {
+  it("onStop 返回 retry 时注入 human 消息继续下一次迭代", async () => {
     const { calls, service } = scriptedService((request, index) =>
       index === 0
         ? completion(request, { content: "我直接回答" })
@@ -258,7 +258,7 @@ describe("agentLoop", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("达到最大轮次时返回失败", async () => {
+  it("达到最大迭代次数时返回失败", async () => {
     const { calls, service } = scriptedService((request) =>
       completion(request, {
         finishReason: "tool_calls",
@@ -268,20 +268,20 @@ describe("agentLoop", () => {
 
     const result = await agentLoop(
       baseInput(service, {
-        name: "max-rounds",
+        name: "max-iterations",
         inputMessage: "查天气",
         tools: [weatherTool],
         handlers: { get_weather: () => "25°C" },
       }),
-      { maxRounds: 2 },
+      { maxIterations: 2 },
     );
 
     expect(result.ok).toBe(false);
     expect(calls).toHaveLength(2);
-    expect(result.rounds).toHaveLength(2);
+    expect(result.iterations).toHaveLength(2);
   });
 
-  it("beforeRound 可覆盖当轮 prompt 与 toolChoice", async () => {
+  it("beforeIteration 可覆盖本次迭代 prompt 与 toolChoice", async () => {
     const { calls, service } = scriptedService((request, index) =>
       index === 0
         ? completion(request, {
@@ -299,16 +299,16 @@ describe("agentLoop", () => {
         handlers: { get_weather: () => "25°C" },
       }),
       {
-        maxRounds: 2,
-        beforeRound: ({ round, prompt }) =>
-          round === 2 ? { prompt: "最后一次机会", toolChoice: "required" } : { prompt },
+        maxIterations: 2,
+        beforeIteration: ({ iteration, prompt }) =>
+          iteration === 2 ? { prompt: "最后一次机会", toolChoice: "required" } : { prompt },
       },
     );
 
     expect(calls[0]?.inputMessage).toBe("ping");
     expect(calls[1]?.inputMessage).toBe("最后一次机会");
     expect(calls[1]?.toolChoice).toBe("required");
-    // 最后一轮的临时 prompt 不进消息历史。
+    // 最后一次迭代的临时 prompt 不进消息历史。
     expect(messages.some((message) => message.content === "最后一次机会")).toBe(false);
   });
 
@@ -362,7 +362,7 @@ describe("agentLoop", () => {
     expect(result.messages).not.toBe(original);
   });
 
-  it("单轮通讯失败后继续下一轮", async () => {
+  it("单次迭代通讯失败后继续下一次迭代", async () => {
     const { calls, service } = scriptedService((request, index) =>
       index === 0
         ? new ChatCompletionResult({
@@ -376,11 +376,11 @@ describe("agentLoop", () => {
 
     expect(result.ok).toBe(true);
     expect(calls).toHaveLength(2);
-    expect(result.rounds).toHaveLength(2);
+    expect(result.iterations).toHaveLength(2);
     expect(result.messages.at(-1)?.content).toBe("recovered");
   });
 
-  it("retry 就地重发可重试失败，不占工具轮次", async () => {
+  it("retry 就地重发可重试失败，不占一次迭代", async () => {
     const { calls, service } = scriptedService((request, index) =>
       index < 2
         ? new ChatCompletionResult({
@@ -397,7 +397,7 @@ describe("agentLoop", () => {
 
     expect(result.ok).toBe(true);
     expect(calls).toHaveLength(3);
-    expect(result.rounds).toHaveLength(1);
+    expect(result.iterations).toHaveLength(1);
     expect(messages.map((message) => message.type)).toEqual(["system", "human", "ai"]);
   });
 
@@ -411,7 +411,7 @@ describe("agentLoop", () => {
     );
 
     const result = await agentLoop(baseInput(service, { name: "non-retryable" }), {
-      maxRounds: 1,
+      maxIterations: 1,
       retry: { attempts: 2, delayMs: 0 },
     });
 
@@ -419,7 +419,7 @@ describe("agentLoop", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("重试次数用尽后回到按轮推进", async () => {
+  it("重试次数用尽后回到按迭代推进", async () => {
     const { calls, service } = scriptedService(
       (request) =>
         new ChatCompletionResult({
@@ -429,14 +429,14 @@ describe("agentLoop", () => {
     );
 
     const result = await agentLoop(baseInput(service, { name: "retry-exhausted" }), {
-      maxRounds: 1,
+      maxIterations: 1,
       retry: { attempts: 1, delayMs: 0 },
     });
 
     expect(result.ok).toBe(false);
     // 1 次首发 + 1 次就地重试；用尽后不再额外重试。
     expect(calls).toHaveLength(2);
-    expect(result.rounds).toHaveLength(1);
+    expect(result.iterations).toHaveLength(1);
   });
 
   it("timeoutMs 透传给每次请求", async () => {
