@@ -305,14 +305,19 @@
    空槽内凹；封着时槽沿虚线、槽里放锁，不做吸附。 */
 .stage-canvas .passage-gate {
   --card-zoom: var(--card-zoom-stage);
+  --recess-rim: calc(8px * var(--card-zoom-stage));
   position: relative;
   display: block;
   width: calc(var(--card-w) * var(--card-zoom-stage));
   aspect-ratio: var(--card-aspect);
   padding: 0;
-  border: 1px solid var(--line);
+  border: 1px solid rgb(160 178 202 / 42%);
   border-radius: calc(16px * var(--card-zoom-stage));
-  background: rgb(11 15 20 / 45%);
+  background: linear-gradient(180deg, rgb(74 88 108 / 96%), rgb(30 38 50 / 96%));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 18%),
+    inset 0 -1px 0 rgb(0 0 0 / 60%),
+    0 2px 6px rgb(0 0 0 / 45%);
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -323,10 +328,10 @@
     box-shadow 140ms ease;
 }
 
-/* 槽口：标签与锁都收在里面。 */
+/* 槽口：槽沿收在卡位内一圈，上面压深内阴影做下陷；锁在槽里。 */
 .passage-gate__recess {
   position: absolute;
-  inset: 0;
+  inset: var(--recess-rim);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -334,11 +339,17 @@
   gap: calc(8px * var(--card-zoom-stage));
   padding: calc(12px * var(--card-zoom-stage));
   overflow: hidden;
-  border-radius: calc(15px * var(--card-zoom-stage));
-  background: linear-gradient(180deg, rgb(0 0 0 / 46%), rgb(0 0 0 / 24%));
+  border-radius: calc(12px * var(--card-zoom-stage));
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgb(0 0 0 / 50%), transparent 65%),
+    linear-gradient(180deg, rgb(0 2 5 / 96%), rgb(18 26 36 / 90%));
   box-shadow:
-    inset 0 10px 20px rgb(0 0 0 / 45%),
-    inset 0 0 0 1px rgb(0 0 0 / 45%);
+    inset 0 18px 26px rgb(0 0 0 / 78%),
+    inset 6px 0 16px rgb(0 0 0 / 50%),
+    inset -4px 0 10px rgb(0 0 0 / 30%),
+    inset 0 -4px 8px rgb(200 216 238 / 14%),
+    inset 0 0 0 1px rgb(0 0 0 / 75%),
+    0 1px 0 rgb(230 237 243 / 16%);
   transition:
     background 140ms ease,
     box-shadow 140ms ease;
@@ -390,8 +401,9 @@
 
 .passage-gate--sealed .passage-gate__recess {
   background:
-    repeating-linear-gradient(45deg, transparent 0 12px, rgb(139 155 176 / 7%) 12px 13px),
-    linear-gradient(180deg, rgb(0 0 0 / 46%), rgb(0 0 0 / 24%));
+    repeating-linear-gradient(45deg, transparent 0 12px, rgb(139 155 176 / 8%) 12px 13px),
+    radial-gradient(120% 80% at 50% 0%, rgb(0 0 0 / 50%), transparent 65%),
+    linear-gradient(180deg, rgb(0 2 5 / 96%), rgb(18 26 36 / 90%));
 }
 
 .passage-gate__lock {
@@ -419,8 +431,12 @@
 
 .passage-gate--slot .passage-gate__recess {
   box-shadow:
-    inset 0 10px 20px rgb(0 0 0 / 45%),
-    inset 0 0 0 1px rgb(224 163 92 / 30%);
+    inset 0 18px 26px rgb(0 0 0 / 78%),
+    inset 6px 0 16px rgb(0 0 0 / 50%),
+    inset -4px 0 10px rgb(0 0 0 / 30%),
+    inset 0 -4px 8px rgb(200 216 238 / 14%),
+    inset 0 0 0 1px rgb(224 163 92 / 45%),
+    0 1px 0 rgb(230 237 243 / 16%);
 }
 
 /* 悬在这只槽上。 */
@@ -434,10 +450,16 @@
 }
 
 .passage-gate--over .passage-gate__recess {
-  background: rgb(224 163 92 / 12%);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgb(224 163 92 / 16%), transparent 65%),
+    linear-gradient(180deg, rgb(12 10 6 / 92%), rgb(22 19 14 / 84%));
   box-shadow:
-    inset 0 8px 18px rgb(0 0 0 / 40%),
-    inset 0 0 0 1px rgb(224 163 92 / 55%);
+    inset 0 18px 26px rgb(0 0 0 / 72%),
+    inset 6px 0 16px rgb(0 0 0 / 46%),
+    inset -4px 0 10px rgb(0 0 0 / 28%),
+    inset 0 -4px 8px rgb(224 163 92 / 16%),
+    inset 0 0 0 1px rgb(224 163 92 / 65%),
+    0 1px 0 rgb(224 163 92 / 22%);
 }
 
 /* 攒下这一趟：槽沿点亮。 */
