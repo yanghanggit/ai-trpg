@@ -338,6 +338,8 @@ export const BELL_MONASTERY: Script = {
                   {
                     kind: "observe",
                     template: [
+                      { ref: "source" },
+                      { text: "把" },
                       { ref: "item" },
                       { text: "插进" },
                       { ref: "targetItem" },
@@ -582,6 +584,8 @@ export const BELL_MONASTERY: Script = {
                   {
                     kind: "observe",
                     template: [
+                      { ref: "source" },
+                      { text: "把" },
                       { ref: "item" },
                       { text: "嵌进" },
                       { ref: "targetItem" },

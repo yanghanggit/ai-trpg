@@ -86,6 +86,8 @@ export const CROW_GRAVE: Script = {
                       {
                         kind: "observe",
                         template: [
+                          { ref: "source" },
+                          { text: "把" },
                           { ref: "item" },
                           { text: "插进" },
                           { ref: "targetItem" },
@@ -222,10 +224,12 @@ export const CROW_GRAVE: Script = {
                   {
                     kind: "observe",
                     template: [
+                      { ref: "source" },
+                      { text: "把" },
                       { ref: "item" },
                       { text: "插进" },
                       { ref: "targetItem" },
-                      { text: "，锁孔里的黑蜡裂开。" },
+                      { text: "的锁孔，锁孔里的黑蜡裂开。" },
                     ],
                   },
                 ],
@@ -365,20 +369,15 @@ export const CROW_GRAVE: Script = {
                     kind: "observe",
                     visibility: "stage",
                     template: [
-                      { ref: "item" },
+                      { ref: "source" },
                       { text: "在" },
                       { ref: "target" },
-                      { text: "耳边吹响，声音干涩，像骨头在风里磨。" },
+                      { text: "耳边吹响" },
+                      { ref: "item" },
+                      { text: "，声音干涩，像骨头在风里磨。" },
                     ],
                   },
                 ],
-              },
-              {
-                key: "old-whistle",
-                name: "旧日的哨声",
-                mode: "agent",
-                content:
-                  "卡尔听见这只旧骨哨，会有一瞬间的迟疑：他认得这个声音，却想不起是谁；这一瞬他忘了眼前的敌人，动作慢下来，但不会因此停止杀戮。",
               },
             ],
           },
