@@ -208,7 +208,7 @@ function projectOrder(order: ActionOrderState, state: GameState) {
   const actorName = (id: string) => names.actor.get(id) ?? id;
   const stageName = (id: string) => names.stage.get(id) ?? id;
   return {
-    strategy: order.strategy,
+    layout: order.layout,
     status: order.status,
     createdAt: order.createdAt,
     completedAt: order.completedAt,

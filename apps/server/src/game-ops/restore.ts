@@ -228,13 +228,13 @@ const actionOrderSlotSchema = z.object({
   stats: statsSchema,
 });
 
-const actionOrderSnapshotSchema = z.discriminatedUnion("strategy", [
+const actionOrderSnapshotSchema = z.discriminatedUnion("layout", [
   z.object({
-    strategy: z.literal("line"),
+    layout: z.literal("line"),
     slots: z.array(actionOrderSlotSchema),
   }),
   z.object({
-    strategy: z.literal("lanes"),
+    layout: z.literal("lanes"),
     lanes: z.array(
       z.object({
         stageId: uuid,
@@ -661,7 +661,7 @@ export async function restoreSnapshotOp(
       await tx.insert(actionOrders).values({
         id: orderId,
         gameId,
-        strategy: order.snapshot.strategy,
+        layout: order.snapshot.layout,
         status: order.status,
         snapshot: remapActionOrderSnapshot(order.snapshot, remap),
         createdAt: new Date(order.createdAt),
@@ -801,9 +801,9 @@ function remapActionOrderSnapshot(
   snapshot: SnapshotActionOrder["snapshot"],
   remap: (old: string) => string,
 ): ActionOrderSnapshot {
-  if (snapshot.strategy === "line") {
+  if (snapshot.layout === "line") {
     return {
-      strategy: "line",
+      layout: "line",
       slots: snapshot.slots.map((slot) => ({
         actorId: remap(slot.actorId),
         actorName: slot.actorName,
@@ -812,7 +812,7 @@ function remapActionOrderSnapshot(
     } as ActionOrderSnapshot;
   }
   return {
-    strategy: "lanes",
+    layout: "lanes",
     lanes: snapshot.lanes.map((lane) => ({
       stageId: remap(lane.stageId),
       stageName: lane.stageName,

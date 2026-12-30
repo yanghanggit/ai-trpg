@@ -33,7 +33,7 @@ const actionOrderSlotSchema = z
 
 export const actionOrderSchema = z
   .object({
-    strategy: z.enum(["line", "lanes"]),
+    layout: z.enum(["line", "lanes"]),
     id: z.string(),
     status: z.enum(["active", "completed"]),
     createdAt: z.string(),

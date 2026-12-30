@@ -7,10 +7,10 @@ export type ActionOrderStatus = "active" | "completed";
 export type ActionOrderControl = "agent" | "player";
 
 /**
- * 两个策略按布局分开；判别符既在 payload 里，也在库上留一列。
+ * 两种布局分开快照形状；判别符既在 payload 里，也在库上留一列。
  * 读出归一成车道，`line` 是只有一条车道的那种。
  */
-export type ActionOrderStrategy = "line" | "lanes";
+export type ActionOrderLayout = "line" | "lanes";
 
 /**
  * 快照里的一个槽位：它在数组里的下标就是执行次序，不再另存名次。
@@ -24,9 +24,9 @@ export type ActionOrderSlot = {
   stats: Stats;
 };
 
-/** 策略 1 · 直线：全员按敏捷拉成的一条直线，客户端顺着数组推。 */
+/** 布局 1 · 直线：全员按敏捷拉成的一条直线，客户端顺着数组推。 */
 export type LineActionOrderSnapshot = {
-  strategy: "line";
+  layout: "line";
   slots: ActionOrderSlot[];
 };
 
@@ -38,11 +38,11 @@ export type ActionOrderLane = {
 };
 
 /**
- * 策略 2 · 分车道：每个舞台一条线，线内按敏捷，线与线之间无序。
+ * 布局 2 · 分车道：每个舞台一条线，线内按敏捷，线与线之间无序。
  * 车道按舞台序号排只为读出可复现，不构成执行次序。
  */
 export type LanesActionOrderSnapshot = {
-  strategy: "lanes";
+  layout: "lanes";
   lanes: ActionOrderLane[];
 };
 
@@ -74,7 +74,7 @@ export type ActionOrderSlotState = Omit<ActionOrderSlot, "stats"> & {
  * `clock` 归局：顺位收工、删掉、重开都不影响它。
  */
 export type ActionOrderState = {
-  strategy: ActionOrderStrategy;
+  layout: ActionOrderLayout;
   id: string;
   status: ActionOrderStatus;
   createdAt: string;

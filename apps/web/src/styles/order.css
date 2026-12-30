@@ -10,7 +10,7 @@
   padding: 22px 26px 24px;
 }
 
-.order-strategy {
+.order-layout {
   display: inline-block;
   padding: 2px 9px;
   border: 1px solid var(--line);
@@ -20,12 +20,12 @@
   letter-spacing: 0.04em;
 }
 
-.order-strategy--line {
+.order-layout--line {
   border-color: rgb(224 163 92 / 40%);
   color: var(--accent);
 }
 
-.order-strategy--lanes {
+.order-layout--lanes {
   border-color: rgb(74 222 128 / 35%);
   color: var(--ok);
 }

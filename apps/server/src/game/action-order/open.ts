@@ -4,10 +4,10 @@ import { allActors } from "../actor-state/locate";
 import { GameError } from "../errors";
 import type {
   ActionOrderLane,
+  ActionOrderLayout,
   ActionOrderSlot,
   ActionOrderSnapshot,
   ActionOrderState,
-  ActionOrderStrategy,
 } from "../kernel/action-order";
 import type { GameStateSlice } from "../kernel/game-state";
 import { findActiveActionOrder, insertActionOrder } from "../persistence/action-orders";
@@ -61,7 +61,7 @@ function isUniqueViolation(error: unknown): boolean {
 export async function openActionOrder(
   db: Database,
   state: GameStateSlice,
-  strategy: ActionOrderStrategy = "line",
+  layout: ActionOrderLayout = "line",
 ): Promise<ActionOrderState> {
   if (state.game.status !== "active") {
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
@@ -85,13 +85,13 @@ export async function openActionOrder(
     throw new GameError("invalid_state", "没有可进入顺位的 actor");
   }
   const snapshot: ActionOrderSnapshot =
-    strategy === "line"
+    layout === "line"
       ? {
-          strategy: "line",
+          layout: "line",
           slots: ordered.map(({ actorId, stats }) => slotOf(actorId, stats)),
         }
       : {
-          strategy: "lanes",
+          layout: "lanes",
           lanes: lanesForStages(state, actors, slotOf),
         };
 

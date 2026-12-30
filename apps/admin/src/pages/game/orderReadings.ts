@@ -27,7 +27,7 @@ export type OrderRow = {
 export type OrderReadings = {
   hasOrder: boolean;
   /** 在跑的那条顺位用的是哪种布局：决定这张表怎么摆。 */
-  strategy?: "line" | "lanes";
+  layout?: "line" | "lanes";
   /** 这一局的世界名：world 行要写明是哪个世界在收尾。 */
   worldName?: string;
   rows: OrderRow[];
@@ -120,7 +120,7 @@ export function orderReadings(graph: GameGraph | undefined): OrderReadings {
 
   return {
     hasOrder: true,
-    strategy: order.strategy,
+    layout: order.layout,
     ...(graph?.world.name === undefined ? {} : { worldName: graph.world.name }),
     rows,
     worldPushed,

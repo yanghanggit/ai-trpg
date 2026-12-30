@@ -123,7 +123,7 @@ describe("快照与账", () => {
     stats: { ...EMPTY_STATS, agility: 1 },
   });
 
-  const oneLane = (slots: ReturnType<typeof slot>[]) => lanesOf({ strategy: "line", slots });
+  const oneLane = (slots: ReturnType<typeof slot>[]) => lanesOf({ layout: "line", slots });
 
   it("下一个是快照里第一个还没走过账的槽位", () => {
     const slots = [slot(1), slot(2), slot(3)];
@@ -142,7 +142,7 @@ describe("快照与账", () => {
 
   it("分车道：每条车道各出一个人，走完的车道不出人", () => {
     const lanes = lanesOf({
-      strategy: "lanes",
+      layout: "lanes",
       lanes: [
         { stageId: "stage-a", stageName: "甲台", slots: [slot(1), slot(3)] },
         { stageId: "stage-b", stageName: "乙台", slots: [slot(2)] },
@@ -236,7 +236,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     const game = await freshGame("行动顺位用例局");
 
     const { order } = await createActionOrderOp(handle.db, game);
-    expect(order.strategy).toBe("line");
+    expect(order.layout).toBe("line");
     expect(order.status).toBe("active");
     expect(order.completedAt).toBeNull();
     expect(order.slots).toHaveLength(3);
@@ -291,7 +291,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
   it("分车道：每个舞台一条线，名单每条车道各一个，走完的不挡没走完的", async () => {
     const game = await freshGame("行动顺位车道局");
     const { order } = await createActionOrderOp(handle.db, game, "lanes");
-    expect(order.strategy).toBe("lanes");
+    expect(order.layout).toBe("lanes");
     expect(order.slots).toHaveLength(3);
 
     // 舞台就是车道：同一舞台的人在同一条线上，线内仍按敏捷降序。

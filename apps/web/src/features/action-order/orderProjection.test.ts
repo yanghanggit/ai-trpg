@@ -38,7 +38,7 @@ function lanesWithElsewhere(): ActionOrder {
   }
   return {
     ...order,
-    strategy: "lanes",
+    layout: "lanes",
     slots: [
       { ...first, laneId: "st1" },
       { ...second, laneId: "st1" },
@@ -92,7 +92,7 @@ const roster = [
 describe("projectOrder", () => {
   it("舞台上的 line 保留整条线：别处只留占位，名次仍是全场名次", () => {
     const projection = projectOrder(lineWithElsewhere(), gameViewFixtures.active, "stage");
-    if (projection.strategy !== "line") {
+    if (projection.layout !== "line") {
       throw new Error("期望直线投影");
     }
 
@@ -110,13 +110,13 @@ describe("projectOrder", () => {
   it("世界里的 line 全展开；不认识的人是 ??，调试真名顶掉它", () => {
     const order = lineWithElsewhere();
     const world = projectOrder(order, gameViewFixtures.active, "world");
-    if (world.strategy !== "line") {
+    if (world.layout !== "line") {
       throw new Error("期望直线投影");
     }
     expect(world.entries.map((entry) => entry.name)).toEqual(["拾骨人伊莱", "收尸人卡尔", "??"]);
 
     const debug = projectOrder(order, gameViewFixtures.active, "world", trueNamesIn(roster, "st1"));
-    if (debug.strategy !== "line") {
+    if (debug.layout !== "line") {
       throw new Error("期望直线投影");
     }
     expect(debug.entries[0]?.name).toBe("拾骨人伊莱");
@@ -125,7 +125,7 @@ describe("projectOrder", () => {
 
   it("舞台上的 lanes 只摘当前舞台这一枝", () => {
     const projection = projectOrder(lanesWithElsewhere(), gameViewFixtures.active, "stage");
-    if (projection.strategy !== "lanes") {
+    if (projection.layout !== "lanes") {
       throw new Error("期望车道投影");
     }
     expect(projection.branches).toHaveLength(1);
@@ -155,11 +155,7 @@ describe("projectOrder", () => {
       null,
       names?.ofStage ?? null,
     );
-    if (
-      world.strategy !== "lanes" ||
-      npcDebug.strategy !== "lanes" ||
-      stageDebug.strategy !== "lanes"
-    ) {
+    if (world.layout !== "lanes" || npcDebug.layout !== "lanes" || stageDebug.layout !== "lanes") {
       throw new Error("期望车道投影");
     }
     expect(world.branches[1]?.name).toBe("未探明地点#5");
@@ -170,14 +166,14 @@ describe("projectOrder", () => {
   it("世界里的 lanes 是整棵树：舞台名按已知给，调试真名也能顶", () => {
     const order = lanesWithElsewhere();
     const world = projectOrder(order, gameViewFixtures.active, "world");
-    if (world.strategy !== "lanes") {
+    if (world.layout !== "lanes") {
       throw new Error("期望车道投影");
     }
     expect(world.branches.map((branch) => branch.name)).toEqual(["鸦葬岗", "守夜塔"]);
     expect(world.branches[1]?.entries[0]?.name).toBe("??");
 
     const debug = projectOrder(order, gameViewFixtures.active, "world", trueNamesIn(roster, "st1"));
-    if (debug.strategy !== "lanes") {
+    if (debug.layout !== "lanes") {
       throw new Error("期望车道投影");
     }
     expect(debug.branches[1]?.entries[0]?.name).toBe("守夜人");

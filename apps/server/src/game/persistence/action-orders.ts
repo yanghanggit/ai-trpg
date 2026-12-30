@@ -82,7 +82,7 @@ export async function insertActionOrder(
   await executor.insert(actionOrders).values({
     id: orderId,
     gameId: input.gameId,
-    strategy: input.snapshot.strategy,
+    layout: input.snapshot.layout,
     status: "active",
     snapshot: input.snapshot,
     createdAt: now,

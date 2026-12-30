@@ -104,7 +104,7 @@ type OrderSectionProps = {
 };
 
 /** 在跑的那条顺位用的是哪种布局：显示用，不提供切换。 */
-const STRATEGY_LABEL = {
+const LAYOUT_LABEL = {
   line: "直线",
   lanes: "分车道",
 } as const;
@@ -119,14 +119,14 @@ const STRATEGY_LABEL = {
  */
 function OrderSection({ graph, onOpenActor }: OrderSectionProps) {
   const readings = orderReadings(graph);
-  const { hasOrder, strategy, rows, worldPushed, allActed, blocked, state, worldName } = readings;
-  const lanes = strategy === "lanes";
+  const { hasOrder, layout, rows, worldPushed, allActed, blocked, state, worldName } = readings;
+  const lanes = layout === "lanes";
 
   return (
     <section className="panel panel--order">
       <h2>
         顺位
-        {strategy === undefined ? null : <span className="badge">{STRATEGY_LABEL[strategy]}</span>}
+        {layout === undefined ? null : <span className="badge">{LAYOUT_LABEL[layout]}</span>}
         <Hint text="只读：这里摆的是在跑的那条顺位，以及回合账上折出来的「这一遍谁走过了、world 收没收尾」。布局跟着顺位走——直线是一列，分车道按车道分段。轮到死者不跳过：记一个空回合，时间照走一格。world 收尾回合只记一笔、不跑世界模型。玩家控制的角色不代交，等玩家自己动手。推进由玩家端或 CLI 发起，后台不替谁按下去。" />
       </h2>
 

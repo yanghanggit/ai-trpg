@@ -35,7 +35,7 @@ const tickInput = z.object({
   ticks: z.coerce.number().int().positive().optional(),
   interval: z.coerce.number().int().nonnegative().optional(),
   open: z.boolean().optional(),
-  strategy: z.enum(["line", "lanes"]).optional(),
+  layout: z.enum(["line", "lanes"]).optional(),
   dryRun: z.boolean().optional(),
 });
 
@@ -74,7 +74,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
       optionalOption("--ticks <n>", "跑几遍，默认 1"),
       optionalOption("--interval <ms>", "两遍之间停多久，默认 0"),
       optionalOption("--open", "没有进行中的顺位时先开一条"),
-      optionalOption("--strategy <line|lanes>", "开一条时用哪种布局，默认 line"),
+      optionalOption("--layout <line|lanes>", "开一条时用哪种布局，默认 line"),
       optionalOption("--dry-run", "只打印会怎么走，不推进"),
     ],
     schema: tickInput,
@@ -127,8 +127,8 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
             if (input.open !== true) {
               throw new Error("没有进行中的行动顺位：先开一条，或加 --open");
             }
-            order = (await createActionOrderOp(db, input.game, input.strategy)).order;
-            steps.push(`[tick] 开了一条行动顺位（${order.strategy}）`);
+            order = (await createActionOrderOp(db, input.game, input.layout)).order;
+            steps.push(`[tick] 开了一条行动顺位（${order.layout}）`);
           }
 
           if (dryRun) {

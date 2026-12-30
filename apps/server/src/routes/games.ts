@@ -1694,14 +1694,14 @@ export function createGameRoutes(
           summary: "开一条行动顺位：写下此刻按敏捷排好的快照",
           params: gameParams,
           // 布局在开的时候选：`line` 一条线，`lanes` 每个舞台一条。不传就是 `line`。
-          body: z.object({ strategy: z.enum(["line", "lanes"]).nullish() }).nullish(),
+          body: z.object({ layout: z.enum(["line", "lanes"]).nullish() }).nullish(),
           response: { 200: z.object({ order: actionOrderSchema }) },
         },
       },
       async (request) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        return createActionOrderOp(db(), request.params.game, request.body?.strategy ?? undefined);
+        return createActionOrderOp(db(), request.params.game, request.body?.layout ?? undefined);
       },
     );
 

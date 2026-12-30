@@ -124,8 +124,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "strategy": {
-          "name": "strategy",
+        "layout": {
+          "name": "layout",
           "type": "text",
           "primaryKey": false,
           "notNull": true

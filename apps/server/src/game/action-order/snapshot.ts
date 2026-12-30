@@ -65,7 +65,7 @@ export type OrderLane = {
 
 /** 把布局摊平成车道：`line` 一条，`lanes` 按快照里的车道顺序。 */
 export function lanesOf(snapshot: ActionOrderSnapshot): OrderLane[] {
-  if (snapshot.strategy === "line") {
+  if (snapshot.layout === "line") {
     return [{ laneId: null, slots: snapshot.slots }];
   }
   return snapshot.lanes.map((lane) => ({ laneId: lane.stageId, slots: lane.slots }));

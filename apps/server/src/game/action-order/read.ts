@@ -76,7 +76,7 @@ export async function projectActionOrder(
     }),
   );
   return {
-    strategy: row.strategy,
+    layout: row.layout,
     id: row.id,
     status: row.status,
     createdAt: row.createdAt.toISOString(),

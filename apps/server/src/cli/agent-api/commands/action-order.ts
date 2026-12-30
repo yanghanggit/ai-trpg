@@ -13,7 +13,7 @@ const GROUP = "行动顺位";
 
 const createInput = z.object({
   game: z.string(),
-  strategy: z.enum(["line", "lanes"]).optional(),
+  layout: z.enum(["line", "lanes"]).optional(),
 });
 
 const showInput = z.object({
@@ -33,14 +33,14 @@ export function registerActionOrderCommands(program: Command): void {
     summary: "开一条行动顺位：服务端按敏捷现值排序并落快照",
     options: [
       gameOption(),
-      optionalOption("--strategy <line|lanes>", "布局：line 单列 / lanes 按舞台分车道"),
+      optionalOption("--layout <line|lanes>", "布局：line 单列 / lanes 按舞台分车道"),
     ],
     schema: createInput,
     run: async (input, client) =>
       (await client.call({
         method: "POST",
         path: `/games/${encodeURIComponent(input.game)}/action-orders`,
-        body: input.strategy === undefined ? {} : { strategy: input.strategy },
+        body: input.layout === undefined ? {} : { layout: input.layout },
       })) as Record<string, unknown>,
   });
 

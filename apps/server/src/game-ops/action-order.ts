@@ -10,17 +10,17 @@ import { completeActionOrder, removeActionOrder } from "../game/action-order/clo
 import { openActionOrder } from "../game/action-order/open";
 import { readActionOrder } from "../game/action-order/read";
 import { getGameStateSlice } from "../game/game-state";
-import type { ActionOrderState, ActionOrderStrategy } from "../game/kernel/action-order";
+import type { ActionOrderLayout, ActionOrderState } from "../game/kernel/action-order";
 import { getGameMeta } from "../game/persistence/games";
 
-/** 开一条顺位：布局在这一刻定死，一条顺位只属于一种布局。 */
+/** 开一条顺位：布局在这一刻定死。 */
 export async function createActionOrderOp(
   db: Database,
   gameRef: string,
-  strategy?: ActionOrderStrategy,
+  layout?: ActionOrderLayout,
 ): Promise<{ order: ActionOrderState }> {
   const state = await getGameStateSlice(db, gameRef);
-  return { order: await openActionOrder(db, state, strategy) };
+  return { order: await openActionOrder(db, state, layout) };
 }
 
 /**

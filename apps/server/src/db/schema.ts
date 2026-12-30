@@ -19,9 +19,9 @@ import {
   vector,
 } from "drizzle-orm/pg-core";
 import type {
+  ActionOrderLayout,
   ActionOrderSnapshot,
   ActionOrderStatus,
-  ActionOrderStrategy,
   ActionOrderTurnKind,
 } from "../game/kernel/action-order";
 import type {
@@ -746,7 +746,7 @@ export const actorControls = pgTable(
  * 行动顺位：一个时刻的快照 + 一份按敏捷排好的执行次序。
  *
  * 快照落库之后**永不更新**——"快照不回写" 由结构保证，不靠纪律。走得怎么样不存状态，
- * 全部由回合账折出。两个策略只差这份 `snapshot` 的布局：直线是一个数组，分车道是 stage → 数组。
+ * 全部由回合账折出。两种布局只差这份 `snapshot` 的形状：直线是一个数组，分车道是 stage → 数组。
  * 一局同时最多一条进行中（部分唯一索引兜住）；收尾是打标记，移除是删行。
  */
 export const actionOrders = pgTable(
@@ -757,9 +757,9 @@ export const actionOrders = pgTable(
       .notNull()
       .references(() => games.id, { onDelete: "cascade" }),
     /** 与 payload 里的判别符同一份；留一列是为了能约束、也能只读这一列。 */
-    strategy: text("strategy").$type<ActionOrderStrategy>().notNull(),
+    layout: text("layout").$type<ActionOrderLayout>().notNull(),
     status: text("status").$type<ActionOrderStatus>().notNull().default("active"),
-    /** 布局就是策略：直线是 `{ strategy, slots }`，分车道是 `{ strategy, lanes }`。 */
+    /** 布局判别符：直线是 `{ layout, slots }`，分车道是 `{ layout, lanes }`。 */
     snapshot: jsonb("snapshot").$type<ActionOrderSnapshot>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     completedAt: timestamp("completed_at", { withTimezone: true }),

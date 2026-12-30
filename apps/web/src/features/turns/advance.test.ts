@@ -71,7 +71,7 @@ function order(
       laneId,
     }));
   return {
-    strategy: "line",
+    layout: "line",
     id: "order-1",
     status: options.status ?? "active",
     createdAt: "2026-01-02T03:04:05.000Z",

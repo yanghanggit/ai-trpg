@@ -74,7 +74,7 @@ function orderFixture(
   }));
   const next = slots.find((slot) => !slot.acted);
   return {
-    strategy: "line",
+    layout: "line",
     id,
     status: "active",
     createdAt: "2026-01-02T10:00:00.000Z",
@@ -138,7 +138,7 @@ function laneOrder(
         ];
   });
   return {
-    strategy: "lanes",
+    layout: "lanes",
     id,
     status: "active",
     createdAt: "2026-01-02T10:00:00.000Z",

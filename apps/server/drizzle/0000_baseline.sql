@@ -13,7 +13,7 @@ CREATE TABLE "action_order_turns" (
 CREATE TABLE "action_orders" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"game_id" uuid NOT NULL,
-	"strategy" text NOT NULL,
+	"layout" text NOT NULL,
 	"status" text DEFAULT 'active' NOT NULL,
 	"snapshot" jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,

@@ -10,7 +10,7 @@ vi.mock("../../api/client", () => ({ api: { GET: get, POST: post } }));
 function order(id: string) {
   return {
     id,
-    strategy: "lanes",
+    layout: "lanes",
     status: "active",
     createdAt: "2026-01-02T03:04:05.000Z",
     completedAt: null,

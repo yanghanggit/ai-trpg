@@ -76,7 +76,7 @@ function graph(overrides: Partial<GameGraph> = {}): GameGraph {
     ],
     actors: [actor("a", "hall", 1), actor("b", "hall", 2), actor("c", "yard", 3)],
     order: {
-      strategy: "line",
+      layout: "line",
       id: "o",
       status: "active",
       createdAt: "2026-01-01T00:00:00.000Z",
@@ -150,7 +150,7 @@ describe("stageCensus", () => {
 
   it("顺位上有权威答案时以它为准，没有才看血", () => {
     const order = {
-      strategy: "line" as const,
+      layout: "line" as const,
       id: "o",
       status: "active" as const,
       createdAt: "2026-01-01T00:00:00.000Z",

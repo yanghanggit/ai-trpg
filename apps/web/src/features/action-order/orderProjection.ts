@@ -38,7 +38,7 @@ export type OrderEntry = {
 };
 
 export type OrderLineProjection = {
-  strategy: "line";
+  layout: "line";
   surface: OrderSurface;
   total: number;
   hereCount: number;
@@ -53,7 +53,7 @@ export type OrderLaneBranch = {
 };
 
 export type OrderLanesProjection = {
-  strategy: "lanes";
+  layout: "lanes";
   surface: OrderSurface;
   branches: OrderLaneBranch[];
 };
@@ -146,10 +146,10 @@ export function projectOrder(
 ): OrderProjection {
   const nextIds = new Set(order.nextActors.map((next) => next.actorId));
 
-  if (order.strategy === "line") {
+  if (order.layout === "line") {
     const entries = entriesOf(order.slots, view, nextIds, trueNames, surface === "stage");
     return {
-      strategy: "line",
+      layout: "line",
       surface,
       total: order.slots.length,
       hereCount: entries.filter((entry) => entry.here).length,
@@ -163,7 +163,7 @@ export function projectOrder(
       : lanesOf(order);
 
   return {
-    strategy: "lanes",
+    layout: "lanes",
     surface,
     branches: lanes.map((lane) => ({
       laneId: lane.laneId,

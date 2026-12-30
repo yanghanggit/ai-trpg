@@ -53,7 +53,7 @@ export function orderWithLanes(
   }
   return {
     ...order,
-    strategy: "lanes",
+    layout: "lanes",
     // 槽位与名单同源：名字表、进度表读的是这两份，不能一个有一个没有。
     slots: heads.map((head) => ({
       actorId: head.actorId,

@@ -44,7 +44,7 @@ function graph(
     connections: [],
     actors: [actor("鼠王", "cellar"), actor("小狗", "yard")],
     order: {
-      strategy: "line",
+      layout: "line",
       id: "o",
       status: "active",
       createdAt: "2026-01-02T03:04:05.000Z",
@@ -68,7 +68,7 @@ describe("orderReadings", () => {
     expect(readings.hasOrder).toBe(false);
     expect(readings.rows).toEqual([]);
     expect(readings.state).toBe("没有进行中的顺位");
-    expect(readings.strategy).toBeUndefined();
+    expect(readings.layout).toBeUndefined();
   });
 
   it("编排表按快照排，舞台跟着人走", () => {
@@ -92,7 +92,7 @@ describe("orderReadings", () => {
     expect(readings.rows[0]?.acted).toBe(true);
     expect(readings.rows[1]?.acted).toBe(false);
     expect(readings.rows[1]?.isNext).toBe(true);
-    expect(readings.strategy).toBe("line");
+    expect(readings.layout).toBe("line");
     expect(readings.state).toContain("agent 小狗");
     expect(readings.state).toContain("墓园");
   });
@@ -180,7 +180,7 @@ describe("orderReadings", () => {
       graph({
         order: {
           ...order,
-          strategy: "lanes",
+          layout: "lanes",
           slots: [
             slot("鼠王", { laneId: "cellar" }),
             slot("爬行者", { laneId: "cellar" }),
@@ -199,7 +199,7 @@ describe("orderReadings", () => {
       [2, "爬行者", "cellar", false],
       [3, "小狗", "yard", true],
     ]);
-    expect(readings.strategy).toBe("lanes");
+    expect(readings.layout).toBe("lanes");
     expect(readings.rows[0]?.laneName).toBe("地窖");
     expect(readings.waiting).toEqual([]);
     expect(readings.state).toContain("鼠王");
@@ -210,7 +210,7 @@ describe("orderReadings", () => {
       graph({
         order: {
           ...order,
-          strategy: "lanes",
+          layout: "lanes",
           slots: [
             slot("鼠王", { laneId: "cellar" }),
             slot("小狗", { laneId: "yard", acted: true }),

@@ -39,8 +39,8 @@ export default function OrderProjectionDialog({
       title={title}
       aside={
         projection === null ? undefined : (
-          <span className={`order-strategy order-strategy--${projection.strategy}`}>
-            {strategyLabel(projection.strategy)}
+          <span className={`order-layout order-layout--${projection.layout}`}>
+            {layoutLabel(projection.layout)}
           </span>
         )
       }
@@ -52,7 +52,7 @@ export default function OrderProjectionDialog({
       ) : (
         <div className="order-projection">
           {/* 车道自己带标题，直线没有：这一句只补直线缺的那个名字。 */}
-          {projection.strategy === "line" ? (
+          {projection.layout === "line" ? (
             <span className="order-projection__surface">
               {surface === "stage" ? displayStageName(view.stage.name) : view.game.name}
             </span>
@@ -60,12 +60,12 @@ export default function OrderProjectionDialog({
 
           <div
             className={
-              projection.strategy === "lanes" && projection.surface === "stage"
+              projection.layout === "lanes" && projection.surface === "stage"
                 ? "order-projection__diagram order-projection__diagram--solo"
                 : "order-projection__diagram"
             }
           >
-            {projection.strategy === "line" ? (
+            {projection.layout === "line" ? (
               <LineView projection={projection} />
             ) : (
               <TreeView projection={projection} view={view} />
@@ -80,8 +80,8 @@ export default function OrderProjectionDialog({
 }
 
 /** 图示自己就说清了形状，标签只补一句名字。 */
-function strategyLabel(strategy: "line" | "lanes"): string {
-  return strategy === "line" ? "一条线" : "分车道";
+function layoutLabel(layout: "line" | "lanes"): string {
+  return layout === "line" ? "一条线" : "分车道";
 }
 
 function LineView({ projection }: { projection: OrderLineProjection }) {
