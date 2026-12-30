@@ -1,8 +1,8 @@
-import type { StageActionKind } from "../../kernel/actor-action";
-import type { StageState } from "../../kernel/actor-state";
 import { type StageSeq, stageSeqOf } from "../../kernel/addressing/refs";
 import type { GameStateSlice } from "../../kernel/game-state";
+import type { StageActionKind } from "../../kernel/stage-action";
 import type { PassageState } from "../../kernel/stage-gate";
+import type { StageState } from "../../kernel/stage-state";
 import type { StagePassageState } from "../../kernel/world-state";
 import { isAlive } from "../../lookup";
 import type { GatePassage } from "../../stage-state/gates";

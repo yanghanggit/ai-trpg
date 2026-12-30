@@ -8,7 +8,7 @@ import { compactMemory } from "../src/game/agents/compact";
 import { runStageTurn } from "../src/game/agents/stage-turn/turn";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
-import type { StageActionKind } from "../src/game/kernel/actor-action";
+import type { StageActionKind } from "../src/game/kernel/stage-action";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { getGameMemories } from "../src/game/memory/store";
 import { parseWorldContent } from "../src/game/world-definition";

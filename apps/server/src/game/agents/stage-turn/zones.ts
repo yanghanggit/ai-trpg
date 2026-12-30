@@ -1,6 +1,6 @@
 import { GameError } from "../../errors";
-import type { StageAction } from "../../kernel/actor-action";
 import { entityTextError } from "../../kernel/entity-text";
+import type { StageAction } from "../../kernel/stage-action";
 
 export type ZoneEntry = {
   id: string;

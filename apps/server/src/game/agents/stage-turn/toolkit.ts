@@ -1,6 +1,6 @@
 import type { ToolDefinition } from "../../../llm/types";
 import { GameError } from "../../errors";
-import type { StageAction, StageActionKind } from "../../kernel/actor-action";
+import type { StageAction, StageActionKind } from "../../kernel/stage-action";
 import type { StageTurnContext } from "./context";
 import type { StagePlanSession } from "./plan-session";
 import { STAGE_TOOL_NAMES } from "./tool-names";

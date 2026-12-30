@@ -1,4 +1,3 @@
-import type { GrantedStatusEffect } from "./actor-state";
 import type { ItemSeq, SignatureSeq, StageSeq } from "./addressing/refs";
 import type { EquipmentSlot } from "./item-kinds";
 
@@ -249,23 +248,3 @@ export type ItemEventKind = Extract<
   ActionKind,
   "steal" | "loot" | "give" | "pickup" | "use" | "fit"
 >;
-
-/** stage 的一次仲裁动作；与 actor / world 的计划同构，都是有序动作列表。 */
-export type StageAction =
-  | { kind: "submit_environment"; environment: string }
-  | { kind: "apply_status_effect"; targetActorKey: string; effect: GrantedStatusEffect }
-  | { kind: "notify_world"; notification: string }
-  | { kind: "open_passage"; targetStageSeq: StageSeq }
-  | {
-      kind: "update_zone";
-      targetZoneKey: string;
-      situation?: string;
-    }
-  | {
-      kind: "update_gate";
-      targetGateKey: string;
-      situation?: string;
-    };
-
-/** 舞台能执行的动作；能力清单成员，由 `StageAction` 派生。 */
-export type StageActionKind = StageAction["kind"];

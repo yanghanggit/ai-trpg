@@ -2,11 +2,13 @@
 
 import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
-import type { DeclaredActionKind, StageActionKind } from "../kernel/actor-action";
+import type { DeclaredActionKind } from "../kernel/actor-action";
 import type { EquipmentSlot } from "../kernel/item-kinds";
 import type { Item } from "../kernel/item-state";
 import type { WorldActionKind } from "../kernel/plan/world";
+import type { StageActionKind } from "../kernel/stage-action";
 import type { TraversalState } from "../kernel/stage-gate";
+import type { StageOpeningBriefingEntry } from "../kernel/stage-state";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import type { FunctionPrompts } from "../kernel/world-function";
 
@@ -69,15 +71,6 @@ export type StageGate = {
   situation?: string;
   /** 开局挂在通路上的全部道具（含 scenery 布景）；建局时物化为 `stage_items.gate_key`。 */
   items?: readonly Item[];
-};
-
-/**
- * 内容层的舞台开场简报：一行「标签：值」；key 与 label 在舞台内唯一。
- */
-export type StageOpeningBriefingEntry = {
-  key: string;
-  label: string;
-  value: string;
 };
 
 /** World 内的初始舞台定义；`key` 仅在创建时用于连接与 actor 归属。 */

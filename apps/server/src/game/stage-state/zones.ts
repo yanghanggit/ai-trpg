@@ -1,7 +1,7 @@
 import { itemChoiceOf } from "../item-state/choice";
-import type { StageState } from "../kernel/actor-state";
 import { locateUnique } from "../kernel/identity-locate";
 import type { ItemChoice } from "../kernel/item-state";
+import type { StageState } from "../kernel/stage-state";
 import type { StageZoneState } from "../kernel/stage-zone";
 import { describeAttachedItems, nonSceneryItems, sceneryItems } from "./attached-items";
 

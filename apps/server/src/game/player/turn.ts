@@ -25,7 +25,7 @@ import type { DialogueAuditResult, DialogueJudge } from "../agents/dialogue-audi
 import { DialogueBlockedError, GameError } from "../errors";
 import { getGameStateSlice, readTurnDelivery } from "../game-state";
 import type { ActorAction, EquipAction, UnequipAction } from "../kernel/actor-action";
-import type { ActorState, StageState } from "../kernel/actor-state";
+import type { ActorState } from "../kernel/actor-state";
 import {
   type ItemSeq,
   itemSeqOf,
@@ -38,6 +38,7 @@ import {
 } from "../kernel/addressing/refs";
 import type { ActorTurnResult, GameStateSlice } from "../kernel/game-state";
 import type { ActorPlan } from "../kernel/plan/actor";
+import type { StageState } from "../kernel/stage-state";
 import { isPlayerControlled } from "../persistence/actor-controls";
 import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../persistence/plans";
 import { findStage } from "../stage-state/locate";

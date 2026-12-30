@@ -1,7 +1,7 @@
 import { GameError } from "../../errors";
-import type { StageAction } from "../../kernel/actor-action";
 import type { StageSeq } from "../../kernel/addressing/refs";
 import type { StagePlan } from "../../kernel/plan/stage";
+import type { StageAction } from "../../kernel/stage-action";
 import type { GateWrite } from "./gates";
 import type { ZoneWrite } from "./zones";
 

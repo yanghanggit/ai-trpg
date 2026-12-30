@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { GameError } from "../errors";
-import type { StageState } from "../kernel/actor-state";
 import type { GameStateSlice } from "../kernel/game-state";
 import { locateUnique } from "../kernel/identity-locate";
+import type { StageState } from "../kernel/stage-state";
 
 /**
  * 舞台的状态层定位：按身份层取 `StageState`。

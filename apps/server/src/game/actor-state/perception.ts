@@ -1,4 +1,5 @@
-import type { ActorState, StageState } from "../kernel/actor-state";
+import type { ActorState } from "../kernel/actor-state";
+import type { StageState } from "../kernel/stage-state";
 
 /**
  * 感知投影：谁能被谁看见。

@@ -2,9 +2,9 @@ import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { z } from "zod";
 import { DECLARED_ACTION_KINDS } from "../actions";
 import { isValidForm } from "../agents/appearance/form";
-import type { StageActionKind } from "../kernel/actor-action";
 import { entityTextError } from "../kernel/entity-text";
 import type { WorldActionKind } from "../kernel/plan/world";
+import type { StageActionKind } from "../kernel/stage-action";
 import {
   FUNCTION_PROMPT_VARIANTS,
   WORLD_FUNCTION_TYPES,

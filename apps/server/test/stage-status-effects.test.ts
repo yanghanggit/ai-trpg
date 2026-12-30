@@ -8,12 +8,9 @@ import { applyStagePlan } from "../src/game/agents/stage-turn/arbitrate";
 import { runStageTurn } from "../src/game/agents/stage-turn/turn";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
-import type {
-  DeclaredActionKind,
-  StageAction,
-  StageActionKind,
-} from "../src/game/kernel/actor-action";
+import type { DeclaredActionKind } from "../src/game/kernel/actor-action";
 import type { GameState } from "../src/game/kernel/game-state";
+import type { StageAction, StageActionKind } from "../src/game/kernel/stage-action";
 import { getGameMemories } from "../src/game/memory/store";
 import { damageActor } from "../src/game/persistence/actors";
 import { runStatusEffectPhase } from "../src/game/status-effects/tick";

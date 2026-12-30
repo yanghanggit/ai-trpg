@@ -1,5 +1,6 @@
-import type { ActorState, StageState } from "../kernel/actor-state";
+import type { ActorState } from "../kernel/actor-state";
 import type { GameStateSlice } from "../kernel/game-state";
+import type { StageState } from "../kernel/stage-state";
 import { sealedStages } from "../stage-state/neighbors";
 import type { ActorWithStage } from "./locate";
 

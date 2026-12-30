@@ -17,11 +17,12 @@ import {
 } from "../db/schema";
 import { GameError } from "./errors";
 import { toItemState } from "./item-state/project";
-import type { ActorState, StageState } from "./kernel/actor-state";
+import type { ActorState } from "./kernel/actor-state";
 import type { GameState, GameStateSlice } from "./kernel/game-state";
 import type { ItemState } from "./kernel/item-state";
 import { connectionsFromPassages } from "./kernel/passages";
 import type { SignatureNameState } from "./kernel/signature-name";
+import type { StageState } from "./kernel/stage-state";
 import type {
   ConnectionState,
   PlayerState,

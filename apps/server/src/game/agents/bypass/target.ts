@@ -2,8 +2,9 @@ import type { Database } from "../../../db/pool";
 import { findActorByName } from "../../actor-state/locate";
 import { GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
-import type { ActorState, StageState } from "../../kernel/actor-state";
+import type { ActorState } from "../../kernel/actor-state";
 import type { GameStateSlice } from "../../kernel/game-state";
+import type { StageState } from "../../kernel/stage-state";
 import { loadAgentMemory } from "../../memory/store";
 import type { LoadedMemory } from "../../memory/types";
 

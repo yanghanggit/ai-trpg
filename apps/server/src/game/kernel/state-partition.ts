@@ -3,10 +3,6 @@ import type {
   ActorIdentity,
   ActorRuntimeFields,
   ActorState,
-  StageFrozenFields,
-  StageIdentity,
-  StageRuntimeFields,
-  StageState,
 } from "./actor-state";
 import type {
   ItemBaseState,
@@ -21,6 +17,12 @@ import type {
   StageGateRuntimeFields,
   StageGateState,
 } from "./stage-gate";
+import type {
+  StageFrozenFields,
+  StageIdentity,
+  StageRuntimeFields,
+  StageState,
+} from "./stage-state";
 import type {
   StageZoneFrozenFields,
   StageZoneIdentity,

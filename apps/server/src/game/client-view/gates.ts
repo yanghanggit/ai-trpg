@@ -1,4 +1,4 @@
-import type { StageState } from "../kernel/actor-state";
+import type { StageState } from "../kernel/stage-state";
 import { viewerItemOf } from "./project";
 import type { ViewerGate, ViewerGatePassage } from "./types";
 

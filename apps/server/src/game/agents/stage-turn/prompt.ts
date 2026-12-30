@@ -1,5 +1,5 @@
-import type { StageState } from "../../kernel/actor-state";
 import type { GameStateSlice } from "../../kernel/game-state";
+import type { StageState } from "../../kernel/stage-state";
 import { renderTurnClock } from "../../kernel/turn-clock";
 import { isAlive } from "../../lookup";
 import { describeStageGates } from "../../stage-state/gates";

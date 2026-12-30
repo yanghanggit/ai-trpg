@@ -1,4 +1,4 @@
-import type { StageActionKind } from "../../kernel/actor-action";
+import type { StageActionKind } from "../../kernel/stage-action";
 
 /**
  * 舞台回合的工具名：五个仲裁动作 + 收尾。

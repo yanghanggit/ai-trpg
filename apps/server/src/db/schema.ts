@@ -18,12 +18,7 @@ import {
   uuid,
   vector,
 } from "drizzle-orm/pg-core";
-import type {
-  CarriedActionKind,
-  DeclaredActionKind,
-  StageActionKind,
-} from "../game/kernel/actor-action";
-import type { StageOpeningBriefingEntry } from "../game/kernel/actor-state";
+import type { CarriedActionKind, DeclaredActionKind } from "../game/kernel/actor-action";
 import type { AffixesByTriggerKind } from "../game/kernel/affixes";
 import type { CorpseTaskStatus } from "../game/kernel/corpse-task";
 import type { GameStatus } from "../game/kernel/game-state";
@@ -37,7 +32,9 @@ import type {
   TurnOrderLayout,
   TurnOrderSnapshot,
 } from "../game/kernel/round";
+import type { StageActionKind } from "../game/kernel/stage-action";
 import type { StageGateState, TraversalState } from "../game/kernel/stage-gate";
+import type { StageOpeningBriefingEntry } from "../game/kernel/stage-state";
 import type { StageZoneState } from "../game/kernel/stage-zone";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type { WorldFunction } from "../game/kernel/world-function";
