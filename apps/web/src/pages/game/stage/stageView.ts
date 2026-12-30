@@ -26,7 +26,7 @@ export type StageLayout = {
 const CARD_MAX_W = 152;
 const CARD_RATIO = 10 / 7;
 /** 画布那一档的缩放，与 CSS 的 `--card-zoom-stage` 同一个数；这里只用它算列间距。 */
-const STAGE_CARD_SCALE = 0.84;
+const STAGE_CARD_SCALE = 0.85;
 /** 两张卡之间留一条缝。 */
 const CARD_GAP = 14;
 /**

@@ -15,6 +15,7 @@
     repeating-linear-gradient(45deg, transparent 0 22px, rgb(139 155 176 / 4%) 22px 23px),
     linear-gradient(180deg, var(--panel-soft), var(--bg));
   touch-action: none;
+  user-select: none;
   /* 图的底色由这张画布给，库自己的那层透明掉。 */
   --xy-background-color: transparent;
 }

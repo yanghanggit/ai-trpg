@@ -17,6 +17,7 @@
     linear-gradient(180deg, var(--panel-soft), var(--bg));
   cursor: grab;
   touch-action: none;
+  user-select: none;
 }
 
 .stage-canvas--dragging {
@@ -77,6 +78,12 @@
   align-items: center;
   gap: calc(8px * var(--card-zoom-stage));
   transform: translate(-50%, -50%);
+}
+
+/* 区域整组是拖拽源：拖过标题与卡面文字时不能触发浏览器文本选区。 */
+.zone-group {
+  user-select: none;
+  touch-action: none;
 }
 
 /* 板：卡位单行排开；右下内距恒含盖牌伸出的一块，盖牌出现不改板面积。 */
@@ -225,6 +232,7 @@
 .stage-canvas .stage-item {
   --card-zoom: var(--card-zoom-stage);
   flex: none;
+  user-select: none;
   transition:
     transform 140ms ease,
     border-color 140ms ease,
@@ -250,6 +258,9 @@
   left: var(--cover-dx);
   z-index: 1;
   transform: rotate(7deg);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   box-shadow: 0 20px 38px rgb(0 0 0 / 55%);
 }
 

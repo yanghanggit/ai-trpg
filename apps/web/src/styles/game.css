@@ -316,8 +316,8 @@
 
 /* 卡片区：横向两排——舞台与区域、在场角色。排内横向滚动。 */
 .board {
-  /* 手牌带的高度（地图到此为止的那条线）：交界线切在牌顶往下 56px，带高 = 卡高 − 56。 */
-  --dock: calc(var(--card-h) - 56px);
+  /* 手牌带的高度（地图到此为止的那条线）：交界线切在牌顶往下 56px，带高 = 手牌高 − 56。 */
+  --dock: calc(var(--card-h) * var(--card-zoom-hand) - 56px);
   /* 牌面尺寸的基准在 `styles/base.css`，这里不再定第二遍。 */
   /* 卡片的「光晕」：悬浮抬起的距离、阴影半径、焦点轮廓。滚动容器必须留出这些像素，
      否则第一张/最后一张卡的阴影或轮廓会在容器边上被切掉。 */
@@ -330,7 +330,13 @@
   /* 手牌下缘离牌桌底：与左右两块座位同一底边，三样东西站在同一条线上。 */
   --hand-bottom: var(--seat-inset);
   /* 手牌卡顶到同层详情面板的下缘：抬起 + 放大长出来的那一截 + 投影半径 34px。 */
-  --hand-gap: calc(var(--card-lift) + var(--card-h) * (var(--card-scale) - 1) + 34px);
+  --hand-gap: calc(
+    var(--card-lift) +
+    var(--card-h) *
+    var(--card-zoom-hand) *
+    (var(--card-scale) - 1) +
+    34px
+  );
   position: relative;
   display: flex;
   flex: 1;

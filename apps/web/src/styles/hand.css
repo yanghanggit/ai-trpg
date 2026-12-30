@@ -134,6 +134,7 @@
   z-index: 40;
   cursor: grabbing;
   pointer-events: none;
+  user-select: none;
   box-shadow: 0 24px 48px rgb(0 0 0 / 60%);
 }
 

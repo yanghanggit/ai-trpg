@@ -33,8 +33,8 @@
   --card-h: calc(var(--card-w) * var(--card-ratio));
   --card-aspect: 1 / var(--card-ratio);
   /* 档位只有这三个数。 */
-  --card-zoom-hand: 1;
-  --card-zoom-stage: 0.84;
+  --card-zoom-hand: 0.9;
+  --card-zoom-stage: 0.85;
   --card-zoom-art: 2;
 }
 

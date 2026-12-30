@@ -24,7 +24,7 @@
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  min-height: calc(var(--card-h) + 48px);
+  min-height: calc(var(--card-h) * var(--card-zoom-hand) + 48px);
   overflow: hidden;
   padding-top: 6px;
   border-top: 1px solid var(--line);
