@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { actionOrders, actionOrderTurns, actorControls, actors, stages } from "../../db/schema";
 import type {
-  ActionOrderControl,
   ActionOrderSnapshot,
   ActionOrderStatus,
   ActionOrderTurnKind,
+  TurnControl,
 } from "../kernel/action-order";
 import type { Executor } from "./rows";
 
@@ -149,7 +149,7 @@ export async function readActorForLedger(
 }
 
 /** 名次之外的当下事实：还能不能轮到他，这一回合由谁执行。读出时补，不落库。 */
-export type OrderParticipant = { alive: boolean; control: ActionOrderControl };
+export type OrderParticipant = { alive: boolean; control: TurnControl };
 
 /**
  * 快照里每个人此刻的生死与执行方，一次往返取齐。

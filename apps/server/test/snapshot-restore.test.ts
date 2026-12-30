@@ -212,7 +212,7 @@ function projectOrder(order: ActionOrderState, state: GameState) {
     status: order.status,
     createdAt: order.createdAt,
     completedAt: order.completedAt,
-    clock: order.clock,
+    gameClock: order.gameClock,
     gameVersion: order.gameVersion,
     slots: order.slots.map((slot) => ({
       actor: actorName(slot.actorId),
@@ -231,8 +231,8 @@ function projectOrder(order: ActionOrderState, state: GameState) {
       alive: next.alive,
       lane: next.laneId === null ? null : stageName(next.laneId),
     })),
-    worldPending: order.worldPending,
-    stages: order.stages.map((stage) => ({
+    worldTurnPending: order.worldTurnPending,
+    stageTurns: order.stageTurns.map((stage) => ({
       stage: stageName(stage.stageId),
       name: stage.name,
       turns: stage.turns,

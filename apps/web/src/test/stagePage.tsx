@@ -72,7 +72,7 @@ export function orderWithLanes(
       alive: true,
       laneId: head.laneId,
     })),
-    worldPending: false,
+    worldTurnPending: false,
   };
 }
 

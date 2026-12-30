@@ -919,7 +919,7 @@ export async function advanceWorldPlaceholder(
   if (order.status === "completed") {
     return { ok: true, skipped: true, ...(await readTurnDelivery(db, state.game.id)) };
   }
-  if (!order.worldPending) {
+  if (!order.worldTurnPending) {
     throw new GameError("invalid_state", "活人还没走完，不能推 world 回合");
   }
 

@@ -4,7 +4,7 @@ import type { Stats } from "@ai-trpg/engine/stats";
 export type ActionOrderStatus = "active" | "completed";
 
 /** 这一回合由谁执行：引擎跑 agent 循环，还是客户端直接提交一个已决定好的动作。 */
-export type ActionOrderControl = "agent" | "player";
+export type TurnControl = "agent" | "player";
 
 /**
  * 两种布局分开快照形状；判别符既在 payload 里，也在库上留一列。
@@ -61,7 +61,7 @@ export type ActionOrderSlotState = Omit<ActionOrderSlot, "stats"> & {
   /** 起顺位之后死掉的人留在快照里，但不再被选中。读出时补。 */
   alive: boolean;
   /** 顺位不区分玩家与 agent，只区分谁执行。读出时补。 */
-  control: ActionOrderControl;
+  control: TurnControl;
   /** 这一遍他走过（有 `actor` 或 `empty` 行）。 */
   acted: boolean;
   /** 走过但没动手：那一行是 `empty`。 */
@@ -71,7 +71,7 @@ export type ActionOrderSlotState = Omit<ActionOrderSlot, "stats"> & {
 /**
  * 一条行动顺位：一份快照 + 从回合账折出来的读数（走得怎么样不存状态）。
  *
- * `clock` 归局：顺位收工、删掉、重开都不影响它。
+ * `gameClock` 归局：顺位收工、删掉、重开都不影响它。
  */
 export type ActionOrderState = {
   layout: ActionOrderLayout;
@@ -79,8 +79,8 @@ export type ActionOrderState = {
   status: ActionOrderStatus;
   createdAt: string;
   completedAt: string | null;
-  /** 读出这一刻的游戏时刻；回合落账时 +1，被拒的回合不动。 */
-  clock: number;
+  /** 局的时刻：回合落账时 +1，被拒的回合不动。 */
+  gameClock: number;
   /** 读出这一刻的世界版本：客户端据此判断自己手上的视图过不过期。 */
   gameVersion: number;
   /** 快照（人与次序），按执行次序展开；`line` 的下标即名次。 */
@@ -92,14 +92,14 @@ export type ActionOrderState = {
   nextActors: {
     actorId: string;
     actorName: string;
-    control: ActionOrderControl;
+    control: TurnControl;
     /** 已经死了：轮到他也是一回合，但客户端替他记空回合，不替他编动作。 */
     alive: boolean;
     /** 哪条车道；`line` 为 null。 */
     laneId: string | null;
   }[];
   /** 每条车道的槽位都走过、world 还没收：true 时编排补一次 world，它落账即这条顺位收尾。 */
-  worldPending: boolean;
+  worldTurnPending: boolean;
   /** 这一遍推过的舞台与次数（从账上折）。舞台只回答「推过没有」，不占次序。 */
-  stages: { stageId: string; name: string; turns: number }[];
+  stageTurns: { stageId: string; name: string; turns: number }[];
 };

@@ -123,13 +123,13 @@ function advance(order: ActionOrder, actorId: string): ActionOrder {
       ? {
           ...order,
           slots: marked.map((slot) => ({ ...slot, acted: false, empty: false })),
-          clock: order.clock + 1,
+          gameClock: order.gameClock + 1,
         }
-      : { ...order, slots: marked, clock: order.clock + 1 };
+      : { ...order, slots: marked, gameClock: order.gameClock + 1 };
   return {
     ...rolled,
     nextActors: nextOf(rolled),
-    worldPending: false,
+    worldTurnPending: false,
   };
 }
 
@@ -156,7 +156,7 @@ export function localMessages(
   options: MockEventOptions = {},
 ): GameMessage[] {
   const first = (data.history.at(-1)?.sequence ?? 0) + 1;
-  const clock = options.clock ?? (data.order?.clock ?? 0) + 1;
+  const clock = options.clock ?? (data.order?.gameClock ?? 0) + 1;
   const defaultSource =
     options.sourceActorId === undefined ? data.view.viewer.actorId : options.sourceActorId;
   const defaultStage = options.stageId === undefined ? data.view.stage.id : options.stageId;

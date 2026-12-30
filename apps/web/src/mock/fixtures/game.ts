@@ -46,7 +46,7 @@ export const gameHistories: Record<string, Record<string, GameMessage[]>> = {
 /**
  * 一条顺位：计划由服务端算，这里只抄结果。
  *
- * `nextActors` / `worldPending` 按「第一个还没走过账的槽位」折出来（`docs/action-order.md`），
+ * `nextActors` / `worldTurnPending` 按「第一个还没走过账的槽位」折出来（`docs/action-order.md`），
  * 不手写，否则会与账自相矛盾。
  */
 function orderFixture(
@@ -80,7 +80,7 @@ function orderFixture(
     createdAt: "2026-01-02T10:00:00.000Z",
     completedAt: null,
     slots,
-    clock: 0,
+    gameClock: 0,
     gameVersion: 0,
     nextActors:
       next === undefined
@@ -94,8 +94,8 @@ function orderFixture(
               laneId: null,
             },
           ],
-    worldPending: slots.length > 0 && slots.every((slot) => slot.acted),
-    stages: [],
+    worldTurnPending: slots.length > 0 && slots.every((slot) => slot.acted),
+    stageTurns: [],
   };
 }
 
@@ -144,11 +144,11 @@ function laneOrder(
     createdAt: "2026-01-02T10:00:00.000Z",
     completedAt: null,
     slots,
-    clock: 0,
+    gameClock: 0,
     gameVersion: 0,
     nextActors,
-    worldPending: slots.length > 0 && slots.every((slot) => slot.acted),
-    stages: [],
+    worldTurnPending: slots.length > 0 && slots.every((slot) => slot.acted),
+    stageTurns: [],
   };
 }
 

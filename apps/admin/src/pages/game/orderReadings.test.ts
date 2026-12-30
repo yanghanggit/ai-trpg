@@ -49,14 +49,14 @@ function graph(
       status: "active",
       createdAt: "2026-01-02T03:04:05.000Z",
       completedAt: null,
-      clock: 5,
+      gameClock: 5,
       gameVersion: 9,
       slots: [slot("鼠王"), slot("小狗")],
       nextActors: [
         { actorId: "鼠王", actorName: "鼠王", control: "agent", alive: true, laneId: null },
       ],
-      worldPending: false,
-      stages: [],
+      worldTurnPending: false,
+      stageTurns: [],
     },
     ...overrides,
   } as unknown as GameGraph;
@@ -106,7 +106,7 @@ describe("orderReadings", () => {
           ...order,
           slots: [slot("鼠王", { acted: true }), slot("小狗", { acted: true })],
           nextActors: [],
-          worldPending: true,
+          worldTurnPending: true,
         },
       }),
     );

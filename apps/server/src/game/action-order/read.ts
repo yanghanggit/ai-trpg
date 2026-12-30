@@ -9,7 +9,7 @@ import {
   listOrderParticipants,
 } from "../persistence/action-orders";
 import { readGameClock, readGameVersion } from "../persistence/games";
-import { foldTurns, lanesOf, nextSlotsOf, slotsOf, worldPendingOf } from "./snapshot";
+import { foldTurns, lanesOf, nextSlotsOf, slotsOf, worldTurnPendingOf } from "./snapshot";
 
 /**
  * 读投影：快照 + 从账上折出来的读数。
@@ -81,7 +81,7 @@ export async function projectActionOrder(
     status: row.status,
     createdAt: row.createdAt.toISOString(),
     completedAt: row.completedAt === null ? null : row.completedAt.toISOString(),
-    clock: await readGameClock(db, row.gameId),
+    gameClock: await readGameClock(db, row.gameId),
     gameVersion: await readGameVersion(db, row.gameId),
     slots,
     nextActors: nextSlotsOf(lanes, facts).map(({ laneId, slot }) => ({
@@ -92,7 +92,7 @@ export async function projectActionOrder(
       alive: participants.get(slot.actorId)?.alive ?? false,
       laneId,
     })),
-    worldPending: worldPendingOf({ status: row.status, slots: slotsOf(snapshot), facts }),
-    stages: [...facts.stages],
+    worldTurnPending: worldTurnPendingOf({ status: row.status, slots: slotsOf(snapshot), facts }),
+    stageTurns: [...facts.stageTurns],
   };
 }

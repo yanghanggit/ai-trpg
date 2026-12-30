@@ -81,7 +81,7 @@ function graph(overrides: Partial<GameGraph> = {}): GameGraph {
       status: "active",
       createdAt: "2026-01-01T00:00:00.000Z",
       completedAt: null,
-      clock: 3,
+      gameClock: 3,
       gameVersion: 2,
       nextActors: [{ actorId: "b", actorName: "b", control: "agent", alive: false, laneId: null }],
       // 次序就是数组下标：a 有名次、b 已死。
@@ -107,8 +107,8 @@ function graph(overrides: Partial<GameGraph> = {}): GameGraph {
           alive: false,
         },
       ],
-      worldPending: false,
-      stages: [],
+      worldTurnPending: false,
+      stageTurns: [],
     },
     ...overrides,
   };
@@ -155,7 +155,7 @@ describe("stageCensus", () => {
       status: "active" as const,
       createdAt: "2026-01-01T00:00:00.000Z",
       completedAt: null,
-      clock: 1,
+      gameClock: 1,
       gameVersion: 1,
       nextActors: [],
       // 血还满着，但顺位说他已经倒下：投影里的答案优先。
@@ -171,8 +171,8 @@ describe("stageCensus", () => {
           alive: false,
         },
       ],
-      worldPending: false,
-      stages: [],
+      worldTurnPending: false,
+      stageTurns: [],
     };
     const census = stageCensus(
       graph({ actors: [actor("a", "hall", 1), actor("b", "hall", 2)], order }),

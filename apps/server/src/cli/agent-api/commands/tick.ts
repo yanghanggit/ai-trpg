@@ -24,7 +24,7 @@ type Slot = {
 type Order = {
   id: string;
   status: "active" | "completed";
-  clock: number;
+  gameClock: number;
   gameVersion: number;
   slots: Slot[];
   /** 名单：每条车道第一个还没走过账的槽位；`line` 只有一条车道。 */
@@ -35,7 +35,7 @@ type Order = {
     alive: boolean;
     laneId: string | null;
   }[];
-  worldPending: boolean;
+  worldTurnPending: boolean;
 };
 
 /** `/state` 是控制面投影，只取 tick 需要的事实，不整份建模。 */
@@ -65,7 +65,7 @@ function unwrap<T>(payload: unknown, key: string): T {
 
 /** 顺位概览：时刻、名次、执行方、这一遍走过没有，死者标 `†`。 */
 function tally(order: Order): string {
-  return `第 ${order.clock} 刻 | ${order.slots
+  return `第 ${order.gameClock} 刻 | ${order.slots
     .map((slot, index) => {
       const mark = slot.alive ? "" : "†";
       const who = slot.control === "player" ? "玩家" : "agent";
@@ -302,7 +302,7 @@ export function registerTickCommand(program: Parameters<typeof addApiCommand>[0]
           if (current === null) {
             throw new Error("行动顺位在 tick 中途被移除");
           }
-          if (current.worldPending) {
+          if (current.worldTurnPending) {
             note("  world 收尾回合");
             const world = await runTurn("/turns/world", {});
             if (world.failure !== null) {

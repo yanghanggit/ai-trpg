@@ -14,12 +14,12 @@ function order(id: string) {
     status: "active",
     createdAt: "2026-01-02T03:04:05.000Z",
     completedAt: null,
-    clock: 0,
+    gameClock: 0,
     gameVersion: 0,
     slots: [],
     nextActors: [],
-    worldPending: false,
-    stages: [],
+    worldTurnPending: false,
+    stageTurns: [],
   };
 }
 

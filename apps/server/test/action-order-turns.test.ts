@@ -73,26 +73,26 @@ describe.skipIf(!testDatabaseUrl)("action order turns", () => {
     const orderId = order?.id ?? "";
     const fresh = await readActionOrderOp(handle.db, slug, orderId);
     expect(fresh.order?.slots.every((slot) => !slot.acted)).toBe(true);
-    expect(fresh.order?.worldPending).toBe(false);
+    expect(fresh.order?.worldTurnPending).toBe(false);
 
     await emptyTurn(handle.db, slug, { actors: [actorName] });
     let current = (await readActionOrderOp(handle.db, slug, orderId)).order;
     const emptied = current?.slots.find((slot) => slot.actorId === actorId);
     expect(emptied?.acted).toBe(true);
     expect(emptied?.empty).toBe(true);
-    expect(current?.stages).toEqual([]);
-    expect(current?.worldPending).toBe(false);
+    expect(current?.stageTurns).toEqual([]);
+    expect(current?.worldTurnPending).toBe(false);
 
     await recordStageTurn(handle.db, state.game.id, stage);
     await recordStageTurn(handle.db, state.game.id, stage);
     current = (await readActionOrderOp(handle.db, slug, orderId)).order;
-    expect(current?.stages).toEqual([{ stageId: stage.id, name: stage.name, turns: 2 }]);
+    expect(current?.stageTurns).toEqual([{ stageId: stage.id, name: stage.name, turns: 2 }]);
 
     await recordWorldTurn(handle.db, state.game.id, state.world.name);
     current = (await readActionOrderOp(handle.db, slug, orderId)).order;
     // world 落账就是这一遍的最后一格：顺位收尾，不再有进行中的那一条。
     expect(current?.status).toBe("completed");
-    expect(current?.worldPending).toBe(false);
+    expect(current?.worldTurnPending).toBe(false);
     expect((await readActionOrderOp(handle.db, slug)).order).toBeNull();
   });
 

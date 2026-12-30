@@ -56,7 +56,7 @@ export function orderReadings(graph: GameGraph | undefined): OrderReadings {
   /** 车道的名字就是舞台名：图谱是当下的权威。 */
   const laneNameOf = (stageId: string) =>
     graph?.stages.find((stage) => stage.id === stageId)?.name ??
-    order?.stages.find((stage) => stage.stageId === stageId)?.name;
+    order?.stageTurns.find((stage) => stage.stageId === stageId)?.name;
   if (order === null) {
     return {
       hasOrder: false,
@@ -87,7 +87,7 @@ export function orderReadings(graph: GameGraph | undefined): OrderReadings {
     };
   });
 
-  const allActed = order.worldPending;
+  const allActed = order.worldTurnPending;
   const worldPushed = order.status === "completed";
   const players = heads.filter((head) => head.alive && head.control === "player");
   const waiting = players.map((head) => head.actorName);

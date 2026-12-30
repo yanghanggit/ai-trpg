@@ -51,7 +51,11 @@ function stage(name: string, actors: string[]) {
 /** 按快照折出来的读数：名单 = 每条车道第一个没走过账的槽位；不给车道就是一条线。 */
 function order(
   slots: ReturnType<typeof slot>[],
-  options: { status?: "active" | "completed"; worldPending?: boolean; gameVersion?: number } = {},
+  options: {
+    status?: "active" | "completed";
+    worldTurnPending?: boolean;
+    gameVersion?: number;
+  } = {},
 ): ActionOrder {
   const lanes = new Map<string | null, ReturnType<typeof slot>[]>();
   for (const item of slots) {
@@ -76,12 +80,13 @@ function order(
     status: options.status ?? "active",
     createdAt: "2026-01-02T03:04:05.000Z",
     completedAt: null,
-    clock: 4,
+    gameClock: 4,
     gameVersion: options.gameVersion ?? 3,
     slots,
     nextActors,
-    worldPending: options.worldPending ?? (slots.length > 0 && slots.every((item) => item.acted)),
-    stages: [],
+    worldTurnPending:
+      options.worldTurnPending ?? (slots.length > 0 && slots.every((item) => item.acted)),
+    stageTurns: [],
   };
 }
 

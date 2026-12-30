@@ -124,13 +124,13 @@ function isStaleView(error: unknown): boolean {
  * 每个槽位都走过、world 还没收时，补一次 world 占位回合。
  *
  * 返回是否真的推了。占位回合不改世界内容，只把这一遍收掉；重复调用不会发生，
- * 因为调用前先看读数上的 `worldPending`。
+ * 因为调用前先看读数上的 `worldTurnPending`。
  */
 async function runWorldIfPending(
   port: AdvancePort,
   order: ActionOrder | null,
 ): Promise<{ closedOrderId: string; notices: JobNotice[] } | null> {
-  if (order === null || order.status !== "active" || !order.worldPending) {
+  if (order === null || order.status !== "active" || !order.worldTurnPending) {
     return null;
   }
   const job = await port.runTurn({ kind: "world", expectedVersion: order.gameVersion });
@@ -252,7 +252,7 @@ async function advanceAllLanes(port: AdvancePort): Promise<AdvanceResult> {
   // 每人之前重读：前面的人可能已经改过世界。这份名单只用来知道该问哪些车道。
   for (const head of order.nextActors) {
     const current = await port.readState();
-    if (current === null || current.status !== "active" || current.worldPending) {
+    if (current === null || current.status !== "active" || current.worldTurnPending) {
       break;
     }
     const next =

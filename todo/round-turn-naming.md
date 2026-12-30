@@ -11,10 +11,6 @@
 | `action-order` / 行动顺位（容器） | 行动轮 | `round` / `RoundState`；表 `rounds`、端点 `/rounds` |
 | 快照（现挂在行动顺位下） | 回合顺位 | `turn-order` / `TurnOrderSnapshot` |
 | `action_order_turns` / 回合账 | 回合账 | `round_turns` |
-| 轮读出的 `stages` | 舞台回合数 | `stageTurns` |
-| 轮读出的 `worldPending` | world 回合待落 | `worldTurnPending` |
-| 轮读出上的 `clock` | 局的时刻 | `gameClock` |
-| `ActionOrderControl` | 控制者 | `TurnControl` |
 | world 占位 / world 收尾 / 收轮 | 世界回合 / world 占位回合 / 收轮 | — |
 | 「轮次」/ `round`（agent loop） | 迭代 | `iteration` |
 | 动作分类与回合顺序（文档标题） | 动作分类与回合内顺序 | — |
@@ -23,19 +19,11 @@
 
 | 步骤 | 做什么 | 停下时看什么 |
 | --- | --- | --- |
-| 1 | 读出字段与控制者类型正名 | 契约字段 `gameClock` / `stageTurns` / `worldTurnPending`、类型 `TurnControl` |
-| 2 | 容器与快照主改名 | 表 `rounds` / `round_turns`、路由 `/rounds`、H1「行动轮」、全仓文档引用 |
-| 3 | 收回「轮」：agent loop 的 `轮次` / `round` → 迭代 / `iteration` | 文档与界面里的「轮」只指行动轮 |
-| 4 | 收尾验证与删 TODO | 重灌、lint、服务端测试、术语检查全绿，删本文件与索引行 |
+| 1 | 容器与快照主改名 | 表 `rounds` / `round_turns`、路由 `/rounds`、H1「行动轮」、全仓文档引用 |
+| 2 | 收回「轮」：agent loop 的 `轮次` / `round` → 迭代 / `iteration` | 文档与界面里的「轮」只指行动轮 |
+| 3 | 收尾验证与删 TODO | 重灌、lint、服务端测试、术语检查全绿，删本文件与索引行 |
 
-### 第 1 步：读出字段与控制者类型正名
-
-- 契约与读出：轮上的 `clock` → `gameClock`、`stages` → `stageTurns`、`worldPending` → `worldTurnPending`；kernel、schema、read、restore、mock、web/admin 投影与测试同批改。
-- `ActionOrderControl` → `TurnControl`，概念仍是控制者（agent / player），不依赖“顺位”。
-- 术语表／文档中顺带把「时刻归局」的字段口径写清楚。
-- 停下可看：`pnpm gen:api` 后契约 diff 只含这三个字段与类型改名。
-
-### 第 2 步：容器与快照主改名
+### 第 1 步：容器与快照主改名
 
 - 概念与文档：`docs/terminology.md` 时间层次改为 行动轮 ⊃ 回合 ⊃ 迭代；新增「行动轮」「回合顺位」「迭代」；废弃表删掉「行动轮」，把「行动顺位」「轮次」列入废弃说法；`docs/action-order.md` 改名 `docs/round.md`（H1「行动轮」），更新 `docs/README.md` 索引与全仓交叉引用；`docs/action-classes.md` 标题改为「动作分类与回合内顺序」。
 - 文档里的「这一遍」统一到行动轮口径；「收轮」保留为行动轮完成的动词，不再与「收尾」混用，尸体仍叫「尸体收尾」；world 占位／收尾统一为世界回合／world 占位回合。
@@ -44,14 +32,14 @@
 - 客户端与入口：web `features/action-order/` → `features/round/` 及相关组件/hook/测试；admin `orderReadings` / `GamePanels`；CLI 的 `action-order` 命令与 `tick`；全部 mock、fixture、断言。
 - 停下可看：`action-order` / `action_order` / `ActionOrder` 在仓内归零；表、端点、H1 与正名一致。
 
-### 第 3 步：收回「轮」
+### 第 2 步：收回「轮」
 
 - agent loop：`round` / `maxRounds` / `onRound` / `AgentLoopRoundContext` → `iteration` / `maxIterations` / `onIteration` / `AgentLoopIterationContext`。
 - 作业进度与 UI 文案「第 2/4 轮」→「第 2/4 次推理」（不用「步」，避免与作业进度 `progress.step` 撞词）；trace 标题与文件名同批改。
 - 文档 `terminology.md`、`llm.md`、`background-jobs.md`、`game-jobs.md`、`stage.md` 中的旧「轮次/本轮」口径清理；相关测试与 mocks。
 - 停下可看：`rg "轮次|maxRounds|onRound"` 只剩自然语言里明确指行动轮的用法，模型循环统一叫迭代。
 
-### 第 4 步：收尾验证
+### 第 3 步：收尾验证
 
 - `pnpm db:reset --yes` 后 `pnpm db:seed`。
 - `pnpm lint`。

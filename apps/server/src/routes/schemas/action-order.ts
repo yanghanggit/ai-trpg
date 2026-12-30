@@ -38,8 +38,8 @@ export const actionOrderSchema = z
     status: z.enum(["active", "completed"]),
     createdAt: z.string(),
     completedAt: z.string().nullable(),
-    /** 读出这一刻的游戏时刻；回合落账时 +1。 */
-    clock: z.number(),
+    /** 局的时刻：回合落账时 +1。 */
+    gameClock: z.number(),
     gameVersion: z.number(),
     /** 槽位快照，按执行次序展开；`line` 的下标即名次。 */
     slots: z.array(actionOrderSlotSchema),
@@ -58,8 +58,8 @@ export const actionOrderSchema = z
         .meta({ id: "ActionOrderNextActor" }),
     ),
     /** 每条车道的槽位都走过、world 还没收：true 时补一次 world，它落账即收尾。 */
-    worldPending: z.boolean(),
+    worldTurnPending: z.boolean(),
     /** 这一遍推过的舞台与次数。 */
-    stages: z.array(z.object({ stageId: z.string(), name: z.string(), turns: z.number() })),
+    stageTurns: z.array(z.object({ stageId: z.string(), name: z.string(), turns: z.number() })),
   })
   .meta({ id: "ActionOrder" }) satisfies z.ZodType<ActionOrderState>;

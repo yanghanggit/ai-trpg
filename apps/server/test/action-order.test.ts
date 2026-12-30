@@ -10,7 +10,12 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actionOrderTurns, actors, worlds } from "../src/db/schema";
-import { foldTurns, lanesOf, nextSlotsOf, worldPendingOf } from "../src/game/action-order/snapshot";
+import {
+  foldTurns,
+  lanesOf,
+  nextSlotsOf,
+  worldTurnPendingOf,
+} from "../src/game/action-order/snapshot";
 import { recordActorTurn } from "../src/game/action-order/turns";
 import { allActors } from "../src/game/actor-state/locate";
 import { getGameState, getGameStateSlice } from "../src/game/game-state";
@@ -166,22 +171,22 @@ describe("快照与账", () => {
   it("每个槽位都走过才算该收尾；world 收过就不再欠", () => {
     const slots = [slot(1), slot(2)];
     const empty = foldTurns([]);
-    expect(worldPendingOf({ status: "active", slots, facts: empty })).toBe(false);
+    expect(worldTurnPendingOf({ status: "active", slots, facts: empty })).toBe(false);
 
     const half = foldTurns([
       { kind: "actor", subjectId: "actor-1", subjectName: "甲1", stageId: null },
     ]);
-    expect(worldPendingOf({ status: "active", slots, facts: half })).toBe(false);
+    expect(worldTurnPendingOf({ status: "active", slots, facts: half })).toBe(false);
 
     // 空回合（含死者的）也算走过：收尾判断不再按生死筛一遍。
     const done = foldTurns([
       { kind: "actor", subjectId: "actor-1", subjectName: "甲1", stageId: null },
       { kind: "empty", subjectId: "actor-2", subjectName: "甲2", stageId: null },
     ]);
-    expect(worldPendingOf({ status: "active", slots, facts: done })).toBe(true);
+    expect(worldTurnPendingOf({ status: "active", slots, facts: done })).toBe(true);
     // 收过尾就不再欠；快照为空时也不收（那是收工，由调用方决定）。
     expect(
-      worldPendingOf({
+      worldTurnPendingOf({
         status: "active",
         slots,
         facts: foldTurns([
@@ -190,8 +195,8 @@ describe("快照与账", () => {
         ]),
       }),
     ).toBe(false);
-    expect(worldPendingOf({ status: "active", slots: [], facts: done })).toBe(false);
-    expect(worldPendingOf({ status: "completed", slots, facts: done })).toBe(false);
+    expect(worldTurnPendingOf({ status: "active", slots: [], facts: done })).toBe(false);
+    expect(worldTurnPendingOf({ status: "completed", slots, facts: done })).toBe(false);
   });
 
   it("折账：走过、空过、舞台推过几次、world 收过没有", () => {
@@ -204,7 +209,7 @@ describe("快照与账", () => {
     ]);
     expect([...facts.acted].sort()).toEqual(["a", "b"]);
     expect([...facts.empty]).toEqual(["b"]);
-    expect(facts.stages).toEqual([{ stageId: "s1", name: "门厅", turns: 2 }]);
+    expect(facts.stageTurns).toEqual([{ stageId: "s1", name: "门厅", turns: 2 }]);
     expect(facts.world).toBe(true);
   });
 });
@@ -241,8 +246,8 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     expect(order.completedAt).toBeNull();
     expect(order.slots).toHaveLength(3);
     expect(order.slots.every((slot) => !slot.acted && !slot.empty)).toBe(true);
-    expect(order.worldPending).toBe(false);
-    expect(order.stages).toEqual([]);
+    expect(order.worldTurnPending).toBe(false);
+    expect(order.stageTurns).toEqual([]);
 
     // 敏捷降序：只断言单调性，具体数值归 TEST_WORLD 内容。
     const agilities = order.slots.map((slot) => slot.agility);
@@ -321,7 +326,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     const after = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
     expect(after.nextActors).toHaveLength(1);
     expect(after.nextActors[0]?.laneId).not.toBe(single?.laneId);
-    expect(after.worldPending).toBe(false);
+    expect(after.worldTurnPending).toBe(false);
 
     // 每条车道的槽位都走过才算这一遍走完——与直线是同一句话。
     await emptyTurn(handle.db, game, { actors: [after.nextActors[0]?.actorName ?? ""] });
@@ -329,7 +334,7 @@ describe.skipIf(!testDatabaseUrl)("action order", () => {
     await emptyTurn(handle.db, game, { actors: [rest.nextActors[0]?.actorName ?? ""] });
     const done = (await readActionOrderOp(handle.db, game)).order as ActionOrderState;
     expect(done.nextActors).toEqual([]);
-    expect(done.worldPending).toBe(true);
+    expect(done.worldTurnPending).toBe(true);
   });
 
   it("走过一个人在账上留一行，下一个跟着往右移", async () => {

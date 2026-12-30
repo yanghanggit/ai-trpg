@@ -24,7 +24,7 @@ export type TurnFactsInput = {
 export type OrderFacts = {
   acted: ReadonlySet<string>;
   empty: ReadonlySet<string>;
-  stages: readonly { stageId: string; name: string; turns: number }[];
+  stageTurns: readonly { stageId: string; name: string; turns: number }[];
   world: boolean;
 };
 
@@ -32,7 +32,7 @@ export type OrderFacts = {
 export function foldTurns(turns: readonly TurnFactsInput[]): OrderFacts {
   const acted = new Set<string>();
   const empty = new Set<string>();
-  const stages = new Map<string, { stageId: string; name: string; turns: number }>();
+  const stageTurns = new Map<string, { stageId: string; name: string; turns: number }>();
   let world = false;
   for (const turn of turns) {
     if (turn.kind === "actor" || turn.kind === "empty") {
@@ -44,9 +44,9 @@ export function foldTurns(turns: readonly TurnFactsInput[]): OrderFacts {
     }
     if (turn.kind === "stage") {
       const stageId = turn.stageId ?? turn.subjectId;
-      const existing = stages.get(stageId);
+      const existing = stageTurns.get(stageId);
       if (existing === undefined) {
-        stages.set(stageId, { stageId, name: turn.subjectName, turns: 1 });
+        stageTurns.set(stageId, { stageId, name: turn.subjectName, turns: 1 });
       } else {
         existing.turns += 1;
       }
@@ -54,7 +54,7 @@ export function foldTurns(turns: readonly TurnFactsInput[]): OrderFacts {
     }
     world = true;
   }
-  return { acted, empty, stages: [...stages.values()], world };
+  return { acted, empty, stageTurns: [...stageTurns.values()], world };
 }
 
 /** 布局归一之后的形状：`line` 是一条没有舞台的车道（`laneId` 为 null）。 */
@@ -101,7 +101,7 @@ export function nextSlotsOf(
  *
  * 传摊平之后的槽位，所以与布局无关。死者计入（记成空回合）；快照为空时不收——那是收工。
  */
-export function worldPendingOf(input: {
+export function worldTurnPendingOf(input: {
   status: ActionOrderStatus;
   slots: readonly ActionOrderSlot[];
   facts: OrderFacts;

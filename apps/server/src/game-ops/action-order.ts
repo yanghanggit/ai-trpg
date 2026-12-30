@@ -26,7 +26,7 @@ export async function createActionOrderOp(
 /**
  * 不给 id 就读当前进行中的那张；没有（或已收尾）就回 `null`，不是错误。
  *
- * 快照与读数在一份里：`slots` 是快照里的槽位，`nextActors` / `acted` / `worldPending` 是折出来的。
+ * 快照与读数在一份里：`slots` 是快照里的槽位，`nextActors` / `acted` / `worldTurnPending` 是折出来的。
  */
 export async function readActionOrderOp(
   db: Database,

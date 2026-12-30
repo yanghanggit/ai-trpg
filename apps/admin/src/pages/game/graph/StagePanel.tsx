@@ -88,7 +88,7 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
   const stageActors = (order?.slots ?? [])
     .filter((slot) => slot.acted && people.some((actor) => actor.id === slot.actorId))
     .map((slot) => ({ name: slot.actorName, empty: slot.empty }));
-  const stageTurns = (order?.stages ?? []).find((row) => row.stageId === stage.id)?.turns ?? 0;
+  const stageTurns = (order?.stageTurns ?? []).find((row) => row.stageId === stage.id)?.turns ?? 0;
 
   return (
     <aside className="inspector">

@@ -68,7 +68,7 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     expect(state.game.clock).toBe(0);
 
     const order = await openActionOrder(handle.db, state);
-    expect(order.clock).toBe(0);
+    expect(order.gameClock).toBe(0);
     const keeper = await actorOf(game, "守烬人");
 
     // 一个动作落账：世界进入第 1 刻，这条行动事实也落在第 1 刻。
@@ -105,7 +105,7 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     // 勾格与落账在同一次提交里：落账那次已经把这一格勾掉，被拒的那次没有再添一笔。
     const orderAfter = await readActionOrder(handle.db, state.game.id);
     expect(orderAfter?.slots[0]?.acted).toBe(true);
-    expect(orderAfter?.clock).toBe(1);
+    expect(orderAfter?.gameClock).toBe(1);
   });
 
   it("舞台与世界的回合同样占一刻；空计划也是走过一刻", async () => {

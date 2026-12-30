@@ -58,10 +58,10 @@ function tally(order: ActionOrderState): string {
     .map(([laneId, marks]) =>
       laneId === ""
         ? marks.join(" ")
-        : `${order.stages.find((s) => s.stageId === laneId)?.name ?? laneId}: ${marks.join(" ")}`,
+        : `${order.stageTurns.find((s) => s.stageId === laneId)?.name ?? laneId}: ${marks.join(" ")}`,
     )
     .join(" | ");
-  return `第 ${order.clock} 刻 | ${body}`;
+  return `第 ${order.gameClock} 刻 | ${body}`;
 }
 
 export function registerTickCommand(program: Command, ctx: CommandContext): void {
@@ -153,7 +153,7 @@ export function registerTickCommand(program: Command, ctx: CommandContext): void
               steps.push("顺位在 tick 中途被移除");
               break;
             }
-            if (current.worldPending) {
+            if (current.worldTurnPending) {
               await advanceWorldPlaceholder(db, input.game);
               closedId = current.id;
               steps.push("world 收尾回合");
