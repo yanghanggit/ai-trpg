@@ -63,7 +63,7 @@ export type StageZone = {
   items?: readonly Item[];
 };
 
-/** 通路定义：与区域平级的舞台连接面；可挂道具，当前只允许 scenery 布景。 */
+/** 通路定义：与区域平级的舞台连接面；可挂道具。 */
 export type StageGate = {
   /** 舞台内稳定标识；全局身份路径为 `<stage-key>/<gate-key>`，通道端点与移动按它寻址。 */
   key: string;
@@ -71,7 +71,7 @@ export type StageGate = {
   name: string;
   /** 可选的初始通路现状；建局写入后由舞台回合改写。 */
   situation?: string;
-  /** 开局挂在通路上的全部道具（当前只允许 scenery 布景）；建局时物化为 `stage_items.gate_key`。 */
+  /** 开局挂在通路上的全部道具（含 scenery 布景）；建局时物化为 `stage_items.gate_key`。 */
   items?: readonly Item[];
 };
 

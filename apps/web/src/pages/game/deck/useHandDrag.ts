@@ -9,7 +9,7 @@ import {
   dropIntent,
   type EquipSlotDropData,
   isEquipSlotDrop,
-  type ZoneItemTarget,
+  type StageItemTarget,
 } from "../stage/dropIntent";
 import type { StagePoint } from "../stage/stageView";
 import type { Card } from "./card";
@@ -37,7 +37,7 @@ export type HandDeck = {
  * 手牌的拖拽：拖动中的预览、松手后的落点。
  *
  * 正式牌库只在松手时动一次；拖动期间改的是 `handPreview`。
- * 落在自己身上（画布上的卡 / 详情里的立绘）交给 `onEquip`，落在区域道具上写一条 pickup，
+ * 落在自己身上（画布上的卡 / 详情里的立绘）交给 `onEquip`，落在容器里的道具上写一条 pickup，
  * 宣告牌落在画布上是放下那一句，说话与耳语落在那个人身上，其余要么放弃、要么重排。
  */
 export function useHandDrag({
@@ -54,8 +54,8 @@ export function useHandDrag({
   blocked: boolean;
   /** 只能待在第一行的牌（动作牌与状态效果牌）：拖到别的行落不下来。 */
   pinned: ReadonlySet<string>;
-  /** 落进区域道具就是写一条 pickup；`blocked` 时不写。 */
-  pickup: { blocked: boolean; onPlan: (target: ZoneItemTarget) => void };
+  /** 落进容器里的道具就是写一条 pickup；`blocked` 时不写。 */
+  pickup: { blocked: boolean; onPlan: (target: StageItemTarget) => void };
   /** 宣告牌落到画布上就是放下那一句：牌落在松手处，写草稿、开面板。 */
   announce: { blocked: boolean; onPlace: (point: StagePoint) => void };
   /** 说话与耳语落在在场卡上：草稿记一条，写什么在面板里。 */
@@ -198,15 +198,15 @@ export function useHandDrag({
     }
     const overId = event.over === null ? null : String(event.over.id);
     const overData = event.over?.data.current as
-      | ({ pickup?: ZoneItemTarget; dialogue?: DialogueTarget } & Partial<EquipSlotDropData>)
+      | ({ pickup?: StageItemTarget; dialogue?: DialogueTarget } & Partial<EquipSlotDropData>)
       | undefined;
-    const overZoneItem = overData?.pickup;
+    const overStageItem = overData?.pickup;
     const overDialogue = overData?.dialogue;
     const overEquipSlot = overData?.equipSlot;
     // 穿上、写 pickup、放下与放弃都不是重排：先把行复位，再按意图走。
     const intent = dropIntent({
       overId,
-      overZoneItem: overZoneItem ?? null,
+      overStageItem: overStageItem ?? null,
       card,
       blocked,
       planBlocked: pickup.blocked,
@@ -223,8 +223,8 @@ export function useHandDrag({
       if (intent === "equip" && card.type === "item") {
         onEquip(card.item);
       }
-      if (intent === "plan-pickup" && overZoneItem !== undefined) {
-        pickup.onPlan(overZoneItem);
+      if (intent === "plan-pickup" && overStageItem !== undefined) {
+        pickup.onPlan(overStageItem);
       }
       if (intent === "plan-dialogue" && overDialogue !== undefined) {
         if (card.type === "action" && isDialogueKind(card.action.kind)) {

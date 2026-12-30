@@ -7,7 +7,6 @@ import { normalizeEntityName } from "../entity-identity/normalize";
 import { findStageNameLeaks, findTextLeaks } from "../kernel/addressing/guard";
 import { createNameMatcher } from "../kernel/addressing/name-match";
 import { EQUIPMENT_SLOT_KINDS, EQUIPMENT_SLOTS } from "../kernel/item-kinds";
-import { GATE_ITEM_KINDS } from "../kernel/stage-gate";
 import type { StatusEffectInput } from "../kernel/status-effects";
 import type { Actor, World } from "./types";
 
@@ -157,15 +156,6 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
     stage.gates?.forEach((gate, gateIndex) => {
       checkEntityName(gate.name, ["stages", index, "gates", gateIndex, "name"], ctx);
       checkItemNames(gate.items ?? [], ["stages", index, "gates", gateIndex, "items"], ctx);
-      for (const [itemIndex, item] of (gate.items ?? []).entries()) {
-        if (!GATE_ITEM_KINDS.has(item.kind)) {
-          ctx.addIssue({
-            code: "custom",
-            message: `通路暂只允许挂 scenery 布景，但 ${item.name} 的大类是 ${item.kind}`,
-            path: ["stages", index, "gates", gateIndex, "items", itemIndex, "kind"],
-          });
-        }
-      }
       const gateText = [
         gate.name,
         gate.situation ?? "",

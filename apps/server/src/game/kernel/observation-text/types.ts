@@ -41,8 +41,9 @@ export type ObservationMetadata = {
   affixName?: string;
   targetStageId?: string;
   targetStageName?: string;
-  /** 拾取发生的区域名。 */
-  targetZone?: string;
+  /** 拾取发生的容器类型（区域 / 通路）与名字。 */
+  targetContainerKind?: "zone" | "gate";
+  targetContainerName?: string;
   /** 被作用的布景道具名（use / fit 指向 scenery 时）。 */
   targetItem?: string;
   /** 普通移动的出口：本端通路的稳定 key 与当时名字。 */
@@ -139,7 +140,7 @@ export type ItemObservation = { actor: ActorRef } & (
       targetItem?: string;
     }
   | { event: "fit"; itemName: string; targetItem: string }
-  | { event: "pickup"; itemName: string; zoneName: string }
+  | { event: "pickup"; itemName: string; containerKind: "zone" | "gate"; containerName: string }
 );
 
 /**

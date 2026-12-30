@@ -107,7 +107,6 @@ const targetInput = z.object({
 
 const pickupInput = z.object({
   ...gameAndActor,
-  zone: z.string().trim().min(1, "需要 --zone <name>"),
   item: itemSeqArg,
 });
 
@@ -488,14 +487,8 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-pickup",
     group: GROUP,
-    summary: "从当前舞台的区域上拾取道具",
-    options: [
-      gameOption(),
-      actorOption(),
-
-      requiredOption("--zone <name>", "道具所在的区域名字或 key"),
-      itemOption(),
-    ],
+    summary: "从当前舞台的区域或通路上拾取道具",
+    options: [gameOption(), actorOption(), itemOption()],
     schema: pickupInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -503,7 +496,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf({ kind: "pickup", zone: input.zone, item: input.item }),
+          turnOf({ kind: "pickup", item: input.item }),
           services,
         ),
       ),

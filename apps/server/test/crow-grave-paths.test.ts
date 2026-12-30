@@ -81,7 +81,6 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     // 窖钉卡在中庭的尸车里；拾取是普通的区域拾取。
     const picked = await playerTurn(handle.db, slug, "拾骨人伊莱", {
       kind: "pickup",
-      zone: "尸车",
       item: await zoneItemSeq(handle.db, slug, "鸦葬岗", "尸车", "窖钉"),
     });
     expect(picked.ok).toBe(true);

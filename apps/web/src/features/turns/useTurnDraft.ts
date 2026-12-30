@@ -23,7 +23,7 @@ export type TurnDraftStore = {
   draft: TurnDraft;
   /** 拖进卡槽写一趟，拖到空地收回。 */
   planMove: (move: DraftMove | null) => void;
-  /** 拾起拖到区域道具上写一条，`null` 是撤回。 */
+  /** 拾起拖到区域或通路里的道具上写一条，`null` 是撤回。 */
   planPickup: (pickup: DraftPickup | null) => void;
   /** 放下或改写那一句；`null` 是撤回。 */
   planAnnounce: (message: string | null) => void;

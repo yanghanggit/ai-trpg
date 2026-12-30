@@ -38,7 +38,7 @@ export type StagePageProps = {
   draft?: TurnDraft;
   /** 松手落进卡槽写一趟，落到空地收回。 */
   planMove?: (target: DraftMove | null) => void;
-  /** 拾取牌落到区域道具上写一条，`null` 是撤回。 */
+  /** 拾取牌落到区域或通路里的道具上写一条，`null` 是撤回。 */
   planPickup?: (target: DraftPickup | null) => void;
   /** 桌上那句宣告：放下写一条空的，写进去才是一句对话，`null` 是撤回。 */
   planAnnounce?: (message: string | null) => void;

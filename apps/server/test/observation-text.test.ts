@@ -240,7 +240,8 @@ describe("item observations", () => {
     actor: ACTOR,
     itemName: "旧钥匙",
     event: "pickup",
-    zoneName: "锁孔",
+    containerKind: "zone",
+    containerName: "锁孔",
   };
 
   it("私密事件只给当事人视角", () => {
@@ -310,8 +311,12 @@ describe("item observations", () => {
   it("拾取没有目标，也不带当事人视角", () => {
     const view = renderItemEvent(STAGE, pickup, "actor-3");
     expect(view.content).toBe(
-      withAppearances("# 舞台动态\n守烬人从锁孔上拾取了旧钥匙。", ACTOR_APPEARANCE),
+      withAppearances("# 舞台动态\n守烬人从区域「锁孔」上拾取了旧钥匙。", ACTOR_APPEARANCE),
     );
+    expect(view.metadata).toMatchObject({
+      targetContainerKind: "zone",
+      targetContainerName: "锁孔",
+    });
     expect(view.metadata.targetActorId).toBeUndefined();
   });
 

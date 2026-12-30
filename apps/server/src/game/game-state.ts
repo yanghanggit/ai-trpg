@@ -22,7 +22,6 @@ import type { GameState, GameStateSlice } from "./kernel/game-state";
 import type { ItemState } from "./kernel/item-state";
 import { connectionsFromPassages } from "./kernel/passages";
 import type { SignatureNameState } from "./kernel/signature-name";
-import { GATE_ITEM_KINDS } from "./kernel/stage-gate";
 import type {
   ConnectionState,
   PlayerState,
@@ -208,12 +207,6 @@ function assembleState(rows: StateRows): GameStateSlice {
       list.push(state);
       itemsByZone.set(id, list);
     } else if (item.gateKey !== null && item.zoneKey === null) {
-      if (!GATE_ITEM_KINDS.has(state.kind)) {
-        throw new GameError(
-          "invalid_state",
-          `通路暂只允许挂 scenery 布景，但 ${item.name} 的大类是 ${item.kind}`,
-        );
-      }
       const id = `${item.stageId}:${item.gateKey}`;
       const list = itemsByGate.get(id) ?? [];
       list.push(state);

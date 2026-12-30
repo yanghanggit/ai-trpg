@@ -3,7 +3,8 @@ import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
 import type { PickupAction } from "../kernel/actor-action";
 import type { ItemChoice } from "../kernel/item-state";
-import { resolveStageItemBySeq } from "../lookup";
+import { type StageContainerKind, stageContainerLabel } from "../kernel/stage-container";
+import { resolveStageItemBySeqOnStage } from "../lookup";
 import { appendItemObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
@@ -13,39 +14,48 @@ import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 import type { ResolvedPickup } from "./types";
 
-export function buildPickupTool(
-  availableZoneKeys: readonly string[] = [],
-  availableItems: readonly ItemChoice[] = [],
-): ToolDefinition {
+export function buildPickupTool(availableItems: readonly ItemChoice[] = []): ToolDefinition {
   return {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.pickup,
       description:
-        "把一次拾取加入计划：从当前舞台的某个区域上取下一件道具，放进自己的背包。区域与道具必须匹配。",
+        "把一次拾取加入计划：从当前舞台的区域或通路上取下一件非布景道具，放进自己的背包。",
       parameters: {
         type: "object",
         properties: {
-          targetZoneKey: {
-            type: "string",
-            description: "道具所在的区域 key",
-            ...(availableZoneKeys.length > 0 ? { enum: [...availableZoneKeys] } : {}),
-          },
-          itemSeq: itemSeqSchema(availableItems, "要拾取的、挂在该区域上的道具序号"),
+          itemSeq: itemSeqSchema(availableItems, "要拾取的道具序号"),
         },
-        required: ["targetZoneKey", "itemSeq"],
+        required: ["itemSeq"],
       },
     },
   };
 }
 
 export function parsePickup(args: Record<string, unknown>): PickupAction {
-  const targetZoneKey = typeof args.targetZoneKey === "string" ? args.targetZoneKey.trim() : "";
-  const itemSeq = parseItemSeqArg(args, ACTION_TOOL_NAMES.pickup);
-  if (targetZoneKey.length === 0) {
-    throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.pickup} 需要非空 targetZoneKey`);
+  return { kind: "pickup", itemSeq: parseItemSeqArg(args, ACTION_TOOL_NAMES.pickup) };
+}
+
+/** 从道具行反查它挂在区域还是通路上；读模型已保证二选一且容器存在。 */
+function containerOfStageItem(
+  stage: ResolvedPickup["stage"],
+  stageItem: ResolvedPickup["stageItem"],
+): { kind: StageContainerKind; name: string } {
+  if (stageItem.zoneKey !== null) {
+    const zone = stage.zones.find((candidate) => candidate.key === stageItem.zoneKey);
+    if (zone === undefined) {
+      throw new GameError("invalid_state", `道具挂在未声明的区域上: ${stageItem.zoneKey}`);
+    }
+    return { kind: "zone", name: zone.name };
   }
-  return { kind: "pickup", targetZoneKey, itemSeq };
+  if (stageItem.gateKey !== null) {
+    const gate = stage.gates.find((candidate) => candidate.key === stageItem.gateKey);
+    if (gate === undefined) {
+      throw new GameError("invalid_state", `道具挂在未声明的通路上: ${stageItem.gateKey}`);
+    }
+    return { kind: "gate", name: gate.name };
+  }
+  throw new GameError("invalid_state", "舞台道具的作用域不合法：zone_key 与 gate_key 必须二选一");
 }
 
 export async function resolvePickup(
@@ -53,12 +63,16 @@ export async function resolvePickup(
   stage: ResolvedPickup["stage"],
   action: PickupAction,
 ): Promise<ResolvedPickup> {
-  const zone = stage.zones.find((candidate) => candidate.key === action.targetZoneKey);
-  if (!zone) {
-    throw new GameError("invalid_action", `当前舞台没有这个区域: ${action.targetZoneKey}`);
-  }
-  const stageItem = await resolveStageItemBySeq(executor, stage.id, zone, action.itemSeq);
-  return { kind: "pickup", action, stage, stageItem, zoneName: zone.name };
+  const stageItem = await resolveStageItemBySeqOnStage(executor, stage.id, action.itemSeq);
+  const container = containerOfStageItem(stage, stageItem);
+  return {
+    kind: "pickup",
+    action,
+    stage,
+    stageItem,
+    containerKind: container.kind,
+    containerName: container.name,
+  };
 }
 
 export async function applyPickup(
@@ -73,7 +87,8 @@ export async function applyPickup(
 
   await moveStageItemToActor(executor, stageItem, actor.id);
 
-  const content = `${actor.name}从${resolved.zoneName}上拾取了${stageItem.name}。`;
+  const container = stageContainerLabel(resolved.containerKind, resolved.containerName);
+  const content = `${actor.name}从${container}上拾取了${stageItem.name}。`;
   await appendPublicMessage(executor, gameId, actor.id, {
     kind: "pickup",
     stageId: resolved.stage.id,
@@ -87,7 +102,8 @@ export async function applyPickup(
       actor,
       itemName: stageItem.name,
       event: "pickup",
-      zoneName: resolved.zoneName,
+      containerKind: resolved.containerKind,
+      containerName: resolved.containerName,
     },
     trace,
   );
@@ -101,5 +117,5 @@ export async function applyPickup(
     },
     trace,
   );
-  return `你从${resolved.zoneName}上拾取了${stageItem.name}。`;
+  return `你从${container}上拾取了${stageItem.name}。`;
 }

@@ -1,8 +1,4 @@
-import type { ItemKind } from "./item-kinds";
 import type { ItemState } from "./item-state";
-
-/** 通路容器当前只允许 scenery；其它大类尚无运行时入口。 */
-export const GATE_ITEM_KINDS: ReadonlySet<ItemKind> = new Set(["scenery"]);
 
 /** 通路的实例身份与寻址。 */
 export type StageGateIdentity = {
@@ -24,7 +20,7 @@ export type StageGateFrozenFields = Readonly<{
 export type StageGateRuntimeFields = {
   /** 可选的通路现状：此刻的状态与变化。 */
   situation?: string;
-  /** 挂载在通路上的全部道具（当前为 scenery 布景），按实体序号排序。 */
+  /** 挂载在通路上的全部道具，按实体序号排序。 */
   items: ItemState[];
 };
 

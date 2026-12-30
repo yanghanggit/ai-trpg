@@ -49,15 +49,6 @@ import {
   type PlayerWearActionRequest,
 } from "./request";
 
-/** 玩家入口可用区域名字或 key；统一归一成稳定 key（名字优先）。 */
-function zoneKeyOf(stage: Pick<StageState, "zones">, ref: string): string {
-  const value = ref.trim();
-  const zone =
-    stage.zones.find((candidate) => candidate.name === value) ??
-    stage.zones.find((candidate) => candidate.key === value);
-  return zone?.key ?? value;
-}
-
 /** 玩家入口可用通路名字或 key；统一归一成稳定 key（名字优先）。 */
 function gateKeyOf(stage: Pick<StageState, "gates">, ref: string): string {
   const value = ref.trim();
@@ -266,22 +257,8 @@ function actionOf(
         ...(itemSeqs.length === 0 ? {} : { itemSeqs }),
       });
     }
-    case "pickup": {
-      const targetZoneKey = zoneKeyOf(stage, request.zone);
-      const zone = stage.zones.find((candidate) => candidate.key === targetZoneKey);
-      if (!zone) {
-        throw new GameError("invalid_action", `当前舞台没有这个区域: ${targetZoneKey}`);
-      }
-      return {
-        kind: "pickup",
-        targetZoneKey,
-        itemSeq: itemSeqIn(
-          zone.items.filter((item) => item.kind !== "scenery"),
-          request.item,
-          (value) => `「${zone.name}」上没有「${value}」。`,
-        ),
-      };
-    }
+    case "pickup":
+      return { kind: "pickup", itemSeq: itemSeqOf(request.item) };
     case "use":
       return {
         kind: "use",

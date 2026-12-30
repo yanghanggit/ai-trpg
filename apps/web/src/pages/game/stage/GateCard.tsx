@@ -3,12 +3,13 @@ import { stageTargetLabel } from "../../../features/games/stageName";
 import type { GameView } from "../../../features/games/useGameView";
 import type { StageTrueNameOf } from "../../../features/games/useStageRoster";
 import type { DraftMove as PlannedMove } from "../../../features/turns/turnDraft";
+import { type PickupContainer, type PickupPlan, PickupTray, type StageItem } from "./PickupTray";
 import { passageState, passageTarget } from "./passageWords";
 import type { StagePoint } from "./stageView";
 
 type Gate = GameView["stage"]["gates"][number];
 
-/** 画布上的通路卡槽：点击开通路浮窗，拖自己的卡到通着的槽攒移动计划。 */
+/** 画布上的通路卡槽：点击开通路浮窗，拖自己的卡到通着的槽攒移动计划；可拾取道具挂在右侧屉里。 */
 export default function GateCard({
   gate,
   point,
@@ -16,7 +17,9 @@ export default function GateCard({
   over,
   showSlot,
   trueStageNameOf = null,
+  pickup,
   onOpen,
+  onOpenItem,
 }: {
   gate: Gate;
   /** 槽心落在哪儿（世界坐标）。 */
@@ -29,7 +32,10 @@ export default function GateCard({
   showSlot: boolean;
   /** 没去过的舞台补真名与序号；关着时照投影写展示占位。 */
   trueStageNameOf?: StageTrueNameOf | null;
+  /** 草稿里的拾取：盖在哪一件上、盖牌长什么样。 */
+  pickup: PickupPlan;
   onOpen: () => void;
+  onOpenItem: (container: PickupContainer, item: StageItem) => void;
 }) {
   const open = gate.passages.some((passage) => passage.passage === "open");
   const ways =
@@ -58,37 +64,47 @@ export default function GateCard({
         ? `${targetOf(ways[0])} · ${passageState(ways[0])}`
         : `${ways.length} 条通路`;
 
-  return (
-    <button
-      type="button"
-      className={classes}
-      style={placeOf(point)}
-      aria-label={`通路 ${gate.name} · ${ways
-        .map((passage) => `通往 ${targetOf(passage)} · ${passageState(passage)}`)
-        .join("，")}${armed === null ? "" : " · 待出发"}`}
-      title={gate.situation ?? gate.name}
-      onClick={onOpen}
-    >
-      <span className="passage-gate__capsule" aria-hidden="true">
-        {open ? (
-          <ArrowUpRight className="passage-gate__mark" />
-        ) : (
-          <Ban className="passage-gate__mark" />
-        )}
-        <span className="passage-gate__name">
-          {armed === null ? gate.name : `去 ${armedTarget}`}
-        </span>
-        <span className="passage-gate__meta">{meta}</span>
-      </span>
+  const container: PickupContainer = { kind: "gate", key: gate.key, name: gate.name };
 
-      <span className="passage-gate__recess" aria-hidden="true">
-        {open ? null : (
-          <span className="passage-gate__lock">
-            <Lock />
+  return (
+    <div className="gate-group" style={placeOf(point)}>
+      <button
+        type="button"
+        className={classes}
+        aria-label={`通路 ${gate.name} · ${ways
+          .map((passage) => `通往 ${targetOf(passage)} · ${passageState(passage)}`)
+          .join("，")}${armed === null ? "" : " · 待出发"}`}
+        title={gate.situation ?? gate.name}
+        onClick={onOpen}
+      >
+        <span className="passage-gate__capsule" aria-hidden="true">
+          {open ? (
+            <ArrowUpRight className="passage-gate__mark" />
+          ) : (
+            <Ban className="passage-gate__mark" />
+          )}
+          <span className="passage-gate__name">
+            {armed === null ? gate.name : `去 ${armedTarget}`}
           </span>
-        )}
-      </span>
-    </button>
+          <span className="passage-gate__meta">{meta}</span>
+        </span>
+
+        <span className="passage-gate__recess" aria-hidden="true">
+          {open ? null : (
+            <span className="passage-gate__lock">
+              <Lock />
+            </span>
+          )}
+        </span>
+      </button>
+
+      <PickupTray
+        container={container}
+        items={gate.items}
+        pickup={pickup}
+        onOpenItem={onOpenItem}
+      />
+    </div>
   );
 }
 

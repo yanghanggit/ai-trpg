@@ -101,7 +101,7 @@ describe("world content validation", () => {
           : stage,
       ),
     };
-    expect(() => parseWorldContent(nonSceneryOnGate)).toThrow(/通路暂只允许挂 scenery 布景/);
+    expect(() => parseWorldContent(nonSceneryOnGate)).not.toThrow();
 
     const sceneryWithStats = {
       ...withGateScenery,

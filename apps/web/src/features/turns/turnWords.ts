@@ -1,3 +1,4 @@
+import { stageContainerLabel } from "../games/stageContainer";
 import { stageTargetLabel } from "../games/stageName";
 import type { DraftDialogue, DraftMove, DraftPickup } from "./turnDraft";
 
@@ -26,9 +27,9 @@ export function pickupLabel(pickup: DraftPickup): string {
   return `拾起 ${pickup.itemName}`;
 }
 
-/** 从哪个区域上拾起。 */
+/** 从哪个容器（区域或通路）上拾起。 */
 export function pickupHint(pickup: DraftPickup): string {
-  return `从${pickup.zone}上拾起${pickup.itemName}，放进背包`;
+  return `从${stageContainerLabel(pickup.containerKind, pickup.containerName)}上拾起${pickup.itemName}，放进背包`;
 }
 
 /** 宣告那一句：键上的那一段。 */

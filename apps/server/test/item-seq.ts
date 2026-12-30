@@ -51,3 +51,20 @@ export async function zoneItemSeq(
   }
   return item.seq;
 }
+
+export async function gateItemSeq(
+  db: Database,
+  gameRef: string,
+  stageName: string,
+  gateName: string,
+  itemName: string,
+): Promise<number> {
+  const state = await getGameState(db, gameRef);
+  const stage = state.world.stages.find((candidate) => candidate.name === stageName);
+  const gate = stage?.gates.find((candidate) => candidate.name === gateName);
+  const item = gate?.items.find((candidate) => candidate.name === itemName);
+  if (!item) {
+    throw new Error(`${stageName} / ${gateName} 没有道具 ${itemName}`);
+  }
+  return item.seq;
+}

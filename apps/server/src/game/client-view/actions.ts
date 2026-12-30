@@ -45,11 +45,9 @@ export type ViewerAction = {
   targets?: { signatureSeq: number; label: string }[];
   /** `move` 能去的相邻舞台：舞台序号 + 展示文案。 */
   stages?: { stageSeq: number; label: string }[];
-  /** `pickup` 能作用的区域名字。 */
-  zones?: string[];
   /** `use` / `fit` 能作用的布景道具：序号 + 名字。 */
   sceneryItems?: { itemSeq: number; label: string }[];
-  /** `pickup` 舞台上散落的道具名。 */
+  /** `pickup` 当前舞台（区域与通路）上的道具名。 */
   stageItems?: string[];
 };
 
@@ -112,7 +110,6 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
   if (TARGET_ACTION_KINDS.includes(kind)) {
     candidates.targets = context.others.map(targetRef);
   }
-  const zones = context.current.stage.zones.map((zone) => zone.name);
   const sceneryItems = stageSceneryChoices(context.current.stage).map(({ seq, name }) => ({
     itemSeq: seq,
     label: name,
@@ -137,7 +134,6 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
       }
       break;
     case "pickup":
-      candidates.zones = zones;
       candidates.stageItems = stageItemNames(context.current.stage);
       break;
     default:

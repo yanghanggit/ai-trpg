@@ -81,7 +81,6 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     await takeActorControl(handle.db, slug, "守烬人");
     await playerTurn(handle.db, slug, "守烬人", {
       kind: "pickup",
-      zone: "门闩",
       item: await zoneItemSeq(handle.db, slug, "灰烬门廊", "门闩", "测试提灯"),
     });
 
@@ -102,7 +101,7 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     expect(service.request?.inputMessage).not.toContain("## 舞台道具");
     expect(
       service.request?.messages.some((message) =>
-        message.content.includes("你从门闩上拾取了测试提灯。"),
+        message.content.includes("你从区域「门闩」上拾取了测试提灯。"),
       ),
     ).toBe(true);
 
@@ -125,7 +124,6 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     await takeActorControl(handle.db, slug, "守烬人");
     await playerTurn(handle.db, slug, "守烬人", {
       kind: "pickup",
-      zone: "门闩",
       item: await zoneItemSeq(handle.db, slug, "灰烬门廊", "门闩", "测试提灯"),
     });
 
@@ -145,7 +143,7 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     expect(service.request?.inputMessage).not.toContain("## 舞台道具");
     expect(
       service.request?.messages.some((message) =>
-        message.content.includes("守烬人从门闩上拾取了测试提灯。"),
+        message.content.includes("守烬人从区域「门闩」上拾取了测试提灯。"),
       ),
     ).toBe(true);
 
@@ -168,7 +166,6 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     await takeActorControl(handle.db, slug, "守烬人");
     await playerTurn(handle.db, slug, "守烬人", {
       kind: "pickup",
-      zone: "门闩",
       item: await zoneItemSeq(handle.db, slug, "灰烬门廊", "门闩", "测试提灯"),
     });
 
@@ -192,7 +189,7 @@ describe.skipIf(!testDatabaseUrl)("agent probe", () => {
     expect(service.request?.inputMessage).not.toContain("## 舞台道具");
     expect(
       service.request?.messages.some((message) =>
-        message.content.includes("守烬人从门闩上拾取了测试提灯。"),
+        message.content.includes("守烬人从区域「门闩」上拾取了测试提灯。"),
       ),
     ).toBe(false);
 

@@ -21,6 +21,7 @@ import AnnounceCard from "./AnnounceCard";
 import DialoguePile from "./DialoguePile";
 import { STAGE_SURFACE_DROP_ID } from "./dropIntent";
 import GateCard from "./GateCard";
+import type { PickupContainer, PickupPlan, StageItem } from "./PickupTray";
 import {
   COVER_DX,
   COVER_DY,
@@ -35,7 +36,7 @@ import {
 } from "./stageView";
 import { type PanControl, useCanvasPan } from "./useCanvasPan";
 import type { StageSlot } from "./useStageLayout";
-import { type PickupPlan, default as ZoneCard } from "./ZoneCard";
+import ZoneCard from "./ZoneCard";
 
 type Zone = GameView["stage"]["zones"][number];
 type Gate = GameView["stage"]["gates"][number];
@@ -89,7 +90,7 @@ type DragSession =
     };
 
 /**
- * 当前舞台的画布：舞台、区域卡与它右侧的屉、门、在场的卡，位置由 `layoutStage` 给。
+ * 当前舞台的画布：舞台、区域与通路的道具屉、门、在场的卡，位置由 `layoutStage` 给。
  *
  * 卡的位置只活在这次会话里（`useStageLayout`）；卡上按下不带动画布。它同时是手牌的两个
  * 落点：自己那张卡 = 穿上，整块画布 = 放弃。
@@ -142,10 +143,10 @@ export default function StageCanvas({
   fullInfo: boolean;
   onOpenStage: () => void;
   onOpenZone: (zone: Zone) => void;
-  /** 点开通路浮窗：只展示抽象通路与挂载布景，不混进区域详情。 */
+  /** 点开通路浮窗：展示通路现状与挂载道具，不混进区域详情。 */
   onOpenGate: (gate: Gate) => void;
-  /** 区域上那件东西本身：点的是牌，就开这件牌的详情，不绕到整处区域。 */
-  onOpenItem: (zone: Zone, item: Zone["items"][number]) => void;
+  /** 区域或通路上那件东西本身：点的是牌，就开这件牌的详情。 */
+  onOpenItem: (container: PickupContainer, item: StageItem) => void;
   /** 点开自己那张卡：角色详情（换装在里面）。 */
   onOpenSelf: () => void;
   /** 点开 NPC 的卡：他自己那一份面板（只到投影为止）。 */
@@ -582,7 +583,9 @@ export default function StageCanvas({
               over={over}
               showSlot={showSlot}
               trueStageNameOf={trueStageNameOf}
+              pickup={pickup}
               onOpen={() => openUnlessDragged(() => onOpenGate(gate))}
+              onOpenItem={onOpenItem}
             />
           );
         })}

@@ -114,6 +114,21 @@ export async function loadStageItemBySeq(
   return loadStageItemWhere(executor, stageId, zoneKey, eq(stageItems.seq, seq));
 }
 
+/** 按道具实体序号读当前舞台上的一件道具（区域或通路不限）。 */
+export async function loadStageItemOnStageBySeq(
+  executor: Executor,
+  stageId: string,
+  seq: number,
+): Promise<StageItemRow | undefined> {
+  const [item] = await executor
+    .select()
+    .from(stageItems)
+    .where(and(eq(stageItems.stageId, stageId), eq(stageItems.seq, seq)))
+    .orderBy(asc(stageItems.seq))
+    .limit(1);
+  return item;
+}
+
 /** 按道具实体序号读当前舞台上的一件 scenery 布景道具（区域或通路均可）。 */
 export async function loadStageSceneryBySeq(
   executor: Executor,

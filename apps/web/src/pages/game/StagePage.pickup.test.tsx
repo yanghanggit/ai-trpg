@@ -9,7 +9,12 @@ import StagePage from "./StagePage";
 
 describe("StagePage：拾取做成叠放", () => {
   /** 柜台上的那只罐子：草稿里写着它，就是「盖上」的样子。 */
-  const jar = { zone: "柜台", itemSeq: 24, itemName: "封口的陶罐" };
+  const jar = {
+    containerKind: "zone" as const,
+    containerName: "柜台",
+    itemSeq: 24,
+    itemName: "封口的陶罐",
+  };
 
   function renderPickup({
     planned = jar,
@@ -118,5 +123,63 @@ describe("StagePage：拾取做成叠放", () => {
       throw new Error("找不到手牌带");
     }
     expect(within(hand as HTMLElement).queryByRole("button", { name: /^动作 拾取/ })).toBeNull();
+  });
+
+  it("通路上的可拾取道具也摊在槽右侧的屉里，点开是那件道具的详情", () => {
+    const base = innFixtures.active;
+    const gate = base.stage.gates[0];
+    if (gate === undefined) {
+      throw new Error("fixture 里缺通路");
+    }
+    const view = {
+      ...base,
+      stage: {
+        ...base.stage,
+        gates: base.stage.gates.map((entry) =>
+          entry.key === gate.key
+            ? {
+                ...entry,
+                items: [
+                  {
+                    itemSeq: 91,
+                    name: "门边灯油",
+                    kind: "special",
+                    kindLabel: "特殊道具",
+                    look: "半瓶灯油，瓶口塞着旧布。",
+                    reads: [],
+                  },
+                ],
+              }
+            : entry,
+        ),
+      },
+    };
+    render(
+      <StagePage
+        view={view}
+        renderActions={() => null}
+        renderHistory={() => null}
+        equipment={equipmentFor()}
+        order={orderOnMe()}
+        play={{ pending: false, onStep: vi.fn() }}
+        actions={requireActions("dark-fantasy:broken-bridge-inn", "active")}
+        draft={draftWith()}
+        planPickup={vi.fn()}
+      />,
+    );
+
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    expect(
+      within(canvas).getByRole("button", { name: `${gate.name} · 道具 1 件` }),
+    ).toHaveAttribute("aria-expanded", "true");
+    const item = within(canvas).getByRole("button", {
+      name: `特殊道具 门边灯油 · 放在${gate.name}上`,
+    });
+    expect(item.closest(".gate-group")?.querySelector(".zone-tray")).not.toBeNull();
+
+    fireEvent.click(item);
+    expect(screen.getByRole("dialog", { name: "门边灯油" })).toHaveTextContent(
+      "半瓶灯油，瓶口塞着旧布。",
+    );
   });
 });

@@ -264,12 +264,18 @@
 
 /* ---------------------------------------------------------------- 卡槽 */
 
+/* 通路整组：槽口与它右侧的道具屉一起按槽心定位。 */
+.gate-group {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
 /* 卡槽：槽口与角色卡同尺寸，槽沿在卡外一圈。
    空槽内凹；封着时槽沿虚线、槽里放锁，不做吸附。
    槽口写成一张牌：`content-box` + `padding: var(--recess-rim)`，边框在卡外。 */
 .stage-canvas .passage-gate {
   --recess-rim: 6px;
-  position: absolute;
+  position: relative;
   box-sizing: content-box;
   width: calc(var(--card-w) * var(--card-zoom-stage));
   aspect-ratio: var(--card-aspect);
@@ -282,7 +288,6 @@
   text-align: left;
   cursor: pointer;
   outline: none;
-  transform: translate(-50%, -50%);
   transition:
     border-color 140ms ease,
     box-shadow 140ms ease;

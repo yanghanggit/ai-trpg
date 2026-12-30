@@ -6,7 +6,7 @@ type Zone = GameView["stage"]["zones"][number];
  * 「区域」浮窗：这处区域此刻是什么样。
  *
  * 与角色、道具详情同一块面板、同一套尺寸。区域没有独立外观，只展示现状与布景；
- * 可拾取道具由画布上区域卡旁的屉展示。
+ * 可拾取道具由画布上区域或通路卡旁的屉展示。
  */
 export default function ZonePanel({ zone, onClose }: { zone: Zone; onClose: () => void }) {
   const scenery = zone.items.filter((item) => item.kind === "scenery");

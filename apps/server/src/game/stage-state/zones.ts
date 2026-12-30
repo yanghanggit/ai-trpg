@@ -59,14 +59,24 @@ export function describeStageZones(zones: readonly StageZoneState[]): string {
     .join("\n");
 }
 
-/** 舞台区域里可拾取的道具名，顺序沿用区域与道具的稳定序号。 */
-export function stageItemNames(stage: Pick<StageState, "zones">): string[] {
-  return stage.zones.flatMap((zone) => nonSceneryItems(zone.items).map((item) => item.name));
+type StageContainers = Pick<StageState, "zones"> & Partial<Pick<StageState, "gates">>;
+
+/** 当前舞台（区域与通路）里的可拾取道具，按实体序号排序。 */
+function stagePickupItems(stage: StageContainers) {
+  return [
+    ...stage.zones.flatMap((zone) => nonSceneryItems(zone.items)),
+    ...(stage.gates ?? []).flatMap((gate) => nonSceneryItems(gate.items)),
+  ].sort((left, right) => left.seq - right.seq);
 }
 
-/** 舞台区域里可拾取的道具候选：拾取工具按道具序号枚举。 */
-export function stageItemChoices(stage: Pick<StageState, "zones">): ItemChoice[] {
-  return stage.zones.flatMap((zone) => nonSceneryItems(zone.items).map(itemChoiceOf));
+/** 当前舞台里可拾取的道具名，顺序沿用稳定序号。 */
+export function stageItemNames(stage: StageContainers): string[] {
+  return stagePickupItems(stage).map((item) => item.name);
+}
+
+/** 当前舞台里可拾取的道具候选：拾取工具按道具序号枚举。 */
+export function stageItemChoices(stage: StageContainers): ItemChoice[] {
+  return stagePickupItems(stage).map(itemChoiceOf);
 }
 
 /** 当前舞台上的布景候选：区域与通路上的全部 scenery。 */

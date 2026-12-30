@@ -2364,7 +2364,6 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
-      zone: "门闩",
       item: await zoneItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "干药草"),
     });
     expect(picked.ok).toBe(true);
@@ -2400,7 +2399,6 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await expect(
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "pickup",
-        zone: "门闩",
         item: await zoneItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "备用钥匙"),
       }),
     ).rejects.toThrow(/不可堆叠/);
@@ -2426,7 +2424,6 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
-      zone: "门闩",
       item: await zoneItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "测试火把"),
     });
     expect(picked.ok).toBe(true);
@@ -2483,10 +2480,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await expect(
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "pickup",
-        zone: "门闩",
         item: scenery.seq,
       }),
-    ).rejects.toThrow(/上没有/);
+    ).rejects.toThrow(/布景道具不能拾取/);
   });
 
   it("mounts multiple scenery items on both a zone and a gate", async () => {

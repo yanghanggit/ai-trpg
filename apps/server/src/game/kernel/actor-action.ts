@@ -117,8 +117,7 @@ export type GiveAction = {
 
 export type PickupAction = {
   kind: "pickup";
-  /** 道具所在的区域 key：道具地址是 (区域 key, 道具序号)。 */
-  targetZoneKey: string;
+  /** 当前舞台（区域或通路）上的道具序号。 */
   itemSeq: ItemSeq;
 };
 

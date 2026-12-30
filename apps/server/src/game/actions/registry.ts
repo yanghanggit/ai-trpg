@@ -458,11 +458,7 @@ export const ACTOR_ACTIONS = {
       ),
   },
   pickup: {
-    buildTool: (context) =>
-      buildPickupTool(
-        context.current.stage.zones.map((zone) => zone.key),
-        stageItemChoices(context.current.stage),
-      ),
+    buildTool: (context) => buildPickupTool(stageItemChoices(context.current.stage)),
     parse: parsePickup,
     resolve: async (context, action) => resolvePickup(context.executor, context.stage, action),
     apply: feedbackOnly<Extract<ResolvedAction, { kind: "pickup" }>>(async (context, resolved) =>

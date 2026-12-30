@@ -7,7 +7,7 @@ export function isSceneryItem(item: Pick<ItemState, "kind">): boolean {
   return item.kind === "scenery";
 }
 
-/** 容器内的可拾取道具；舞台当前只从区域拾取。 */
+/** 容器内的可拾取道具。 */
 export function nonSceneryItems<T extends Pick<ItemState, "kind">>(items: readonly T[]): T[] {
   return items.filter((item) => !isSceneryItem(item));
 }

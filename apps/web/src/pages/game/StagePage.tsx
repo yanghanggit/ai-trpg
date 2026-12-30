@@ -35,6 +35,7 @@ import type { MenuChoice } from "./sheets/MenuDialog";
 import StageSheets from "./sheets/StageSheets";
 import { MENU_SHEETS, openedHandCardId, useSheets } from "./sheets/useSheets";
 import type { DialogueDrag } from "./stage/dropIntent";
+import type { PickupContainer, StageItem } from "./stage/PickupTray";
 import StageBubbles from "./stage/StageBubbles";
 import StageCanvas from "./stage/StageCanvas";
 import { type PassageHit, type StagePoint, worldPointAt } from "./stage/stageView";
@@ -46,7 +47,6 @@ import { useStageLayout } from "./stage/useStageLayout";
 import type { StagePageProps } from "./stagePageProps";
 
 type Item = GameView["viewer"]["items"][number];
-type Zone = GameView["stage"]["zones"][number];
 type Gate = GameView["stage"]["gates"][number];
 
 /** 清单里那一张动作牌的面：这张牌已经在桌上，所以不从手牌里找。 */
@@ -491,8 +491,14 @@ export default function StagePage({
    *
    * 画布上点什么都只该看这一个——关掉它就回到画布，而不是退回上一个浮窗。
    */
-  function openZoneItemOnCanvas(zone: Zone, item: Zone["items"][number]) {
-    openLayer({ kind: "item", name: item.name, from: "zone", zoneKey: zone.key });
+  function openStageItemOnCanvas(container: PickupContainer, item: StageItem) {
+    openLayer({
+      kind: "item",
+      name: item.name,
+      from: "stage",
+      containerKind: container.kind,
+      containerKey: container.key,
+    });
   }
 
   return (
@@ -537,7 +543,7 @@ export default function StagePage({
               onOpenStage={() => openLayer({ kind: "stage" })}
               onOpenZone={(zone) => openLayer({ kind: "zone", zone })}
               onOpenGate={(gate: Gate) => openLayer({ kind: "gate", gate })}
-              onOpenItem={openZoneItemOnCanvas}
+              onOpenItem={openStageItemOnCanvas}
               onOpenSelf={() => openLayer({ kind: "self" })}
               onOpenNpc={(actor) => openLayer({ kind: "npc", actorId: actor.actorId })}
               moveAllowed={!moveBlocked}

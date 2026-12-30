@@ -24,6 +24,7 @@ import {
   loadStageItemById,
   loadStageItemByKey,
   loadStageItemBySeq,
+  loadStageItemOnStageBySeq,
   loadStageSceneryBySeq,
 } from "./persistence/items";
 import type {
@@ -388,6 +389,22 @@ export async function resolveStageItemBySeq(
     zone,
     String(seq),
   );
+  if (item.kind === "scenery") {
+    throw new GameError("invalid_action", `布景道具不能拾取: ${item.name}`);
+  }
+  return item;
+}
+
+/** 按道具实体序号取当前舞台上的一件道具（区域或通路不限）；布景不可拾取。 */
+export async function resolveStageItemBySeqOnStage(
+  executor: Executor,
+  stageId: string,
+  seq: number,
+): Promise<StageItemRow> {
+  const item = await loadStageItemOnStageBySeq(executor, stageId, seq);
+  if (!item) {
+    throw new GameError("invalid_action", `当前舞台上没有这件道具: ${seq}`);
+  }
   if (item.kind === "scenery") {
     throw new GameError("invalid_action", `布景道具不能拾取: ${item.name}`);
   }

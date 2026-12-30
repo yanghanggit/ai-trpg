@@ -281,7 +281,6 @@ export const viewerActionSchema = z
     maxTargets: z.number(),
     targets: z.array(z.object({ signatureSeq: z.number(), label: z.string() })).optional(),
     stages: z.array(z.object({ stageSeq: z.number(), label: z.string() })).optional(),
-    zones: z.array(z.string()).optional(),
     sceneryItems: z.array(z.object({ itemSeq: z.number(), label: z.string() })).optional(),
     stageItems: z.array(z.string()).optional(),
   })

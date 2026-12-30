@@ -1,5 +1,6 @@
 import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import { selfLabelOf } from "../../features/games/actorName";
+import { stageContainerLabel } from "../../features/games/stageContainer";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
@@ -327,19 +328,24 @@ export function commitWear(
 }
 
 /**
- * 拾起：区域上少一件，背包里多一件，事件流记一条。
+ * 拾起：容器里少一件，背包里多一件，事件流记一条。
  *
  * 与引擎同一步（服务端 `actions/pickup.ts`）：只落拾取，不推进顺位、不动外观——回合由播放键推。
  */
 export function pickupItem(data: MockGameData, pickup: DraftPickup): MockGameData {
   const { view } = data;
-  const zone = view.stage.zones.find((entry) => entry.name === pickup.zone);
-  const item = zone?.items.find((entry) => entry.itemSeq === pickup.itemSeq);
-  if (zone === undefined || item === undefined) {
+  const container = view.stage[pickup.containerKind === "zone" ? "zones" : "gates"].find(
+    (entry) => entry.name === pickup.containerName,
+  );
+  const item = container?.items.find((entry) => entry.itemSeq === pickup.itemSeq);
+  if (container === undefined || item === undefined) {
     return data;
   }
   const withEvents = appendEvents(data, [
-    { kind: "pickup", content: `${selfLabelOf(view)}从${zone.name}上拾取了${item.name}。` },
+    {
+      kind: "pickup",
+      content: `${selfLabelOf(view)}从${stageContainerLabel(pickup.containerKind, pickup.containerName)}上拾取了${item.name}。`,
+    },
   ]);
   return {
     ...withEvents,
@@ -354,7 +360,12 @@ export function pickupItem(data: MockGameData, pickup: DraftPickup): MockGameDat
             : actor,
         ),
         zones: withEvents.view.stage.zones.map((entry) =>
-          entry.key === zone.key
+          pickup.containerKind === "zone" && entry.key === container.key
+            ? { ...entry, items: entry.items.filter((other) => other.itemSeq !== item.itemSeq) }
+            : entry,
+        ),
+        gates: withEvents.view.stage.gates.map((entry) =>
+          pickup.containerKind === "gate" && entry.key === container.key
             ? { ...entry, items: entry.items.filter((other) => other.itemSeq !== item.itemSeq) }
             : entry,
         ),

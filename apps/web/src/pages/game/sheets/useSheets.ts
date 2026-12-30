@@ -29,16 +29,17 @@ export type Sheet =
   | { kind: "zone"; zone: GameView["stage"]["zones"][number] }
   | { kind: "gate"; gate: GameView["stage"]["gates"][number] }
   // 道具只存名字：穿脱之后投影会换一份，浮窗里读的必须是新读到的那件。
-  // `from` 决定它是模态（只有牌库）还是一层详情（手牌、身上的一件、区域上的、别人身上的）。
-  // 自己身上那一件不带区域：它在 `viewer.items` 里，脱下之后按名字仍然找得到。
-  // 区域上的东西不在背包里，所以连区域一起记，重读时按 (区域, 名字) 找。
+  // `from` 决定它是模态（只有牌库）还是一层详情（手牌、身上的一件、舞台上的、别人身上的）。
+  // 自己身上那一件不在容器里：它在 `viewer.items` 里，脱下之后按名字仍然找得到。
+  // 舞台容器上的东西不在背包里，所以连容器一起记，重读时按 (容器, 名字) 找。
   // 别人身上的件按 (那位, 名字) 找，只在完整信息那一栏出现。
   // `cardId` 只是「刚才点开的是哪张牌」：回来点亮同一张，不参与寻址。
   | {
       kind: "item";
       name: string;
-      from?: "hand" | "deck" | "zone" | "worn" | "npc";
-      zoneKey?: string;
+      from?: "hand" | "deck" | "stage" | "worn" | "npc";
+      containerKind?: "zone" | "gate";
+      containerKey?: string;
       actorId?: string;
       cardId?: string;
     }

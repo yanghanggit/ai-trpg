@@ -1,5 +1,6 @@
 import { MEMORY_KINDS } from "../../memory/kinds";
 import { type AddressLookup, mentionOf } from "../addressing/projection";
+import { stageContainerLabel } from "../stage-container";
 import { withAppearances } from "./text";
 import type {
   InspectObservation,
@@ -142,10 +143,14 @@ export function renderItemEvent(
     case "pickup":
       return {
         content: withAppearances(
-          `# 舞台动态\n${actorRef}从${observation.zoneName}上拾取了${itemName}。`,
+          `# 舞台动态\n${actorRef}从${stageContainerLabel(observation.containerKind, observation.containerName)}上拾取了${itemName}。`,
           [actorAddress],
         ),
-        metadata: { ...metadata, targetZone: observation.zoneName },
+        metadata: {
+          ...metadata,
+          targetContainerKind: observation.containerKind,
+          targetContainerName: observation.containerName,
+        },
       };
     case "fit": {
       return {

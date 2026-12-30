@@ -411,7 +411,6 @@ describe.skipIf(!testDatabaseUrl)("stage zone tools", () => {
     );
     const picked = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "pickup",
-      zone: "门闩",
       item: await zoneItemSeq(handle.db, created.game.slug, "灰烬门廊", "门闩", "测试火把"),
     });
     expect(picked.ok).toBe(true);

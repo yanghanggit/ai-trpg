@@ -126,12 +126,10 @@ describe("action tools", () => {
     expect(buildGiveTool(targets, items).function.parameters.properties).toMatchObject({
       itemSeq: { enum: [1] },
     });
-    expect(buildPickupTool().function.parameters.required).toEqual(["targetZoneKey", "itemSeq"]);
+    expect(buildPickupTool().function.parameters.required).toEqual(["itemSeq"]);
     expect(
-      buildPickupTool(["corner"], [{ seq: itemSeqOf(7), name: "松脂火把" }]).function.parameters
-        .properties,
+      buildPickupTool([{ seq: itemSeqOf(7), name: "松脂火把" }]).function.parameters.properties,
     ).toMatchObject({
-      targetZoneKey: { enum: ["corner"] },
       itemSeq: { enum: [7] },
     });
     const stage1 = stageSeqOf(1);
@@ -388,9 +386,8 @@ describe("action parsers", () => {
       targetSignatureSeq: seq2,
       itemSeq: itemSeqOf(11),
     });
-    expect(parsePickup({ targetZoneKey: "corner", itemSeq: itemSeqOf(11) })).toEqual({
+    expect(parsePickup({ itemSeq: itemSeqOf(11) })).toEqual({
       kind: "pickup",
-      targetZoneKey: "corner",
       itemSeq: itemSeqOf(11),
     });
     expect(
@@ -422,8 +419,7 @@ describe("action parsers", () => {
     expect(() => parseStrike({ targetSignatureSeq: "  " })).toThrow("targetSignatureSeq");
     expect(() => parseBrawl({ targetSignatureSeq: "  " })).toThrow("targetSignatureSeq");
     expect(() => parseSteal({ targetSignatureSeq: seq2 })).toThrow("itemSeq");
-    expect(() => parsePickup({ itemSeq: 11 })).toThrow("targetZoneKey");
-    expect(() => parsePickup({ targetZoneKey: "corner" })).toThrow("itemSeq");
+    expect(() => parsePickup({})).toThrow("itemSeq");
     expect(() => parseUse({ itemSeq: 11 })).toThrow("targetSignatureSeq 或 targetStageSeq");
     expect(() => parseUse({ itemSeq: 11, targetSignatureSeq: seq2, targetStageSeq: 1 })).toThrow(
       "二选一",

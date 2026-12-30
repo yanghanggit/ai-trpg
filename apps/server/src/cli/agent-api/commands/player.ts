@@ -77,7 +77,6 @@ const moveInput = z.object({
 const teleportInput = z.object({ ...gameAndActor, to: nonEmptyText("--to <stageId|stageName>") });
 const pickupInput = z.object({
   ...gameAndActor,
-  zone: nonEmptyText("--zone <name>"),
   item: itemSeqArg,
 });
 const fitInput = z.object({
@@ -369,15 +368,10 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-pickup",
     kind: "pickup",
-    summary: "从当前舞台的区域上拾取道具",
-    options: [
-      gameOption(),
-      actorOption(),
-      requiredOption("--zone <name>", "道具所在的区域名字或 key"),
-      item(),
-    ],
+    summary: "从当前舞台的区域或通路上拾取道具",
+    options: [gameOption(), actorOption(), item()],
     schema: pickupInput,
-    body: (input) => ({ zone: input.zone, item: input.item }),
+    body: (input) => ({ item: input.item }),
   });
 
   actionCommand(program, {

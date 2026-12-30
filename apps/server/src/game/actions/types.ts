@@ -21,6 +21,7 @@ import type {
   WaitAction,
   WhisperAction,
 } from "../kernel/actor-action";
+import type { StageContainerKind } from "../kernel/stage-container";
 import type {
   ActorRow,
   DropBagItemRow,
@@ -159,8 +160,9 @@ export type ResolvedPickup = {
   action: PickupAction;
   stage: StageRow;
   stageItem: StageItemRow;
-  /** 道具所在的区域名字；反馈与观察要写出「从哪儿取下」。 */
-  zoneName: string;
+  /** 道具所在的容器类型与名字，用于反馈与观察。 */
+  containerKind: StageContainerKind;
+  containerName: string;
 };
 
 export type ResolvedUse = {
