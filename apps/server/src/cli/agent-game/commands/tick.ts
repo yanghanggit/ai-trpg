@@ -57,7 +57,7 @@ function tally(round: RoundState): string {
         : `${round.stageTurns.find((s) => s.stageId === laneId)?.name ?? laneId}: ${marks.join(" ")}`,
     )
     .join(" | ");
-  return `第 ${round.gameClock} 刻 | ${body}`;
+  return `第 ${round.roundClock} 行动轮 · 第 ${round.turnClock} 刻 | ${body}`;
 }
 
 export function registerTickCommand(program: Command, ctx: CommandContext): void {

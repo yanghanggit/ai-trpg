@@ -536,7 +536,7 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
     expect(result.ok).toBe(false);
     expect(result.plan).toBeNull();
     // 被拒的回合不推时钟、不留半截状态。
-    expect(result.state.game.clock).toBe(0);
+    expect(result.state.game.turnClock).toBe(0);
 
     const stageMemory = (await getGameMemories(handle.db, created.game.id)).find(
       (memory) => memory.name === "灰烬门廊",

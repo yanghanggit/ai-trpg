@@ -179,7 +179,7 @@ describe.skipIf(!testDatabaseUrl)("dialogue audit", () => {
     });
 
     const state = await getGameState(handle.db, created.game.slug);
-    expect(state.game.clock).toBe(1);
+    expect(state.game.turnClock).toBe(1);
     expect(state.messages.some((message) => message.content.includes("先报个名字。"))).toBe(false);
 
     // 被挡下的台词逐句留档：一句一行，方便复盘是哪一句越界。
@@ -211,7 +211,7 @@ describe.skipIf(!testDatabaseUrl)("dialogue audit", () => {
     ).rejects.toBeInstanceOf(DialogueBlockedError);
 
     const state = await getGameState(handle.db, created.game.slug);
-    expect(state.game.clock).toBe(0);
+    expect(state.game.turnClock).toBe(0);
     expect(state.messages).toEqual([]);
   });
 

@@ -25,8 +25,8 @@ export const STAGE_ACTION_KINDS = [
  */
 export type StageTurnContext = {
   stage: StageState;
-  /** 读出这一刻的游戏时刻：与 actor / world 共用同一只表。 */
-  clock: number;
+  /** 读出这一刻的回合时刻：与 actor / world 共用同一只表。 */
+  turnClock: number;
   /** 本舞台的仲裁能力清单（内容层声明）。 */
   allowed: readonly StageActionKind[];
   /** 可去的相邻舞台名。 */
@@ -76,7 +76,7 @@ export function passageNotesOf(
 export function stageTurnContext(state: GameStateSlice, stage: StageState): StageTurnContext {
   return {
     stage,
-    clock: state.game.clock,
+    turnClock: state.game.turnClock,
     allowed: stage.actions,
     moves: adjacentStageNames(state, stage.id),
     sealed: sealedStages(state, stage.id).map((item) => ({

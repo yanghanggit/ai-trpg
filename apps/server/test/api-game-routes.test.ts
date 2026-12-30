@@ -423,7 +423,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     });
 
     const after = await getGameState(handle.db, slug);
-    expect(after.game.clock).toBe(before.game.clock);
+    expect(after.game.turnClock).toBe(before.game.turnClock);
     expect(after.messages.length).toBe(before.messages.length);
     const jobs = await app.inject({
       method: "GET",
@@ -1162,7 +1162,8 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         slug: string;
         status: string;
         closeReason: string | null;
-        clock: number;
+        turnClock: number;
+        roundClock: number;
         version: number;
         updatedAt: string;
       }[];
@@ -1176,7 +1177,8 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       status: "active",
       closeReason: null,
       version: 0,
-      clock: 0,
+      turnClock: 0,
+      roundClock: 0,
       updatedAt: expect.any(String),
     });
 

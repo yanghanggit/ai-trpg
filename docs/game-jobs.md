@@ -8,7 +8,7 @@
 
 计划复用回合同一队列：`plan.create` 做规划、定型与当期校验（不占回合车道，可并存），成功把 `planning` 行写成 `ready`，失败清行并以作业错误交代；`plan.execute` 消费一份就绪计划落账，成功或被拒都删计划，串行键按主体投到对应舞台或 world 车道。真实回合入口内部也经过同一份计划存储与消费。
 
-旁路作业不占舞台车道：死亡宣布后每具尸体一条 `turn.corpse`，只跑情景条件、尸体外观与掉落，不宣布、不留账、不占顺位；外观重推按 actor 拆成 `turn.appearance`，只服务开发期维护，换装动作的即时外观仍在 action 回合内同步生成；探针 `game.probe`、记忆压缩 `game.compact` 与故事总结 `game.story` 走同一套作业，其中故事不写 clock、不落回合账。队列写在作业定义里，worker 监听注册表里的全部队列。
+旁路作业不占舞台车道：死亡宣布后每具尸体一条 `turn.corpse`，只跑情景条件、尸体外观与掉落，不宣布、不留账、不占顺位；外观重推按 actor 拆成 `turn.appearance`，只服务开发期维护，换装动作的即时外观仍在 action 回合内同步生成；探针 `game.probe`、记忆压缩 `game.compact` 与故事总结 `game.story` 走同一套作业，其中故事不写时钟、不落回合账。队列写在作业定义里，worker 监听注册表里的全部队列。
 
 串行键即互斥：actor 与 stage 回合共用 `turn:<game>:stage:<stageId>`，同一舞台同时只跑一个，不同舞台可并行；world 占位回合用 `turn:<game>:world`，入队前确认没有舞台车道在跑。尸体与外观重推各按 `corpse:<game>:<actor>` / `appearance:<game>:<actor>` 加锁。锁记在库里，API 与 worker 分进程仍成立。
 

@@ -30,8 +30,10 @@ export type GameGraphGame = {
   slug: string;
   name: string;
   status: GameStatus;
-  /** 逻辑时钟：已落账的回合数。 */
-  clock: number;
+  /** 回合时刻：已落账的回合数。 */
+  turnClock: number;
+  /** 行动轮时刻：已收轮的行动轮数。 */
+  roundClock: number;
   version: number;
   contentVersion: string;
   updatedAt: string;
@@ -140,7 +142,8 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
       slug: state.game.slug,
       name: state.game.name,
       status: state.game.status,
-      clock: state.game.clock,
+      turnClock: state.game.turnClock,
+      roundClock: state.game.roundClock,
       version: state.game.version,
       contentVersion: state.game.contentVersion,
       updatedAt: state.game.updatedAt,

@@ -10,8 +10,8 @@ import { ACTION_TOOL_NAMES } from "../../actions/tool-names";
 import { TURN_LIMITS } from "../../actions/turn-limits";
 import { visitedTeleportTargetsFor } from "../../actor-state/visit";
 import type { ActionKind, CommunicationKind } from "../../kernel/actor-action";
-import { renderTurnClock } from "../../kernel/clock";
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
+import { renderTurnClock } from "../../kernel/turn-clock";
 import { describeStageGates } from "../../stage-state/gates";
 import { describeStageZones } from "../../stage-state/zones";
 import { combatReadoutOf } from "../../values/readout";
@@ -63,7 +63,7 @@ function renderEnvironment(context: ActorTurnContext): string {
   return `# 当前环境
 
 ## 当前时间
-${renderTurnClock(context.state.game.clock)}
+${renderTurnClock(context.state.game.turnClock)}
 
 ## 舞台
 ${stage.name}（舞台序号 ${stage.seq}）

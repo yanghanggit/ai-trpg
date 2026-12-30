@@ -129,7 +129,7 @@ export function renderEventStream(state: GameState): string {
       const target = message.targetActorId
         ? (actors.get(message.targetActorId) ?? message.targetActorId)
         : "-";
-      return `[${message.sequence}] ${message.kind} | clock=${message.clock} | audience=${messageAudienceOf(message.kind)} | stage=${stage} | source=${source} | target=${target}\n${message.content}`;
+      return `[${message.sequence}] ${message.kind} | turnClock=${message.turnClock} | audience=${messageAudienceOf(message.kind)} | stage=${stage} | source=${source} | target=${target}\n${message.content}`;
     })
     .join("\n\n");
 }

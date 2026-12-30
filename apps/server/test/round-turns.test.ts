@@ -112,7 +112,7 @@ describe.skipIf(!testDatabaseUrl)("action round turns", () => {
 
     expect(result.ok).toBe(true);
     expect(result.skipped).toBe(false);
-    expect(after.game.clock).toBe(before.game.clock + 1);
+    expect(after.game.turnClock).toBe(before.game.turnClock + 1);
     expect(after.game.version).toBe(before.game.version);
     expect(after.game.status).toBe("active");
     expect(await latestMessageSequence(handle.db, state.game.id)).toBe(beforeCursor);
@@ -123,7 +123,7 @@ describe.skipIf(!testDatabaseUrl)("action round turns", () => {
     // 重复推是幂等的：不再记一笔，也不再多走一刻。
     const again = await advanceWorldPlaceholder(handle.db, slug);
     expect(again.skipped).toBe(true);
-    expect((await getGameState(handle.db, slug)).game.clock).toBe(after.game.clock);
+    expect((await getGameState(handle.db, slug)).game.turnClock).toBe(after.game.turnClock);
   });
 
   it("活人没走完时拒绝 world 占位", async () => {

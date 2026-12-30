@@ -53,7 +53,7 @@ export function buildReadEventsTool(): ToolDefinition {
     function: {
       name: STORY_TOOL_NAMES.readEvents,
       description:
-        "读取本局全部公共与私密事件流，按 sequence 排序；每行带 clock，同一刻的多条事件属于同一回合。",
+        "读取本局全部公共与私密事件流，按 sequence 排序；每行带 turnClock，同一刻的多条事件属于同一回合。",
       parameters: { type: "object", properties: {} },
     },
   };

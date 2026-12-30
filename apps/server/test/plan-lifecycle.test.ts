@@ -154,7 +154,7 @@ describe.skipIf(!testDatabaseUrl)("计划生命周期", () => {
     );
     expect(executed.kind).toBe("actor");
     expect(executed.result.ok).toBe(true);
-    expect((await getGameState(handle.db, game)).game.clock).toBe(before.game.clock + 1);
+    expect((await getGameState(handle.db, game)).game.turnClock).toBe(before.game.turnClock + 1);
     await expect(readTurnPlanOp(handle.db, game, created.plan.id)).rejects.toThrow("计划不存在");
 
     const another = await createTurnPlanOp(handle.db, game, input, services(waitService));
@@ -203,7 +203,7 @@ describe.skipIf(!testDatabaseUrl)("计划生命周期", () => {
     );
     expect(staged.kind).toBe("stage");
     expect(staged.result.ok).toBe(true);
-    expect((await getGameState(handle.db, game)).game.clock).toBe(before.game.clock + 1);
+    expect((await getGameState(handle.db, game)).game.turnClock).toBe(before.game.turnClock + 1);
 
     const worldPlan = await createTurnPlanOp(
       handle.db,
@@ -212,7 +212,7 @@ describe.skipIf(!testDatabaseUrl)("计划生命周期", () => {
       services(emptyWorldService),
     );
     expect(worldPlan.plan.plan).toEqual({ actions: [] });
-    const clockBeforeWorld = (await getGameState(handle.db, game)).game.clock;
+    const clockBeforeWorld = (await getGameState(handle.db, game)).game.turnClock;
     const world = await executeTurnPlanOp(
       handle.db,
       game,
@@ -221,7 +221,7 @@ describe.skipIf(!testDatabaseUrl)("计划生命周期", () => {
     );
     expect(world.kind).toBe("world");
     expect(world.result.ok).toBe(true);
-    expect((await getGameState(handle.db, game)).game.clock).toBe(clockBeforeWorld + 1);
+    expect((await getGameState(handle.db, game)).game.turnClock).toBe(clockBeforeWorld + 1);
   });
 
   it("执行被拒也会消费计划", async () => {

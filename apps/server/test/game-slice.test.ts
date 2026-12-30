@@ -454,7 +454,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
 
     const state = await getGameState(handle.db, created.game.slug);
     // 三件事仍是一个回合：时钟只走一格。
-    expect(state.game.clock).toBe(1);
+    expect(state.game.turnClock).toBe(1);
     const said = state.messages.map((message) => message.content).join("\n");
     expect(said).toContain("第一句。");
     expect(said).toContain("第二句。");
@@ -495,7 +495,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(result.stage?.id).toBe(hall?.id);
 
     const state = await getGameState(handle.db, created.game.slug);
-    expect(state.game.clock).toBe(1);
+    expect(state.game.turnClock).toBe(1);
     expect(state.messages.map((message) => message.kind)).toEqual(["say", "announce", "move"]);
     expect(
       state.messages.find((message) => message.content.includes("我去断钟那边"))?.stageId,
@@ -564,7 +564,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(result.rejection).toContain(`本回合最多 ${TURN_LIMITS.dialogue} 句对话`);
 
     const state = await getGameState(handle.db, created.game.slug);
-    expect(state.game.clock).toBe(0);
+    expect(state.game.turnClock).toBe(0);
     expect(state.messages).toEqual([]);
   });
 

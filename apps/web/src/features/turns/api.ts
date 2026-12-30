@@ -99,7 +99,7 @@ export async function fetchActiveTurnJobs(game: string): Promise<Job[]> {
 }
 
 /**
- * 空回合：没有动作可落的格子（死者、回合被拒的兜底），时刻照走一格。
+ * 空回合：没有动作可落的格子（死者、回合被拒的兜底），回合时刻照走一格。
  *
  * 服务端按舞台入队，这里等到作业跑完，带回是否需要补舞台回合。
  */

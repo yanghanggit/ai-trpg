@@ -34,7 +34,15 @@ function graph(
   overrides: Partial<GameGraph> & { round?: NonNullable<GameGraph["round"]> | null } = {},
 ): GameGraph {
   return {
-    game: { id: "g", slug: "s", name: "n", status: "active", clock: 5, version: 9 },
+    game: {
+      id: "g",
+      slug: "s",
+      name: "n",
+      status: "active",
+      turnClock: 5,
+      roundClock: 2,
+      version: 9,
+    },
     world: { id: "w", name: "世界", key: "k" },
     passages: [],
     stages: [
@@ -49,7 +57,8 @@ function graph(
       status: "active",
       createdAt: "2026-01-02T03:04:05.000Z",
       completedAt: null,
-      gameClock: 5,
+      turnClock: 5,
+      roundClock: 2,
       gameVersion: 9,
       slots: [slot("鼠王"), slot("小狗")],
       nextActors: [

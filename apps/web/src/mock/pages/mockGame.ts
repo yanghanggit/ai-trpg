@@ -123,9 +123,10 @@ function advance(round: Round, actorId: string): Round {
       ? {
           ...round,
           slots: marked.map((slot) => ({ ...slot, acted: false, empty: false })),
-          gameClock: round.gameClock + 1,
+          turnClock: round.turnClock + 1,
+          roundClock: round.roundClock + 1,
         }
-      : { ...round, slots: marked, gameClock: round.gameClock + 1 };
+      : { ...round, slots: marked, turnClock: round.turnClock + 1 };
   return {
     ...rolled,
     nextActors: nextOf(rolled),
@@ -143,8 +144,8 @@ export type MockEventInput = {
 };
 
 export type MockEventOptions = {
-  /** 缺省为当前行动轮的下一刻。 */
-  clock?: number;
+  /** 缺省为当前回合时刻的下一刻。 */
+  turnClock?: number;
   sourceActorId?: string | null;
   stageId?: string | null;
 };
@@ -156,14 +157,14 @@ export function localMessages(
   options: MockEventOptions = {},
 ): GameMessage[] {
   const first = (data.history.at(-1)?.sequence ?? 0) + 1;
-  const clock = options.clock ?? (data.round?.gameClock ?? 0) + 1;
+  const turnClock = options.turnClock ?? (data.round?.turnClock ?? 0) + 1;
   const defaultSource =
     options.sourceActorId === undefined ? data.view.viewer.actorId : options.sourceActorId;
   const defaultStage = options.stageId === undefined ? data.view.stage.id : options.stageId;
   return events.map((event, index) => ({
     id: `local-${first + index}`,
     sequence: first + index,
-    clock,
+    turnClock,
     kind: event.kind,
     stageId: event.stageId === undefined ? defaultStage : event.stageId,
     sourceActorId: event.sourceActorId === undefined ? defaultSource : event.sourceActorId,

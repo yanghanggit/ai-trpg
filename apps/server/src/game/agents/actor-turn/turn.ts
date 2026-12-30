@@ -126,8 +126,8 @@ export async function buildAgentActorPlan(
     stageId: current.stage.id,
     stageName: current.stage.name,
     contentVersion: state.game.contentVersion,
-    clock: state.game.clock,
-    at: state.game.clock + 1,
+    turnClock: state.game.turnClock,
+    at: state.game.turnClock + 1,
   });
 
   const context = actorTurnContext(state, current);

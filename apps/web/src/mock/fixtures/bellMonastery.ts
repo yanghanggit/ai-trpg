@@ -343,7 +343,7 @@ function message(
   return {
     id: `bell-m${sequence}`,
     sequence,
-    clock: sequence,
+    turnClock: sequence,
     kind,
     stageId: "st-graveyard",
     sourceActorId: null,

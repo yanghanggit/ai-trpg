@@ -166,10 +166,10 @@ function latestContextUsageRatio(messages: readonly ChatMessage[]): number | und
   return undefined;
 }
 
-/** 这条记忆所属局的当前时刻。 */
-async function clockOfMemory(executor: MemoryExecutor, memoryId: string): Promise<number> {
+/** 这条记忆所属局的当前回合时刻。 */
+async function turnClockOfMemory(executor: MemoryExecutor, memoryId: string): Promise<number> {
   const [row] = await executor
-    .select({ clock: games.clock })
+    .select({ turnClock: games.turnClock })
     .from(agentMemories)
     .innerJoin(games, eq(games.id, agentMemories.gameId))
     .where(eq(agentMemories.id, memoryId))
@@ -177,7 +177,7 @@ async function clockOfMemory(executor: MemoryExecutor, memoryId: string): Promis
   if (!row) {
     throw new Error(`记忆不存在: ${memoryId}`);
   }
-  return row.clock;
+  return row.turnClock;
 }
 
 /** 给一条消息盖时刻；已带 `at` 的消息（压缩回填）保持原样。 */
@@ -239,7 +239,7 @@ export async function appendMemoryMessages(
     return 0;
   }
 
-  const at = options.at ?? (await clockOfMemory(executor, memoryId));
+  const at = options.at ?? (await turnClockOfMemory(executor, memoryId));
   const stamped = messages.map((message) => stampTime(message, at));
 
   const [maxRow] = await executor

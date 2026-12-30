@@ -4,7 +4,7 @@
  * 形状的源在引擎（`kernel/round`），这里只负责序列化与文档；`satisfies` 让引擎加字段
  * 或改可空性时这里编译不过，而不是等客户端拿到一个它不认识的 JSON。
  *
- * 一次下发整份读数：回合顺位（槽位与次序）+ 从账上折出来的事实；行动轮不编号。
+ * 一次下发整份读数：回合顺位（槽位与次序）+ 从账上折出来的事实；行动轮不编号，读数带局上的两只时钟。
  */
 
 import { z } from "zod";
@@ -38,8 +38,10 @@ export const roundSchema = z
     status: z.enum(["active", "completed"]),
     createdAt: z.string(),
     completedAt: z.string().nullable(),
-    /** 局的时刻：回合落账时 +1。 */
-    gameClock: z.number(),
+    /** 回合时刻：回合落账时 +1。 */
+    turnClock: z.number(),
+    /** 行动轮时刻：收轮时 +1。 */
+    roundClock: z.number(),
     gameVersion: z.number(),
     /** 槽位快照，按执行次序展开；`line` 的下标即名次。 */
     slots: z.array(roundSlotSchema),

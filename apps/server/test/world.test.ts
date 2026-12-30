@@ -259,7 +259,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     });
 
     expect(await applyWorldPlan(handle.db, created.game.id, null, true)).toBe(false);
-    expect((await getGameState(handle.db, created.game.slug)).game.clock).toBe(0);
+    expect((await getGameState(handle.db, created.game.slug)).game.turnClock).toBe(0);
     const memories = await getGameMemories(handle.db, created.game.id);
     const world = memories.find((memory) => memory.ownerType === "world");
     const last = world?.messages.at(-1);

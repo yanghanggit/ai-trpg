@@ -10,7 +10,7 @@ import { MEMORY_KINDS } from "../../memory/kinds";
 import { ensureStageOpeningSnapshot } from "../../memory/stage-opening";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
 import { isPassageSealed, listOpenNeighborStageNames } from "../../persistence/edges";
-import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
+import { advanceTurnClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { listStageItems } from "../../persistence/items";
 import { consumeTurnPlanInTx } from "../../persistence/plans";
 import { listStagesOfWorld, loadStageInWorldById } from "../../persistence/stages";
@@ -314,7 +314,7 @@ async function runStagePlanTransaction(
 
     // 校验全部通过 = 这一回合真的会落账：此后写的舞台记忆落在新的一刻；
     // 上面被拒的记忆还落在旧的一刻。
-    await advanceGameClock(tx, gameId);
+    await advanceTurnClock(tx, gameId);
     await recordStageTurn(tx, gameId, stage);
     const now = new Date();
     const effects: StageEffectOutcome[] = [];
@@ -368,7 +368,7 @@ export async function applyStagePlan(
   return { ok: outcome.ok, effects: outcome.effects };
 }
 
-/** 建 plan 时的当期校验：写拒绝记忆但不落账、不推进时刻。 */
+/** 建 plan 时的当期校验：写拒绝记忆但不落账、不推进回合时刻。 */
 export async function validateStagePlan(
   db: Database,
   gameId: string,

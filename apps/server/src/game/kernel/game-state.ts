@@ -19,8 +19,10 @@ export type GameState = {
     status: GameStatus;
     contentVersion: string;
     version: number;
-    /** 逻辑时钟：已落账的回合数；0 是开局。 */
-    clock: number;
+    /** 回合时刻：已落账的回合数；0 是开局。 */
+    turnClock: number;
+    /** 行动轮时刻：已收轮的行动轮数；0 是开局。 */
+    roundClock: number;
     createdAt: string;
     updatedAt: string;
   };

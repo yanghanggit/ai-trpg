@@ -78,7 +78,7 @@ export async function snapshotGame(
     type: `message.${message.kind}`,
     at: message.createdAt,
     payload: {
-      clock: message.clock,
+      turnClock: message.turnClock,
       stageId: message.stageId,
       sourceActorId: message.sourceActorId,
       targetActorId: message.targetActorId,
@@ -114,7 +114,7 @@ export async function snapshotGame(
       subjectId: turn.subjectId,
       subjectName: turn.subjectName,
       stageId: turn.stageId,
-      clock: turn.clock,
+      turnClock: turn.turnClock,
       at: turn.at.toISOString(),
     })),
   }));

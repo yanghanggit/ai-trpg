@@ -50,8 +50,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "clock": {
-          "name": "clock",
+        "turn_clock": {
+          "name": "turn_clock",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
@@ -2145,8 +2145,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "clock": {
-          "name": "clock",
+        "turn_clock": {
+          "name": "turn_clock",
           "type": "integer",
           "primaryKey": false,
           "notNull": true
@@ -2432,8 +2432,15 @@
           "notNull": true,
           "default": 0
         },
-        "clock": {
-          "name": "clock",
+        "turn_clock": {
+          "name": "turn_clock",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "round_clock": {
+          "name": "round_clock",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,

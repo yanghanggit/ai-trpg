@@ -86,7 +86,7 @@ export function registerTurnCommands(program: Command, ctx: CommandContext): voi
   addCommand(program, ctx, {
     name: "empty",
     group: GROUP,
-    summary: "记空回合：没有动作可落的格子（死者/回合被拒的兜底），时刻照走一格",
+    summary: "记空回合：没有动作可落的格子（死者/回合被拒的兜底），回合时刻照走一格",
     options: [
       gameOption(),
       requiredOption("--actor <names...>", "actor 名称，可重复用或一次给多个"),

@@ -246,7 +246,7 @@ export const gameMessageSchema = z
   .object({
     id: z.string(),
     sequence: z.number(),
-    clock: z.number(),
+    turnClock: z.number(),
     kind: z.string(),
     stageId: z.string().nullable(),
     sourceActorId: z.string().nullable(),

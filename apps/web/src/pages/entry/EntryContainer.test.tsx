@@ -19,7 +19,8 @@ const summary = {
   abandonedAt: null,
   contentVersion: "dark-fantasy",
   version: 12,
-  clock: 12,
+  turnClock: 12,
+  roundClock: 3,
   createdAt: "2026-04-12T09:00:00.000Z",
   updatedAt: "2026-04-12T09:30:00.000Z",
 };

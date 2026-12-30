@@ -33,7 +33,8 @@ export type EntryGameSummary = {
   name: string;
   contentVersion: string;
   status: "active" | "closed";
-  clock: number;
+  turnClock: number;
+  roundClock: number;
   updatedAt: string;
 };
 

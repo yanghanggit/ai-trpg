@@ -26,7 +26,7 @@ export default function GameBuildPage({ data, onRefresh }: Props) {
       <section className="panel">
         <h2>
           建局数据
-          <Hint text="建局时一次性写下的行：world、stage、通路、actor 与形态、道具、玩家归属。原始列原样展开；运行时状态（clock、version、消息、记忆、作业）不在这里。" />
+          <Hint text="建局时一次性写下的行：world、stage、通路、actor 与形态、道具、玩家归属。原始列原样展开；运行时状态（时刻、版本、消息、记忆、作业）不在这里。" />
         </h2>
 
         {build === undefined ? (

@@ -5,7 +5,7 @@ import type { WorldPlan } from "../../kernel/plan/world";
 import { MEMORY_KINDS } from "../../memory/kinds";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
 import { appendStageDirective } from "../../memory/world-channel";
-import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
+import { advanceTurnClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { consumeTurnPlanInTx } from "../../persistence/plans";
 import { listStagesOfWorld } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
@@ -76,7 +76,7 @@ async function runWorldPlanTransaction(
         return { ok: true };
       }
       // 显式空计划也是世界的一次回合：时间照走，只是没有世界级变更要写。
-      await advanceGameClock(tx, gameId);
+      await advanceTurnClock(tx, gameId);
       await recordWorldTurn(tx, gameId, world.name);
       return { ok: true };
     }
@@ -103,7 +103,7 @@ async function runWorldPlanTransaction(
     }
 
     // 校验全部通过 = 这一回合真的会落账：此后写的记忆落在新的一刻。
-    await advanceGameClock(tx, gameId);
+    await advanceTurnClock(tx, gameId);
     await recordWorldTurn(tx, gameId, world.name);
     const now = new Date();
     for (const action of actions) {
@@ -153,7 +153,7 @@ export async function applyWorldPlan(
   return outcome.ok;
 }
 
-/** 建 plan 时的当期校验：写拒绝记忆但不落账、不推进时刻。 */
+/** 建 plan 时的当期校验：写拒绝记忆但不落账、不推进回合时刻。 */
 export async function validateWorldPlan(
   db: Database,
   gameId: string,

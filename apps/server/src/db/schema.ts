@@ -101,12 +101,18 @@ export const games = pgTable(
     contentVersion: text("content_version").notNull(),
     version: integer("version").notNull().default(0),
     /**
-     * 逻辑时钟：每落账一个回合（任何一层）+1，0 是开局。
+     * 回合时刻：每落账一个回合（任何一层）+1，0 是开局。
      *
      * 它回答「这是这个回合制世界的第几刻」，与墙钟时间、变更版本、回合顺位进度都无关。
      * 只在回合落账的写事务里推进；被拒的回合不推进。
      */
-    clock: integer("clock").notNull().default(0),
+    turnClock: integer("turn_clock").notNull().default(0),
+    /**
+     * 行动轮时刻：每收一个行动轮 +1，0 是开局。
+     *
+     * 只在行动轮从进行中转成收轮时推进，与回合时刻、变更版本独立。
+     */
+    roundClock: integer("round_clock").notNull().default(0),
     /** 本局实体序号的当前值；world / stage / actor / item 共用。 */
     entitySeq: integer("entity_seq").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -658,8 +664,8 @@ export const gameMessages = pgTable(
       .notNull()
       .references(() => games.id, { onDelete: "cascade" }),
     sequence: integer("sequence").notNull(),
-    /** 落账时的逻辑时刻；写入方不用给，`appendPublicMessage` 自己读局上的那一刻。 */
-    clock: integer("clock").notNull(),
+    /** 落账时的回合时刻；写入方不用给，`appendPublicMessage` 自己读局上的那一刻。 */
+    turnClock: integer("turn_clock").notNull(),
     kind: text("kind").notNull(),
     stageId: uuid("stage_id").references(() => stages.id, { onDelete: "set null" }),
     sourceActorId: uuid("source_actor_id").references(() => actors.id, {
@@ -791,8 +797,8 @@ export const roundTurns = pgTable(
     subjectName: text("subject_name").notNull(),
     /** 角色行记他落账时所在的舞台；舞台行是自己；world 行没有。不给外键。 */
     stageId: uuid("stage_id"),
-    /** 落账后的时刻。 */
-    clock: integer("clock").notNull(),
+    /** 落账后的回合时刻。 */
+    turnClock: integer("turn_clock").notNull(),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("round_turns_round_seq_idx").on(table.roundId, table.seq)],

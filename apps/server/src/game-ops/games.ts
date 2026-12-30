@@ -30,8 +30,10 @@ export type GameSummaryView = {
   abandonedAt: string | null;
   contentVersion: string;
   version: number;
-  /** 逻辑时钟：已落账的回合数，0 是开局。 */
-  clock: number;
+  /** 回合时刻：已落账的回合数，0 是开局。 */
+  turnClock: number;
+  /** 行动轮时刻：已收轮的行动轮数，0 是开局。 */
+  roundClock: number;
   createdAt: string;
   updatedAt: string;
 };
@@ -83,7 +85,8 @@ export async function listGamesOp(
       abandonedAt: admin && row.abandonedAt !== null ? row.abandonedAt.toISOString() : null,
       contentVersion: row.contentVersion,
       version: row.version,
-      clock: row.clock,
+      turnClock: row.turnClock,
+      roundClock: row.roundClock,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     })),

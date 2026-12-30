@@ -62,7 +62,7 @@ export default function GameMessagesPage({ data, onRefresh, onToggleOrder }: Pro
             <thead>
               <tr>
                 <th>#</th>
-                <th>clock</th>
+                <th>turnClock</th>
                 <th>类型</th>
                 <th>内容</th>
                 <th>时间</th>
@@ -73,7 +73,7 @@ export default function GameMessagesPage({ data, onRefresh, onToggleOrder }: Pro
               {messages.map((message) => (
                 <tr key={message.id}>
                   <td>{message.sequence}</td>
-                  <td>{message.clock}</td>
+                  <td>{message.turnClock}</td>
                   <td>{message.kind}</td>
                   <td className="cell--wrap">{message.content}</td>
                   <td>{formatAt(message.createdAt)}</td>

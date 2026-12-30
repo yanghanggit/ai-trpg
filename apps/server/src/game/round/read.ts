@@ -1,6 +1,6 @@
 import type { Database } from "../../db/pool";
 import type { RoundSlotState, RoundState } from "../kernel/round";
-import { readGameClock, readGameVersion } from "../persistence/games";
+import { readGameVersion, readRoundClock, readTurnClock } from "../persistence/games";
 import {
   findActiveRound,
   findLatestRound,
@@ -75,7 +75,8 @@ export async function projectRound(db: Database, row: RoundRow): Promise<RoundSt
     status: row.status,
     createdAt: row.createdAt.toISOString(),
     completedAt: row.completedAt === null ? null : row.completedAt.toISOString(),
-    gameClock: await readGameClock(db, row.gameId),
+    turnClock: await readTurnClock(db, row.gameId),
+    roundClock: await readRoundClock(db, row.gameId),
     gameVersion: await readGameVersion(db, row.gameId),
     slots,
     nextActors: nextSlotsOf(lanes, facts).map(({ laneId, slot }) => ({

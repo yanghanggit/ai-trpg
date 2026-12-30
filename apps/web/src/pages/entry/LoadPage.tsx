@@ -86,7 +86,8 @@ export default function LoadPage({ data, onBack, onChooseGame, onBackToGames, on
                 <div>
                   <dt>进度</dt>
                   <dd>
-                    第 {data.game.clock} 回合 · {gameStatusLabel(data.game.status)}
+                    第 {data.game.roundClock} 行动轮 · 第 {data.game.turnClock} 刻 ·{" "}
+                    {gameStatusLabel(data.game.status)}
                   </dd>
                 </div>
                 <div>

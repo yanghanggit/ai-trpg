@@ -70,7 +70,8 @@ export type GameListRow = {
   abandonedAt: Date | null;
   contentVersion: string;
   version: number;
-  clock: number;
+  turnClock: number;
+  roundClock: number;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -104,7 +105,8 @@ export async function listGames(
       abandonedAt: games.abandonedAt,
       contentVersion: games.contentVersion,
       version: games.version,
-      clock: games.clock,
+      turnClock: games.turnClock,
+      roundClock: games.roundClock,
       createdAt: games.createdAt,
       updatedAt: games.updatedAt,
     })
@@ -144,8 +146,10 @@ export type GameMeta = {
   abandonedAt: Date | null;
   contentVersion: string;
   version: number;
-  /** 逻辑时钟：已落账的回合数，0 是开局。 */
-  clock: number;
+  /** 回合时刻：已落账的回合数，0 是开局。 */
+  turnClock: number;
+  /** 行动轮时刻：已收轮的行动轮数，0 是开局。 */
+  roundClock: number;
   playerId: string;
   /** 这局的 world id；按名字定位 actor / stage 时用它做作用域。 */
   worldId: string;
@@ -180,7 +184,8 @@ export async function getGameMeta(db: Database, ref: string): Promise<GameMeta> 
     abandonedAt: game.abandonedAt,
     contentVersion: game.contentVersion,
     version: game.version,
-    clock: game.clock,
+    turnClock: game.turnClock,
+    roundClock: game.roundClock,
     playerId: playerRow.id,
     worldId: worldRow.id,
   };
@@ -305,28 +310,41 @@ export async function bumpGameVersion(
     .where(eq(games.id, gameId));
 }
 
-/** 只读逻辑时钟：本局已落账的回合数。 */
-export async function readGameClock(db: Reader, gameId: string): Promise<number> {
+/** 只读回合时刻：本局已落账的回合数。 */
+export async function readTurnClock(db: Reader, gameId: string): Promise<number> {
   const [row] = await db
-    .select({ clock: games.clock })
+    .select({ turnClock: games.turnClock })
     .from(games)
     .where(eq(games.id, gameId))
     .limit(1);
   if (!row) {
     throw new GameError("not_found", `游戏不存在: ${gameId}`);
   }
-  return row.clock;
+  return row.turnClock;
+}
+
+/** 只读行动轮时刻：本局已收轮的行动轮数。 */
+export async function readRoundClock(db: Reader, gameId: string): Promise<number> {
+  const [row] = await db
+    .select({ roundClock: games.roundClock })
+    .from(games)
+    .where(eq(games.id, gameId))
+    .limit(1);
+  if (!row) {
+    throw new GameError("not_found", `游戏不存在: ${gameId}`);
+  }
+  return row.roundClock;
 }
 
 /**
- * 推进逻辑时钟，返回这一回合所在的那一刻。
+ * 推进回合时刻，返回这一回合所在的那一刻。
  *
  * 只在回合真正落账的写事务里调用，且在写这一回合的记忆之前：同一事务内写下的记忆
  * 随后都落这一刻。被拒的回合不调用——没落账就没有过去一刻。
  *
  * 传 `bumpVersion` 时同一条 UPDATE 顺带推版本并写 `updatedAt`。
  */
-export async function advanceGameClock(
+export async function advanceTurnClock(
   executor: Executor,
   gameId: string,
   options: { bumpVersion?: boolean; now?: Date } = {},
@@ -334,15 +352,32 @@ export async function advanceGameClock(
   const [row] = await executor
     .update(games)
     .set({
-      clock: sql<number>`${games.clock} + 1`,
+      turnClock: sql<number>`${games.turnClock} + 1`,
       ...(options.bumpVersion === true
         ? { version: sql<number>`${games.version} + 1`, updatedAt: options.now ?? new Date() }
         : {}),
     })
     .where(eq(games.id, gameId))
-    .returning({ clock: games.clock });
+    .returning({ turnClock: games.turnClock });
   if (!row) {
     throw new GameError("not_found", `游戏不存在: ${gameId}`);
   }
-  return row.clock;
+  return row.turnClock;
+}
+
+/**
+ * 推进行动轮时刻，返回收轮后的时刻。
+ *
+ * 只在行动轮真正从进行中转成收轮的同一事务里调用；幂等重放不调用。
+ */
+export async function advanceRoundClock(executor: Executor, gameId: string): Promise<number> {
+  const [row] = await executor
+    .update(games)
+    .set({ roundClock: sql<number>`${games.roundClock} + 1` })
+    .where(eq(games.id, gameId))
+    .returning({ roundClock: games.roundClock });
+  if (!row) {
+    throw new GameError("not_found", `游戏不存在: ${gameId}`);
+  }
+  return row.roundClock;
 }

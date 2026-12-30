@@ -49,8 +49,8 @@ export default function EventDialogFrame({
           <header className="event-dialog__header">
             <span className="event-dialog__eyebrow">{eyebrow ?? presented.kindLabel}</span>
             <span className="event-dialog__meta">
-              {presented.stageLabel === null ? null : `${presented.stageLabel} · `}第 {event.clock}{" "}
-              刻 · #{event.sequence}
+              {presented.stageLabel === null ? null : `${presented.stageLabel} · `}第{" "}
+              {event.turnClock} 刻 · #{event.sequence}
             </span>
           </header>
           <h2 className="event-dialog__headline">{headline ?? presented.kindLabel}</h2>

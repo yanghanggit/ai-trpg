@@ -14,7 +14,8 @@ const game: EntryGameSummary = {
   name: "断桥客栈",
   contentVersion: "dark-fantasy",
   status: "active",
-  clock: 12,
+  turnClock: 12,
+  roundClock: 3,
   updatedAt: "2026-04-12T09:30:00.000Z",
 };
 

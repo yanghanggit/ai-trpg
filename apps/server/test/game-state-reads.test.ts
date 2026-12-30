@@ -111,30 +111,30 @@ describe.skipIf(!testDatabaseUrl)("game state reads", () => {
     expect(turnMessages.at(-1)?.sequence).toBe(result.messageCursor);
   });
 
-  it("stamps every message with the clock of the turn that wrote it", async () => {
+  it("stamps every message with the turn clock of the turn that wrote it", async () => {
     const slug = await createGameWith("事件时刻测试局");
     const before = await getGameState(handle.db, slug);
-    expect(before.game.clock).toBe(0);
+    expect(before.game.turnClock).toBe(0);
     // 开局还没有任何回合落账。
     expect(before.messages).toEqual([]);
 
     await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "断钟中殿" });
     const afterFirst = await getGameState(handle.db, slug);
-    expect(afterFirst.game.clock).toBe(1);
+    expect(afterFirst.game.turnClock).toBe(1);
     // 同一回合写下的每条事件都落同一刻，且就是局上的刻：与记忆的 `at` 同源。
-    expect(new Set(afterFirst.messages.map((message) => message.clock))).toEqual(
-      new Set([afterFirst.game.clock]),
+    expect(new Set(afterFirst.messages.map((message) => message.turnClock))).toEqual(
+      new Set([afterFirst.game.turnClock]),
     );
     // story 读的事件流也带刻。
     expect(renderEventStream(afterFirst)).toContain(
-      "[1] move | clock=1 | audience=stage | stage=断钟中殿",
+      "[1] move | turnClock=1 | audience=stage | stage=断钟中殿",
     );
 
     await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "灰烬门廊" });
     const afterSecond = await getGameState(handle.db, slug);
-    expect(afterSecond.game.clock).toBe(2);
+    expect(afterSecond.game.turnClock).toBe(2);
     const newest = afterSecond.messages.at(-1);
-    expect(newest?.clock).toBe(2);
+    expect(newest?.turnClock).toBe(2);
     // 序号仍是唯一的顺序键：时刻只回答「第几刻」，不回答「谁先谁后」。
     expect(newest?.sequence).toBeGreaterThan(afterFirst.messages.at(-1)?.sequence ?? 0);
   });

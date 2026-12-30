@@ -133,7 +133,8 @@ const gameSummarySchema = z
     abandonedAt: z.iso.datetime().nullable(),
     contentVersion: z.string(),
     version: z.number(),
-    clock: z.number(),
+    turnClock: z.number(),
+    roundClock: z.number(),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })
@@ -610,7 +611,7 @@ export function createGameRoutes(
           summary: "建局物化的原始数据",
           description:
             "world / stage / 通路 / actor / 形态 / 道具 / 玩家归属的原始行，不做字段挑选。" +
-            "运行时状态（clock、version、消息、记忆、作业）不在这里。",
+            "运行时状态（时刻、版本、消息、记忆、作业）不在这里。",
           params: gameParams,
           response: { 200: gameBuildSchema },
         },
@@ -1038,7 +1039,7 @@ export function createGameRoutes(
           summary: "入队一次故事总结（异步跑，落盘到 var/stories）",
           description:
             "多次迭代的 LLM 调用与落盘都在作业里完成：请求只回作业 id，结果里带文件路径与读数。" +
-            "作业不等于回合——不写 clock、不动 version、不落回合账。同一局同一时刻只跑一份。",
+            "作业不等于回合——不写时刻、不动 version、不落回合账。同一局同一时刻只跑一份。",
           params: gameParams,
           response: { 202: z.object({ job: jobSchema }) },
         },
@@ -1210,7 +1211,7 @@ export function createGameRoutes(
           tags: ["actions"],
           summary: "记下或覆盖称呼，直接返回",
           description:
-            "只写自己的称呼认知，不占回合、不推进时刻、不写公共事件。" +
+            "只写自己的称呼认知，不占回合、不推进回合时刻、不写公共事件。" +
             "目标按玩家视角写（签名序号），由引擎解析。",
           params: actorParams,
           body: playerIdentityCognitionSchema,
@@ -1236,7 +1237,7 @@ export function createGameRoutes(
           tags: ["actions"],
           summary: "回忆路线，直接返回",
           description:
-            "只写自己的路线认知，不占回合、不推进时刻、不写公共事件。" +
+            "只写自己的路线认知，不占回合、不推进回合时刻、不写公共事件。" +
             "地名对不上时仍返回 200，结论写进 `routes[].text` 并标 `ok: false`。",
           params: actorParams,
           body: playerRouteCognitionSchema,
@@ -1540,7 +1541,7 @@ export function createGameRoutes(
           description:
             "替没有动作可落的格子收账（死者、回合被拒的兜底）；活人主动跳过走 `wait` 动作。" +
             "只允许当前回合顺位里尚未走过的 actor；不在回合顺位或行动轮已收轮直接拒绝。" +
-            "不产生动作与事件，只推进时刻并记一笔；空回合也要模型（到期效果结算、外观重算），所以走作业。",
+            "不产生动作与事件，只推进回合时刻并记一笔；空回合也要模型（到期效果结算、外观重算），所以走作业。",
           params: gameParams,
           body: emptyTurnBody,
           response: { 202: z.object({ jobs: z.array(jobSchema) }) },

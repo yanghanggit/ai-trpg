@@ -47,18 +47,18 @@ export async function appendPublicMessage<K extends string>(
   sourceActorId: string | null,
   message: PublicMessage<K>,
 ): Promise<void> {
-  // 从 `games` 左接再按局分组：`games.clock` 靠主键函数依赖成立，没有事件时也不会读成 null。
+  // 从 `games` 左接再按局分组：`games.turnClock` 靠主键函数依赖成立，没有事件时也不会读成 null。
   const [row] = await executor
     .select({
       sequence: sql<number>`coalesce(max(${gameMessages.sequence}), 0)`,
-      clock: games.clock,
+      turnClock: games.turnClock,
     })
     .from(games)
     .leftJoin(gameMessages, eq(gameMessages.gameId, games.id))
     .where(eq(games.id, gameId))
     .groupBy(games.id);
-  const clock = row?.clock;
-  if (clock === undefined) {
+  const turnClock = row?.turnClock;
+  if (turnClock === undefined) {
     throw new GameError("not_found", `游戏不存在: ${gameId}`);
   }
 
@@ -66,7 +66,7 @@ export async function appendPublicMessage<K extends string>(
     id: randomUUID(),
     gameId,
     sequence: Number(row?.sequence ?? 0) + 1,
-    clock,
+    turnClock,
     kind: message.kind,
     stageId: message.stageId,
     sourceActorId,
@@ -81,7 +81,7 @@ function toMessageState(row: typeof gameMessages.$inferSelect): MessageState {
   return {
     id: row.id,
     sequence: row.sequence,
-    clock: row.clock,
+    turnClock: row.turnClock,
     kind: row.kind,
     stageId: row.stageId,
     sourceActorId: row.sourceActorId,

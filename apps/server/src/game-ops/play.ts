@@ -932,8 +932,8 @@ export async function advanceWorldPlaceholder(
     event: "turn_start",
     label: state.world.name,
     contentVersion: state.game.contentVersion,
-    clock: state.game.clock,
-    at: state.game.clock + 1,
+    turnClock: state.game.turnClock,
+    at: state.game.turnClock + 1,
   });
   const ok = await applyWorldPlan(db, state.game.id, { actions: [] }, true, trace);
   await traceEvent(trace, {

@@ -147,7 +147,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       .find((actor) => actor.name === "守烬人");
     expect(keeperUntouched?.equipment.armor).toBe(cloakSeq);
     expect(untouched.messages).toHaveLength(before.messages.length);
-    expect(untouched.game.clock).toBe(before.game.clock);
+    expect(untouched.game.turnClock).toBe(before.game.turnClock);
 
     // 再穿回去：净变化归零，草稿还在。
     const back = await editWearDraft(handle.db, created.game.slug, "守烬人", draft.draftId, {
@@ -203,7 +203,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(keeper?.equipment.armor).toBeUndefined();
     expect(keeper?.appearance.text).toBe("只穿旧衬衣，手背沾着新土。");
     expect(keeper?.appearance.text).not.toBe(appearanceBefore);
-    expect(state.game.clock).toBe(before.game.clock + 1);
+    expect(state.game.turnClock).toBe(before.game.turnClock + 1);
     // 公共事件：确认时按净差量一件一行；外观变化另起一条。
     expect(state.messages.slice(-2).map((message) => message.kind)).toEqual([
       "unequip",
@@ -435,7 +435,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
 
     const after = await getGameState(handle.db, created.game.slug);
     expect(after.messages).toHaveLength(before.messages.length);
-    expect(after.game.clock).toBe(before.game.clock);
+    expect(after.game.turnClock).toBe(before.game.turnClock);
   });
 
   it("没有声明 equip / unequip 的角色被拒时给出定向说明", async () => {
@@ -894,7 +894,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       slot: "weapon",
       itemName: "裂齿短刃",
     });
-    expect(state.messages[0]?.clock).toBe(state.game.clock);
+    expect(state.messages[0]?.turnClock).toBe(state.game.turnClock);
   });
 
   /** 同舞台多人的一条线路：NPC 换装 → 外观重算 → 另一个人的投影与游标。 */

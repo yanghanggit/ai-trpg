@@ -22,7 +22,7 @@ import { ensureCorpseTask, markCorpseTaskFinished } from "../src/game/persistenc
 import { setStageZones } from "../src/game/persistence/stages";
 import { abandonGameOp, closeGameOp, createGameOp, takeControlOp } from "../src/game-ops/play";
 import { restoreSnapshotOp } from "../src/game-ops/restore";
-import { createRoundOp, readRoundOp } from "../src/game-ops/round";
+import { completeRoundOp, createRoundOp, readRoundOp } from "../src/game-ops/round";
 import { snapshotGame } from "../src/game-ops/snapshot-game";
 import { JobStore } from "../src/jobs/store";
 import { playerTurn } from "./player-turn";
@@ -107,7 +107,8 @@ function project(state: GameState) {
   const names = idsToNames(state);
   const actors = state.world.stages.flatMap((stage) => stage.actors);
   return {
-    clock: state.game.clock,
+    turnClock: state.game.turnClock,
+    roundClock: state.game.roundClock,
     contentVersion: state.game.contentVersion,
     ownerUsername: state.game.ownerUsername,
     world: {
@@ -190,7 +191,7 @@ function project(state: GameState) {
       ),
     messages: state.messages.map((message) => ({
       sequence: message.sequence,
-      clock: message.clock,
+      turnClock: message.turnClock,
       kind: message.kind,
       content: message.content,
       stage: message.stageId === null ? null : names.stage.get(message.stageId),
@@ -212,7 +213,8 @@ function projectOrder(order: RoundState, state: GameState) {
     status: order.status,
     createdAt: order.createdAt,
     completedAt: order.completedAt,
-    gameClock: order.gameClock,
+    turnClock: order.turnClock,
+    roundClock: order.roundClock,
     gameVersion: order.gameVersion,
     slots: order.slots.map((slot) => ({
       actor: actorName(slot.actorId),
@@ -338,7 +340,8 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     await playerTurn(handle.db, restored.game.slug, PROTAGONIST, { kind: "wait" });
     const forkedAfter = await getGameState(handle.db, restored.game.id);
     const sourceAfter = await getGameState(handle.db, sourceSlug);
-    expect(forkedAfter.game.clock).toBe(source.game.clock + 1);
+    expect(forkedAfter.game.turnClock).toBe(source.game.turnClock + 1);
+    expect(forkedAfter.game.roundClock).toBe(source.game.roundClock);
     expect(forkedAfter.messages.length).toBe(source.messages.length + 1);
     expect(project(sourceAfter)).toEqual(project(source));
   });
@@ -374,6 +377,30 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
     const continued = (await readRoundOp(handle.db, restored.game.slug)).round as RoundState;
     expect(continued.slots.find((slot) => slot.actorName === "提灯修士")?.acted).toBe(true);
     expect(continued.slots.find((slot) => slot.actorName === "守烬人")?.acted).toBe(true);
+  });
+
+  it("快照恢复保留回合时刻与行动轮时刻", async () => {
+    const sourceSlug = await playedGame("灰烬双时刻存档局");
+    const first = await createRoundOp(handle.db, sourceSlug);
+    await completeRoundOp(handle.db, sourceSlug, first.round.id);
+    await createRoundOp(handle.db, sourceSlug);
+
+    const source = await getGameState(handle.db, sourceSlug);
+    expect(source.game.roundClock).toBe(1);
+    const snapshot = await snapshotGame(handle.db, sourceSlug, { root: snapshotRoot });
+    const restored = await restoreSnapshotOp(
+      handle.db,
+      sourceSlug,
+      snapshot.snapshot.manifest.snapshotId,
+      {},
+      { root: snapshotRoot },
+    );
+
+    const forked = await getGameState(handle.db, restored.game.id);
+    expect(forked.game.turnClock).toBe(source.game.turnClock);
+    expect(forked.game.roundClock).toBe(1);
+    const forkedOrder = (await readRoundOp(handle.db, restored.game.slug)).round as RoundState;
+    expect(forkedOrder.roundClock).toBe(1);
   });
 
   it("有活跃作业或待收尾尸体任务时拒绝快照，收尾后恢复可存", async () => {

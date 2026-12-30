@@ -46,6 +46,7 @@ export default function GamesPage({ data, onOpenGame, onOpenBuild, onDelete, onR
                 <th>slug</th>
                 <th>局主</th>
                 <th>状态</th>
+                <th>行动轮</th>
                 <th>时刻</th>
                 <th>版本</th>
                 <th>更新</th>
@@ -85,7 +86,8 @@ export default function GamesPage({ data, onOpenGame, onOpenBuild, onDelete, onR
                       <span className="muted"> · {game.closeReason}</span>
                     )}
                   </td>
-                  <td>{formatNumber(game.clock)}</td>
+                  <td>{formatNumber(game.roundClock)}</td>
+                  <td>{formatNumber(game.turnClock)}</td>
                   <td>{formatNumber(game.version)}</td>
                   <td>{formatAt(game.updatedAt)}</td>
                   <td className="games__actions">

@@ -37,7 +37,7 @@ export default function DeleteGameDialog({ game, onClose, onDelete }: Props) {
     >
       <p>
         要删的是 <strong>{game.name}</strong>（<code>{game.slug}</code>，局主{" "}
-        <code>{game.ownerUsername}</code>，第 {game.clock} 刻）。
+        <code>{game.ownerUsername}</code>，第 {game.roundClock} 行动轮 · 第 {game.turnClock} 刻）。
       </p>
       <p className="muted">级联清场，不可恢复。输入 slug 确认。</p>
 

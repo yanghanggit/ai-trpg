@@ -44,11 +44,11 @@ export type MessageState = {
   id: string;
   sequence: number;
   /**
-   * 落账时的逻辑时刻，与同事务记忆的 `at` 同源。
+   * 落账时的回合时刻，与同事务记忆的 `at` 同源。
    *
    * 是「写下这一行」的刻，不是「导致这件事的回合」：回合之后单独落账的观察可能更晚。
    */
-  clock: number;
+  turnClock: number;
   kind: string;
   stageId: string | null;
   sourceActorId: string | null;

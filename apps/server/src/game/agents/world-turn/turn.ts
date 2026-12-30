@@ -67,8 +67,8 @@ export async function buildWorldTurnPlan(
     event: "turn_start",
     label: state.world.name,
     contentVersion: state.game.contentVersion,
-    clock: state.game.clock,
-    at: state.game.clock + 1,
+    turnClock: state.game.turnClock,
+    at: state.game.turnClock + 1,
   });
 
   const lookStageTool = buildWorldLookStageTool(state);

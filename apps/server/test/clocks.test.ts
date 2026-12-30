@@ -16,21 +16,22 @@ import { getGameState } from "../src/game/game-state";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { getGameMemories } from "../src/game/memory/store";
 import { appendStageMemory } from "../src/game/observations/direct";
+import { completeRound, removeRound } from "../src/game/round/close";
 import { openRound } from "../src/game/round/open";
 import { readRound } from "../src/game/round/read";
 import { recordEmptyTurn } from "../src/game/round/turns";
-import { emptyTurn } from "../src/game-ops/play";
+import { advanceWorldPlaceholder, emptyTurn } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 /**
- * 时刻是回合制游戏的时间：每落账一个回合 +1，任何一层都一样。
+ * 局上有两个逻辑时间：回合时刻按落账回合 +1，行动轮时刻按收轮 +1。
  *
- * 这里只钉住三件事——谁让它前进、它落在记忆的哪一行、提示词读到的「现在」是哪一刻。
+ * 这里钉住它们各自谁让前进、怎么落在记忆里、提示词读到的「现在」是哪一刻。
  */
-describe.skipIf(!testDatabaseUrl)("game clock", () => {
+describe.skipIf(!testDatabaseUrl)("game clocks", () => {
   let handle: DatabaseHandle;
 
   beforeAll(async () => {
@@ -54,8 +55,12 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     ).game.slug;
   }
 
-  async function clockOf(game: string): Promise<number> {
-    return (await getGameState(handle.db, game)).game.clock;
+  async function turnClockOf(game: string): Promise<number> {
+    return (await getGameState(handle.db, game)).game.turnClock;
+  }
+
+  async function roundClockOf(game: string): Promise<number> {
+    return (await getGameState(handle.db, game)).game.roundClock;
   }
 
   async function actorOf(game: string, name: string) {
@@ -65,10 +70,11 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
   it("只有落账的回合推进时间；被拒的计划不推进", async () => {
     const game = await freshGame("时刻推进局");
     const state = await getGameState(handle.db, game);
-    expect(state.game.clock).toBe(0);
+    expect(state.game.turnClock).toBe(0);
 
     const order = await openRound(handle.db, state);
-    expect(order.gameClock).toBe(0);
+    expect(order.turnClock).toBe(0);
+    expect(order.roundClock).toBe(0);
     const keeper = await actorOf(game, "守烬人");
 
     // 一个动作落账：世界进入第 1 刻，这条行动事实也落在第 1 刻。
@@ -80,7 +86,8 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
       true,
     );
     expect(applied.ok).toBe(true);
-    expect(await clockOf(game)).toBe(1);
+    expect(await turnClockOf(game)).toBe(1);
+    expect(await roundClockOf(game)).toBe(0);
     const keeperMemory = (await getGameMemories(handle.db, state.game.id)).find(
       (memory) => memory.name === "守烬人",
     );
@@ -93,7 +100,8 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
       rejection: "计划不成立",
     });
     expect(rejected.ok).toBe(false);
-    expect(await clockOf(game)).toBe(1);
+    expect(await turnClockOf(game)).toBe(1);
+    expect(await roundClockOf(game)).toBe(0);
     const afterRejected = (await getGameMemories(handle.db, state.game.id)).find(
       (memory) => memory.name === "守烬人",
     );
@@ -105,23 +113,89 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     // 勾格与落账在同一次提交里：落账那次已经把这一格勾掉，被拒的那次没有再添一笔。
     const orderAfter = await readRound(handle.db, state.game.id);
     expect(orderAfter?.slots[0]?.acted).toBe(true);
-    expect(orderAfter?.gameClock).toBe(1);
+    expect(orderAfter?.turnClock).toBe(1);
+    expect(orderAfter?.roundClock).toBe(0);
   });
 
   it("舞台与世界的回合同样占一刻；空计划也是走过一刻", async () => {
     const game = await freshGame("时刻分层局");
     const state = await getGameState(handle.db, game);
     const stage = state.world.stages[0] as (typeof state.world.stages)[number];
+    await openRound(handle.db, state);
 
     await applyStagePlan(handle.db, state.game.id, stage.id, { actions: [] }, true);
-    expect(await clockOf(game)).toBe(1);
-
-    await applyWorldPlan(handle.db, state.game.id, { actions: [] }, true);
-    expect(await clockOf(game)).toBe(2);
+    expect(await turnClockOf(game)).toBe(1);
+    expect(await roundClockOf(game)).toBe(0);
 
     // 被拒的舞台计划不占时间：没有提交计划就是这一回合没走完。
     await applyStagePlan(handle.db, state.game.id, stage.id, null, true);
-    expect(await clockOf(game)).toBe(2);
+    expect(await turnClockOf(game)).toBe(1);
+
+    await applyWorldPlan(handle.db, state.game.id, { actions: [] }, true);
+    expect(await turnClockOf(game)).toBe(2);
+    expect(await roundClockOf(game)).toBe(1);
+  });
+
+  it("行动轮时刻只在收轮时 +1：开轮、删除、被拒与重放都不涨", async () => {
+    const game = await freshGame("行动轮时刻收轮局");
+    const state = await getGameState(handle.db, game);
+    expect(state.game.turnClock).toBe(0);
+    expect(state.game.roundClock).toBe(0);
+
+    const first = await openRound(handle.db, state);
+    expect(first.turnClock).toBe(0);
+    expect(first.roundClock).toBe(0);
+
+    // 被拒的世界局面不开收轮。
+    const rejected = await applyWorldPlan(handle.db, state.game.id, null, true);
+    expect(rejected).toBe(false);
+    expect(await turnClockOf(game)).toBe(0);
+    expect(await roundClockOf(game)).toBe(0);
+
+    // 删掉未收轮的行动轮不算收轮。
+    await removeRound(handle.db, state.game.id, first.id);
+    expect(await roundClockOf(game)).toBe(0);
+
+    const second = await openRound(handle.db, state);
+    expect(second.roundClock).toBe(0);
+    const completed = await completeRound(handle.db, state.game.id, second.id);
+    expect(completed.status).toBe("completed");
+    expect(completed.roundClock).toBe(1);
+    expect(completed.turnClock).toBe(0);
+
+    // 收轮重放幂等：不再涨行动轮时刻。
+    const again = await completeRound(handle.db, state.game.id, second.id);
+    expect(again.roundClock).toBe(1);
+    expect(await roundClockOf(game)).toBe(1);
+  });
+
+  it("world 占位收轮 +1，重放幂等；回合时刻仍按落账回合走", async () => {
+    const game = await freshGame("行动轮占位收轮局");
+    const state = await getGameState(handle.db, game);
+    const order = await openRound(handle.db, state);
+    const actorNames = state.world.stages.flatMap((stage) =>
+      stage.actors.map((actor) => actor.name),
+    );
+    await emptyTurn(handle.db, game, { actors: actorNames });
+
+    const before = await getGameState(handle.db, game);
+    expect(before.game.roundClock).toBe(0);
+    expect(before.game.turnClock).toBeGreaterThan(0);
+
+    const result = await advanceWorldPlaceholder(handle.db, game);
+    expect(result.ok).toBe(true);
+    expect(result.skipped).toBe(false);
+    const after = await getGameState(handle.db, game);
+    expect(after.game.roundClock).toBe(1);
+    expect(after.game.turnClock).toBe(before.game.turnClock + 1);
+    const closed = await readRound(handle.db, state.game.id, order.id);
+    expect(closed?.status).toBe("completed");
+    expect(closed?.roundClock).toBe(1);
+
+    const again = await advanceWorldPlaceholder(handle.db, game);
+    expect(again.skipped).toBe(true);
+    expect(await roundClockOf(game)).toBe(1);
+    expect(await turnClockOf(game)).toBe(after.game.turnClock);
   });
 
   it("内部记录口没有顺位也推进时间；对外 emptyTurn 必须有进行中的顺位", async () => {
@@ -130,12 +204,13 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     const keeper = await actorOf(game, "守烬人");
 
     expect(await recordEmptyTurn(handle.db, state.game.id, keeper.id)).toBe(false);
-    expect(await clockOf(game)).toBe(1);
+    expect(await turnClockOf(game)).toBe(1);
+    expect(await roundClockOf(game)).toBe(0);
 
     await expect(emptyTurn(handle.db, game, { actors: [keeper.name] })).rejects.toThrow(
       "没有进行中的行动轮",
     );
-    expect(await clockOf(game)).toBe(1);
+    expect(await turnClockOf(game)).toBe(1);
   });
 
   it("提示词读到的「现在」是当前时刻，落账后进入下一刻", async () => {

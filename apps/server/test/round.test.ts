@@ -409,11 +409,11 @@ describe.skipIf(!testDatabaseUrl)("action round", () => {
     expect(await listGameMessages(handle.db, gameId)).toEqual([]);
 
     // 同一格重复记空回合直接拒绝：不再推进时钟。
-    const beforeRepeat = (await getGameState(handle.db, game)).game.clock;
+    const beforeRepeat = (await getGameState(handle.db, game)).game.turnClock;
     await expect(emptyTurn(handle.db, game, { actors: [lead.actorName] })).rejects.toThrow(
       "已经走过当前回合顺位",
     );
-    expect((await getGameState(handle.db, game)).game.clock).toBe(beforeRepeat);
+    expect((await getGameState(handle.db, game)).game.turnClock).toBe(beforeRepeat);
 
     // 行动轮已收轮时一律拒绝。
     await completeRoundOp(handle.db, game, round.id);

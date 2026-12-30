@@ -373,7 +373,7 @@ function message(
   return {
     id: `crow-m${sequence}`,
     sequence,
-    clock: sequence,
+    turnClock: sequence,
     kind,
     stageId: "st-graveyard",
     sourceActorId: null,

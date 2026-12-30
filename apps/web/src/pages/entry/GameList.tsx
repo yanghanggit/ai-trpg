@@ -16,8 +16,8 @@ export default function GameList({ games, actionLabel, onChoose }: Props) {
           <div className="entry-row__main">
             <span className="entry-row__title">{game.name}</span>
             <span className="entry-row__meta">
-              {game.contentVersion} · 第 {game.clock} 回合 · {gameStatusLabel(game.status)} · 更新于{" "}
-              {formatEntryTime(game.updatedAt)}
+              {game.contentVersion} · 第 {game.roundClock} 行动轮 · 第 {game.turnClock} 刻 ·{" "}
+              {gameStatusLabel(game.status)} · 更新于 {formatEntryTime(game.updatedAt)}
             </span>
           </div>
           <div className="entry-row__actions">

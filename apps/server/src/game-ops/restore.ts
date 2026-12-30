@@ -159,7 +159,7 @@ const passageSchema = z.object({
 const messageSchema = z.object({
   id: uuid,
   sequence: z.number().int().nonnegative(),
-  clock: z.number().int().nonnegative(),
+  turnClock: z.number().int().nonnegative(),
   kind: z.string().min(1),
   stageId: uuid.nullable(),
   sourceActorId: uuid.nullable(),
@@ -177,7 +177,8 @@ const stateSchema = z.object({
     status: z.enum(["active", "closed"]),
     contentVersion: z.string().min(1),
     version: z.number().int().nonnegative(),
-    clock: z.number().int().nonnegative(),
+    turnClock: z.number().int().nonnegative(),
+    roundClock: z.number().int().nonnegative(),
     createdAt: moment,
     updatedAt: moment,
   }),
@@ -250,7 +251,7 @@ const roundTurnSchema = z.object({
   subjectId: z.string().min(1),
   subjectName: z.string().min(1),
   stageId: uuid.nullable(),
-  clock: z.number().int().nonnegative(),
+  turnClock: z.number().int().nonnegative(),
   at: moment,
 });
 
@@ -328,7 +329,8 @@ export type RestoreSnapshotResult = {
     name: string;
     status: GameStatus;
     contentVersion: string;
-    clock: number;
+    turnClock: number;
+    roundClock: number;
     createdAt: string;
     updatedAt: string;
   };
@@ -420,7 +422,8 @@ export async function restoreSnapshotOp(
       status: "active",
       contentVersion: state.game.contentVersion,
       version: state.game.version,
-      clock: state.game.clock,
+      turnClock: state.game.turnClock,
+      roundClock: state.game.roundClock,
       entitySeq: highestEntitySeq(state),
       createdAt: now,
       updatedAt: now,
@@ -614,7 +617,7 @@ export async function restoreSnapshotOp(
       id: randomUUID(),
       gameId,
       sequence: message.sequence,
-      clock: message.clock,
+      turnClock: message.turnClock,
       kind: message.kind,
       stageId: message.stageId === null ? null : remap(message.stageId),
       sourceActorId: message.sourceActorId === null ? null : remap(message.sourceActorId),
@@ -674,7 +677,7 @@ export async function restoreSnapshotOp(
         subjectId: turn.kind === "world" ? turn.subjectId : remap(turn.subjectId),
         subjectName: turn.subjectName,
         stageId: turn.stageId === null ? null : remap(turn.stageId),
-        clock: turn.clock,
+        turnClock: turn.turnClock,
         at: new Date(turn.at),
       }));
       for (const chunk of chunked(turnRows, 200)) {

@@ -1,5 +1,5 @@
-import { renderTurnClock } from "../../kernel/clock";
 import type { GameStateSlice } from "../../kernel/game-state";
+import { renderTurnClock } from "../../kernel/turn-clock";
 import { isAlive } from "../../lookup";
 import { DEFAULT_WORLD_MAX_ITERATIONS } from "../loop-defaults";
 import { WORLD_TOOL_NAMES } from "./tool-names";
@@ -48,7 +48,7 @@ ${stage.environment}
   return `# 世界状态
 
 ## 当前时间
-${renderTurnClock(state.game.clock)}
+${renderTurnClock(state.game.turnClock)}
 
 ## 世界
 ${state.world.name}

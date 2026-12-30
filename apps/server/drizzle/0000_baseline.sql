@@ -6,7 +6,7 @@ CREATE TABLE "round_turns" (
 	"subject_id" text NOT NULL,
 	"subject_name" text NOT NULL,
 	"stage_id" uuid,
-	"clock" integer NOT NULL,
+	"turn_clock" integer NOT NULL,
 	"at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
@@ -220,7 +220,7 @@ CREATE TABLE "game_messages" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"game_id" uuid NOT NULL,
 	"sequence" integer NOT NULL,
-	"clock" integer NOT NULL,
+	"turn_clock" integer NOT NULL,
 	"kind" text NOT NULL,
 	"stage_id" uuid,
 	"source_actor_id" uuid,
@@ -249,7 +249,8 @@ CREATE TABLE "games" (
 	"abandoned_at" timestamp with time zone,
 	"content_version" text NOT NULL,
 	"version" integer DEFAULT 0 NOT NULL,
-	"clock" integer DEFAULT 0 NOT NULL,
+	"turn_clock" integer DEFAULT 0 NOT NULL,
+	"round_clock" integer DEFAULT 0 NOT NULL,
 	"entity_seq" integer DEFAULT 0 NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL

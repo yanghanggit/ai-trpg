@@ -91,13 +91,13 @@ export async function listRoundTurns(executor: Executor, roundId: string): Promi
     .orderBy(asc(roundTurns.seq));
 }
 
-/** 账上一行的草稿：层次、主体与落账后的时刻由调用方给。 */
+/** 账上一行的草稿：层次、主体与落账后的回合时刻由调用方给。 */
 export type RoundTurnDraft = {
   kind: RoundTurnKind;
   subjectId: string;
   subjectName: string;
   stageId?: string | null;
-  clock: number;
+  turnClock: number;
 };
 
 /**
@@ -118,7 +118,7 @@ export async function appendRoundTurn(
     subjectId: draft.subjectId,
     subjectName: draft.subjectName,
     stageId: draft.stageId ?? null,
-    clock: draft.clock,
+    turnClock: draft.turnClock,
     at: now,
   });
 }

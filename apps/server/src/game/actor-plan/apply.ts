@@ -26,7 +26,7 @@ import { renderSpeechExample, selectSpeechExample } from "../memory/speech-examp
 import { describeMemoryState } from "../memory/state-note";
 import { appendMemoryMessages, loadAgentMemory } from "../memory/store";
 import { setActorConcealed } from "../persistence/actors";
-import { advanceGameClock } from "../persistence/games";
+import { advanceTurnClock } from "../persistence/games";
 import { consumeTurnPlanInTx } from "../persistence/plans";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import { upsertSignatureName } from "../persistence/signature-names";
@@ -224,7 +224,7 @@ async function runActorPlanTransaction(
             metadata,
           },
         ],
-        { at: game.clock },
+        { at: game.turnClock },
       );
     };
 
@@ -295,11 +295,11 @@ async function runActorPlanTransaction(
       return { ok: true };
     }
 
-    // 计划通过校验的那一刻推进时钟：此后这一回合写的记忆落在新的一刻，而上面被拒的
+    // 计划通过校验的那一刻推进回合时刻：此后这一回合写的记忆落在新的一刻，而上面被拒的
     // 记忆仍落在旧的一刻。被拒的回合没有落账，时间就不应该过去。
-    // 动过 GameState（动作落账，或只改名写 `signatureNames`）才推版本，与时钟同一次写。
+    // 动过 GameState（动作落账，或只改名写 `signatureNames`）才推版本，与回合时刻同一次写。
     const now = new Date();
-    const clock = await advanceGameClock(tx, gameId, {
+    const turnClock = await advanceTurnClock(tx, gameId, {
       bumpVersion: resolved.actions.length > 0 || resolved.identities.length > 0,
       now,
     });
@@ -309,7 +309,7 @@ async function runActorPlanTransaction(
     await recordActorTurn(tx, gameId, actorRow.actor.id, {
       stage: { id: actorRow.stage.id, name: actorRow.stage.name },
       actor: { name: actorRow.actor.name, stageId: actorRow.actor.stageId },
-      clock,
+      turnClock,
     });
     const applied: {
       event: "applied";
@@ -530,7 +530,7 @@ async function runActorPlanTransaction(
         tx,
         memoryId,
         pendingMemory.map((message) => ({ type: "human" as const, ...message })),
-        { at: clock },
+        { at: turnClock },
       );
     }
 

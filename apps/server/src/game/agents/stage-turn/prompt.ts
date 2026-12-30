@@ -1,6 +1,6 @@
 import type { StageState } from "../../kernel/actor-state";
-import { renderTurnClock } from "../../kernel/clock";
 import type { GameStateSlice } from "../../kernel/game-state";
+import { renderTurnClock } from "../../kernel/turn-clock";
 import { isAlive } from "../../lookup";
 import { describeStageGates } from "../../stage-state/gates";
 import { describeStageZones } from "../../stage-state/zones";
@@ -114,7 +114,7 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿，角色 key：${actor.
   return `# 当前舞台
 
 ## 当前时间
-${renderTurnClock(context.clock)}
+${renderTurnClock(context.turnClock)}
 
 ## 舞台
 ${stage.name}

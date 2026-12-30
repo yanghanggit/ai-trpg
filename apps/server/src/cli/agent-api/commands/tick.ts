@@ -24,7 +24,8 @@ type Slot = {
 type Order = {
   id: string;
   status: "active" | "completed";
-  gameClock: number;
+  turnClock: number;
+  roundClock: number;
   gameVersion: number;
   slots: Slot[];
   /** 名单：每条车道第一个还没走过账的槽位；`line` 只有一条车道。 */
@@ -65,7 +66,7 @@ function unwrap<T>(payload: unknown, key: string): T {
 
 /** 行动轮概览：时刻、名次、执行方、这一轮走过没有，死者标 `†`。 */
 function tally(round: Order): string {
-  return `第 ${round.gameClock} 刻 | ${round.slots
+  return `第 ${round.roundClock} 行动轮 · 第 ${round.turnClock} 刻 | ${round.slots
     .map((slot, index) => {
       const mark = slot.alive ? "" : "†";
       const who = slot.control === "player" ? "玩家" : "agent";

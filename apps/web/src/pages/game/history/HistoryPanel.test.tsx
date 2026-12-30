@@ -11,7 +11,7 @@ function message(sequence: number, extra: Partial<GameMessage> = {}): GameMessag
   return {
     id: `m${sequence}`,
     sequence,
-    clock: sequence,
+    turnClock: sequence,
     kind: "say",
     stageId: "st1",
     sourceActorId: null,

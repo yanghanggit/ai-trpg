@@ -45,7 +45,7 @@ async function newGame(handle: DatabaseHandle, name: string): Promise<string> {
 }
 
 async function clockOf(handle: DatabaseHandle, slug: string): Promise<number> {
-  return (await getGameState(handle.db, slug)).game.clock;
+  return (await getGameState(handle.db, slug)).game.turnClock;
 }
 
 /** 记忆里某一类消息的原文。 */

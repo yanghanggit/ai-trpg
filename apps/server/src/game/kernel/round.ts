@@ -71,7 +71,8 @@ export type RoundSlotState = Omit<TurnOrderSlot, "stats"> & {
 /**
  * 一个行动轮：一份快照 + 从回合账折出来的读数（走得怎么样不存状态）。
  *
- * `gameClock` 归局：行动轮收轮、删掉、重开都不影响它。
+ * 两个时钟都归局：`turnClock` 按落账回合走一格，收轮、删掉、重开都不影响它；
+ * `roundClock` 只在收轮时走一格。
  */
 export type RoundState = {
   layout: TurnOrderLayout;
@@ -79,8 +80,10 @@ export type RoundState = {
   status: RoundStatus;
   createdAt: string;
   completedAt: string | null;
-  /** 局的时刻：回合落账时 +1，被拒的回合不动。 */
-  gameClock: number;
+  /** 回合时刻：回合落账时 +1，被拒的回合不动。 */
+  turnClock: number;
+  /** 行动轮时刻：收轮时 +1，开轮与删除不动。 */
+  roundClock: number;
   /** 读出这一刻的世界版本：客户端据此判断自己手上的视图过不过期。 */
   gameVersion: number;
   /** 快照（人与次序），按执行次序展开；`line` 的下标即名次。 */

@@ -80,7 +80,8 @@ function roundFixture(
     createdAt: "2026-01-02T10:00:00.000Z",
     completedAt: null,
     slots,
-    gameClock: 0,
+    turnClock: 0,
+    roundClock: 0,
     gameVersion: 0,
     nextActors:
       next === undefined
@@ -144,7 +145,8 @@ function laneRound(
     createdAt: "2026-01-02T10:00:00.000Z",
     completedAt: null,
     slots,
-    gameClock: 0,
+    turnClock: 0,
+    roundClock: 0,
     gameVersion: 0,
     nextActors,
     worldTurnPending: slots.length > 0 && slots.every((slot) => slot.acted),

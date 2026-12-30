@@ -15,7 +15,7 @@ function message(
   return {
     id: `m${sequence}`,
     sequence,
-    clock: sequence,
+    turnClock: sequence,
     kind,
     stageId: "st1",
     sourceActorId: null,

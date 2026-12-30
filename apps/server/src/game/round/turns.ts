@@ -1,14 +1,14 @@
 import type { Database } from "../../db/pool";
 import { GameError } from "../errors";
-import { advanceGameClock, lockGameRow, readGameClock } from "../persistence/games";
+import { advanceTurnClock, lockGameRow, readTurnClock } from "../persistence/games";
 import {
   appendRoundTurn,
   findActiveRound,
   listRoundTurns,
-  markRoundCompleted,
   readActorForLedger,
 } from "../persistence/rounds";
 import type { Executor } from "../persistence/rows";
+import { completeActiveRound } from "./close";
 import { foldTurns, slotsOf } from "./snapshot";
 
 /**
@@ -40,8 +40,8 @@ export async function recordActorTurn(
     stage?: { id: string; name: string };
     /** 已读到的 actor；省略则回库读。 */
     actor?: { name: string; stageId: string | null };
-    /** 本回合时刻；省略则回库读时钟。 */
-    clock?: number;
+    /** 本回合的回合时刻；省略则回库读时钟。 */
+    turnClock?: number;
   } = {},
 ): Promise<boolean> {
   const round = await findActiveRound(executor, gameId);
@@ -60,7 +60,7 @@ export async function recordActorTurn(
     subjectId: actorId,
     subjectName: actor.name,
     stageId: options.stage?.id ?? actor.stageId,
-    clock: options.clock ?? (await readGameClock(executor, gameId)),
+    turnClock: options.turnClock ?? (await readTurnClock(executor, gameId)),
   });
   return true;
 }
@@ -75,12 +75,12 @@ export async function recordEmptyTurn(
   actorId: string,
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
-    await advanceGameClock(tx, gameId);
+    await advanceTurnClock(tx, gameId);
     return recordActorTurn(tx, gameId, actorId, { kind: "empty" });
   });
 }
 
-/** 对外空回合的落账点：在同一事务里校验行动轮与槽位、推进时钟、记一笔 `empty`；重复调用直接拒绝。 */
+/** 对外空回合的落账点：在同一事务里校验行动轮与槽位、推进回合时刻、记一笔 `empty`；重复调用直接拒绝。 */
 export async function recordEmptyTurnInRound(
   db: Database,
   gameId: string,
@@ -104,7 +104,7 @@ export async function recordEmptyTurnInRound(
     if (foldTurns(await listRoundTurns(tx, round.id)).acted.has(actor.id)) {
       throw new GameError("invalid_state", `actor 已经走过当前回合顺位: ${actor.name}`);
     }
-    await advanceGameClock(tx, gameId);
+    await advanceTurnClock(tx, gameId);
     return recordActorTurn(tx, gameId, actor.id, { kind: "empty" });
   });
 }
@@ -128,7 +128,7 @@ export async function recordStageTurn(
     subjectId: stage.id,
     subjectName: stage.name,
     stageId: stage.id,
-    clock: await readGameClock(executor, gameId),
+    turnClock: await readTurnClock(executor, gameId),
   });
 }
 
@@ -151,7 +151,7 @@ export async function recordWorldTurn(
     kind: "world",
     subjectId: "world",
     subjectName: worldName,
-    clock: await readGameClock(executor, gameId),
+    turnClock: await readTurnClock(executor, gameId),
   });
-  await markRoundCompleted(executor, round.id);
+  await completeActiveRound(executor, gameId, round.id);
 }

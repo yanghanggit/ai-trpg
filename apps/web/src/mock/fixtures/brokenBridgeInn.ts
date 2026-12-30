@@ -935,7 +935,7 @@ function message(
   return {
     id: `inn-m${sequence}`,
     sequence,
-    clock: sequence,
+    turnClock: sequence,
     kind,
     stageId: "st1",
     sourceActorId: null,
