@@ -32,9 +32,8 @@
   isolation: isolate;
 }
 
-/* 胶囊：舞台珠子与卡槽头顶共用。尺寸由各自的修饰类调。 */
-.stage-badge,
-.passage-gate__capsule {
+/* 舞台珠子：绝对定位在画布中心；悬停整颗抬起。 */
+.stage-badge {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -68,9 +67,10 @@
   box-shadow: 0 12px 26px rgb(0 0 0 / 45%);
 }
 
-/* 屋里的区域：子区域板 + 板上方的名字便签。
-   整组由 `stageView` 定位，点位是整组中心；右下内距恒给盖牌留位。 */
-.zone-group {
+/* 屋里的区域与桌沿的通路：一块板 + 板上方的标题便签。
+   整组由 `stageView` 定位，点位是整组中心。 */
+.zone-group,
+.gate-group {
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -79,7 +79,9 @@
   transform: translate(-50%, -50%);
 }
 
-.zone-board {
+/* 板：卡位单行排开；右下内距恒含盖牌伸出的一块，盖牌出现不改板面积。 */
+.zone-board,
+.gate-board {
   --card-zoom: var(--card-zoom-stage);
   --zone-pad: calc(12px * var(--card-zoom-stage));
   --slot-gap: calc(12px * var(--card-zoom-stage));
@@ -90,7 +92,6 @@
   position: relative;
   display: flex;
   padding: var(--zone-pad);
-  /* 盖牌伸出的一块恒算在板里，盖牌出现不改板面积。 */
   padding-right: calc(var(--zone-pad) + var(--cover-dx) + var(--cover-slack));
   padding-bottom: calc(var(--zone-pad) + var(--cover-dy) + var(--cover-slack));
   border: 1px solid rgb(168 186 210 / 38%);
@@ -106,13 +107,20 @@
     box-shadow 140ms ease;
 }
 
-/* 板是这一组的手柄：悬停时描边亮一点。 */
+/* 空区域板：没有盖牌可盖，不留盖牌位。 */
+.zone-board--empty {
+  padding-right: var(--zone-pad);
+  padding-bottom: var(--zone-pad);
+}
+
+/* 区域板是这一组的手柄：悬停时描边亮一点。 */
 .zone-board:hover {
   border-color: rgb(224 163 92 / 55%);
 }
 
-/* 板面按钮铺满整块板；道具卡位覆在它上面，各自吃点击。 */
-.zone-board__surface {
+/* 板面按钮铺满整块板；槽与道具卡位覆在它上面，各自吃点击。 */
+.zone-board__surface,
+.gate-board__surface {
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -122,21 +130,26 @@
   border: 0;
   border-radius: inherit;
   background: transparent;
-  cursor: grab;
+  cursor: pointer;
   outline: none;
 }
 
-.zone-board__surface:focus-visible {
+.zone-board__surface {
+  cursor: grab;
+}
+
+.zone-board__surface:focus-visible,
+.gate-board__surface:focus-visible {
   box-shadow: inset 0 0 0 2px rgb(224 163 92 / 55%);
 }
 
-/* 空板：没有盖牌可盖，不留盖牌位，只摆一只空卡位。 */
-.zone-board--empty {
-  padding-right: var(--zone-pad);
-  padding-bottom: var(--zone-pad);
+/* 通路板本身也可点开浮窗：悬停时整块板描边点亮。 */
+.gate-board:hover {
+  border-color: rgb(224 163 92 / 55%);
 }
 
-.zone-board__slots {
+.zone-board__slots,
+.gate-board__slots {
   position: relative;
   z-index: 1;
   display: flex;
@@ -158,7 +171,7 @@
 }
 
 /* 板上方的标题式标注，不可交互。 */
-.zone-title {
+.stage-title {
   display: inline-block;
   box-sizing: border-box;
   height: calc(30px * var(--card-zoom-stage));
@@ -178,7 +191,25 @@
   box-shadow: 0 4px 10px rgb(0 0 0 / 30%);
 }
 
-/* 正在拖这一组：整组一起走，板换抓取光标、投影再压深一点。 */
+/* 通路标题便签：门名 + 方向/状态标签排在一行。 */
+.gate-title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(7px * var(--card-zoom-stage));
+  max-width: calc(360px * var(--card-zoom-stage));
+  padding: 0 calc(12px * var(--card-zoom-stage));
+}
+
+.gate-title__name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 正在拖区域这一组：整组一起走，板换抓取光标、投影再压深一点。 */
 .zone-group--dragging .zone-board,
 .zone-group--dragging .zone-board__surface {
   cursor: grabbing;
@@ -190,80 +221,8 @@
     0 24px 48px rgb(0 0 0 / 55%);
 }
 
-/* 把儿：贴卡的右缘、纵向居中，点一下开合屉；上面写件数。
-   它不在卡里——卡是按钮，按钮不能套按钮。 */
-.zone-pull {
-  position: absolute;
-  left: calc(100% + 10px);
-  top: 50%;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: calc(6px * var(--card-zoom-stage));
-  height: calc(34px * var(--card-zoom-stage));
-  padding: 0 calc(11px * var(--card-zoom-stage));
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgb(20 26 34 / 96%), rgb(11 15 21 / 96%));
-  color: var(--muted);
-  font: inherit;
-  font-size: calc(14px * var(--card-zoom-stage));
-  line-height: 1;
-  cursor: pointer;
-  transform: translateY(-50%);
-  box-shadow: 0 6px 14px rgb(0 0 0 / 45%);
-}
-
-.zone-pull:hover,
-.zone-pull:focus,
-.zone-pull--open {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.zone-pull__arrow {
-  font-size: calc(19px * var(--card-zoom-stage));
-  transition: transform 140ms ease;
-}
-
-.zone-pull--open .zone-pull__arrow {
-  transform: rotate(180deg);
-}
-
-/* 屉：通路卡右侧的托盘；道具单行排开，宽随件数长，高是一张卡加内边距。
-   `left` 让出把儿占的那一段。
-   与卡对齐的是屉里的道具，不是托盘外框：托盘往上让出一个内距，卡的上沿就是道具的上沿。
-   盖着牌时把内距按盖牌错开的那一块让出来（`--planned`）：牌不上进托盘边框，
-   没有盖牌时托盘就贴着道具卡，不留空档。 */
-.zone-tray {
-  --tray-pad: 12px;
-  --tray-card-w: calc(var(--card-w) * var(--card-zoom-stage));
-  --cover-dx: calc(var(--tray-card-w) * 0.2);
-  --cover-dy: calc(var(--tray-card-w) * 0.5);
-  --cover-slack: calc(var(--tray-card-w) * 0.1);
-  position: absolute;
-  left: calc(100% + 56px);
-  top: calc(-1 * var(--tray-pad));
-  display: flex;
-  gap: 12px;
-  padding: var(--tray-pad);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background:
-    radial-gradient(120% 90% at 50% 0%, rgb(224 163 92 / 7%), transparent 65%),
-    linear-gradient(180deg, rgb(9 13 18 / 88%), rgb(13 18 25 / 82%));
-  box-shadow:
-    inset 0 1px 0 rgb(230 237 243 / 6%),
-    inset 0 26px 50px rgb(0 0 0 / 50%),
-    0 18px 36px rgb(0 0 0 / 35%);
-}
-
-.zone-tray--planned {
-  padding-right: calc(var(--tray-pad) + var(--cover-dx) + var(--cover-slack));
-  padding-bottom: calc(var(--tray-pad) + var(--cover-dy) + var(--cover-slack));
-}
-
-.stage-canvas .zone-tray__item {
+/* 道具卡位：pickup 牌的落点，也可能被盖牌叠住。 */
+.stage-canvas .stage-item {
   --card-zoom: var(--card-zoom-stage);
   flex: none;
   transition:
@@ -272,21 +231,19 @@
     box-shadow 140ms ease;
 }
 
-/* 屉里的一件：它同时是 pickup 牌的落点，所以定位与叠放放在这一层。 */
-.zone-tray__slot {
+.stage-item-slot {
   position: relative;
   flex: none;
 }
 
 /* 拖着一张牌悬在它上面：这一件就是落点。 */
-.stage-canvas .zone-tray__item--over {
+.stage-canvas .stage-item--over {
   border-color: var(--accent);
   box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
 }
 
-/* 盖牌：与底牌同一尺寸，向右下错开、微微转一点——一张牌搭在另一张上。
-   底牌上半那两行（类型与名字）照旧露在外面：字号、位置都不动。 */
-.stage-canvas .zone-tray__cover {
+/* 盖牌：与底牌同一尺寸，向右下错开、微微转一点——一张牌搭在另一张上。 */
+.stage-canvas .stage-item__cover {
   --card-zoom: var(--card-zoom-stage);
   position: absolute;
   top: var(--cover-dy);
@@ -296,30 +253,29 @@
   box-shadow: 0 20px 38px rgb(0 0 0 / 55%);
 }
 
-/* 悬上去抬一点：transform 已经用来转了，这里接着写。 */
-.stage-canvas .zone-tray__cover:hover,
-.stage-canvas .zone-tray__cover:focus {
+.stage-canvas .stage-item__cover:hover,
+.stage-canvas .stage-item__cover:focus {
   transform: rotate(7deg) translateY(-3px);
 }
 
 /* 拖起来的那一张交给浮层：原位只留一个虚影，免得看起来有两张。 */
-.stage-canvas .zone-tray__cover--dragging,
-.stage-canvas .zone-tray__cover--dragging:hover {
+.stage-canvas .stage-item__cover--dragging,
+.stage-canvas .stage-item__cover--dragging:hover {
   opacity: 0.3;
   transform: rotate(7deg);
   box-shadow: none;
 }
 
-.stage-canvas .zone-tray__item:hover,
-.stage-canvas .zone-tray__item:focus {
+.stage-canvas .stage-item:hover,
+.stage-canvas .stage-item:focus {
   border-color: var(--accent);
   transform: translateY(-2px);
   box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
 }
 
 /* 盖着的时候底牌不再上浮：两张牌之间的相对位置由这套样式定。 */
-.stage-canvas .zone-tray__slot--covered .zone-tray__item:hover,
-.stage-canvas .zone-tray__slot--covered .zone-tray__item:focus {
+.stage-canvas .stage-item-slot--covered .stage-item:hover,
+.stage-canvas .stage-item-slot--covered .stage-item:focus {
   transform: none;
   box-shadow: var(--card-shadow);
 }
@@ -332,44 +288,28 @@
   border-radius: 50%;
 }
 
-/* 卡槽记号：通着是箭头，封着是禁行记号。 */
-.passage-gate__mark {
-  flex: none;
-  width: 12px;
-  height: 12px;
-}
-
-.stage-badge__label,
-.passage-gate__name {
+.stage-badge__label {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.stage-badge__count,
-.passage-gate__meta {
+.stage-badge__count {
   color: var(--muted);
   font-size: 11px;
   font-weight: 400;
 }
 
-/* ---------------------------------------------------------------- 卡槽 */
+/* ---------------------------------------------------------------- 通路默认槽 */
 
-/* 通路整组：槽口与它右侧的道具屉一起按槽心定位。 */
-.gate-group {
-  position: absolute;
-  transform: translate(-50%, -50%);
-}
-
-/* 卡槽：槽口与角色卡同尺寸，槽沿在卡外一圈。
-   空槽内凹；封着时槽沿虚线、槽里放锁，不做吸附。
-   槽口写成一张牌：`content-box` + `padding: var(--recess-rim)`，边框在卡外。 */
+/* 通路默认槽：与道具卡同尺寸，槽沿收在卡位内。
+   空槽内凹；封着时槽沿虚线、槽里放锁，不做吸附。 */
 .stage-canvas .passage-gate {
-  --recess-rim: 6px;
+  --card-zoom: var(--card-zoom-stage);
   position: relative;
-  box-sizing: content-box;
+  display: block;
   width: calc(var(--card-w) * var(--card-zoom-stage));
   aspect-ratio: var(--card-aspect);
-  padding: var(--recess-rim);
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: calc(16px * var(--card-zoom-stage));
   background: rgb(11 15 20 / 45%);
@@ -383,29 +323,18 @@
     box-shadow 140ms ease;
 }
 
-/* 卡槽头顶的信息键，比舞台珠子小一档。 */
-.passage-gate__capsule {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  gap: 7px;
-  padding: 5px 10px;
-  font-size: 12.5px;
-  transform: translateX(-50%);
-  transition:
-    border-color 140ms ease,
-    color 140ms ease,
-    box-shadow 140ms ease;
-}
-
-/* 槽口。 */
+/* 槽口：标签与锁都收在里面。 */
 .passage-gate__recess {
   position: absolute;
-  inset: var(--recess-rim);
-  display: grid;
-  place-items: center;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8px * var(--card-zoom-stage));
+  padding: calc(12px * var(--card-zoom-stage));
   overflow: hidden;
-  border-radius: calc(12px * var(--card-zoom-stage));
+  border-radius: calc(15px * var(--card-zoom-stage));
   background: linear-gradient(180deg, rgb(0 0 0 / 46%), rgb(0 0 0 / 24%));
   box-shadow:
     inset 0 10px 20px rgb(0 0 0 / 45%),
@@ -413,6 +342,45 @@
   transition:
     background 140ms ease,
     box-shadow 140ms ease;
+}
+
+/* 方向记号：通着是箭头，封着是禁行记号。 */
+.passage-gate__mark {
+  flex: none;
+  width: calc(14px * var(--card-zoom-stage));
+  height: calc(14px * var(--card-zoom-stage));
+}
+
+/* 标题便签上的方向与状态标签：小矩形标签，不是胶囊。 */
+.gate-tag {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 calc(6px * var(--card-zoom-stage));
+  border: 1px solid var(--line);
+  border-radius: calc(3px * var(--card-zoom-stage));
+  background: rgb(18 25 34 / 80%);
+  color: var(--text);
+  font-size: calc(12px * var(--card-zoom-stage));
+  line-height: calc(20px * var(--card-zoom-stage));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gate-tag--open {
+  border-color: rgb(224 163 92 / 45%);
+  color: var(--accent);
+}
+
+.gate-tag--sealed {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.gate-tag--armed {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgb(224 163 92 / 12%);
 }
 
 /* 封着的槽。 */
@@ -429,8 +397,8 @@
 .passage-gate__lock {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: calc(30px * var(--card-zoom-stage));
+  height: calc(30px * var(--card-zoom-stage));
   border: 1px solid var(--line);
   border-radius: 999px;
   background: rgb(18 25 34 / 92%);
@@ -439,13 +407,8 @@
 }
 
 .passage-gate__lock svg {
-  width: 17px;
-  height: 17px;
-}
-
-.passage-gate--sealed .passage-gate__capsule {
-  border-style: dashed;
-  opacity: 0.78;
+  width: calc(16px * var(--card-zoom-stage));
+  height: calc(16px * var(--card-zoom-stage));
 }
 
 /* 能攒计划时，开着的槽沿点亮。 */
@@ -477,32 +440,16 @@
     inset 0 0 0 1px rgb(224 163 92 / 55%);
 }
 
-.passage-gate--over .passage-gate__capsule {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-/* 攒下这一趟：槽沿点亮，胶囊写目的地。 */
+/* 攒下这一趟：槽沿点亮。 */
 .stage-canvas .passage-gate--armed {
   border-color: #e0a35c99;
 }
 
-.passage-gate--armed .passage-gate__capsule {
-  border-color: #e0a35c99;
-  color: var(--accent);
-}
-
-/* 悬停只点亮槽沿与胶囊，不放大。放在状态之后，封着/已攒下也要亮。 */
+/* 悬停只点亮槽沿，不放大。放在状态之后，封着/已攒下也要亮。 */
 .stage-canvas .passage-gate:hover,
 .stage-canvas .passage-gate:focus {
   border-color: var(--accent);
   box-shadow: 0 18px 34px rgb(0 0 0 / 40%);
-}
-
-.stage-canvas .passage-gate:hover .passage-gate__capsule,
-.stage-canvas .passage-gate:focus .passage-gate__capsule {
-  border-color: var(--accent);
-  color: var(--accent);
 }
 
 /* 区域浮窗里的一行联通：这东西是通到别处去的那一头。 */

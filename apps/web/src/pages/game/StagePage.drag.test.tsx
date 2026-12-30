@@ -206,7 +206,7 @@ describe("StagePage：拖自己的卡到门上", () => {
       planMove: plan,
     });
 
-    const slot = layout.gates.get("tower-door");
+    const slot = layout.gateSlots.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
@@ -247,7 +247,7 @@ describe("StagePage：拖自己的卡到门上", () => {
       planMove: plan,
     });
 
-    const slot = layout.gates.get("tower-door");
+    const slot = layout.gateSlots.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
@@ -271,7 +271,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     const plan = vi.fn();
     renderGame("active", { order: orderOnMeInView(), draft: draftWith(), planMove: plan });
 
-    const sealed = layout.gates.get("wall-gap");
+    const sealed = layout.gateSlots.get("wall-gap");
     if (sealed === undefined) {
       throw new Error("fixture 里没有石缝");
     }
@@ -320,7 +320,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     const plan = vi.fn();
     renderGame("active", { order: orderOnMeInView(), draft: draftWith(), planMove: plan });
 
-    const slot = layout.gates.get("tower-door");
+    const slot = layout.gateSlots.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
@@ -333,7 +333,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     const plan = vi.fn();
     renderGame("active", { draft: draftWith(), planMove: plan });
 
-    const slot = layout.gates.get("tower-door");
+    const slot = layout.gateSlots.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
@@ -359,7 +359,7 @@ describe("StagePage：拖自己的卡到门上", () => {
       />,
     );
 
-    const slot = layout.gates.get("tower-door");
+    const slot = layout.gateSlots.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
@@ -396,7 +396,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     ).toContain("从石缝出去");
   });
 
-  it("攒下之后：胶囊写目的地，我的卡整张嵌在槽心，不歪", () => {
+  it("攒下之后：标题便签写目的地，我的卡整张嵌在槽心，不歪", () => {
     renderGame("active", {
       order: orderOnMeInView(),
       draft: draftWith({
@@ -413,10 +413,11 @@ describe("StagePage：拖自己的卡到门上", () => {
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const slot = within(canvas).getByRole("button", { name: /通路\s*塔门/ });
-    // 胶囊写目的地；「待出发」只在可读名里。
+    // 标题便签上写目的地；「待出发」只在可读名里。
     expect(slot).toHaveClass("passage-gate--armed");
-    expect(slot).toHaveTextContent("去 守夜塔");
-    expect(slot).toHaveTextContent("从塔门");
+    const title = slot.closest(".gate-group")?.querySelector(".gate-title");
+    expect(title).toHaveTextContent("去 守夜塔");
+    expect(title).not.toHaveTextContent("从塔门");
     expect(slot.getAttribute("aria-label")).toContain("待出发");
 
     const self = within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ });
@@ -450,7 +451,7 @@ describe("StagePage：拖自己的卡到门上", () => {
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const self = within(canvas).getByRole("button", { name: /主角\s*拾骨人伊莱/ });
-    const slot = layout.gates.get("tower-door");
+    const slot = layout.gateSlots.get("tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里没有塔门");
     }
@@ -469,7 +470,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     expect(plan).toHaveBeenLastCalledWith(null);
   });
 
-  it("攒下了一趟：槽和胶囊挂着它，键上写这一趟", () => {
+  it("攒下了一趟：槽挂着它，键上写这一趟", () => {
     renderGame("active", {
       order: orderOnMeInView(),
       play: { pending: false, onStep: vi.fn() },

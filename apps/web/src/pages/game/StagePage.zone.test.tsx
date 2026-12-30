@@ -50,22 +50,37 @@ describe("StagePage：区域与出口", () => {
     expect(screen.queryByText("旧骨哨")).not.toBeInTheDocument();
   });
 
-  it("通路是一只卡槽：胶囊写名字与去处，封着的槽里放一枚锁", () => {
+  it("通路是一块板：门名与方向状态在标题便签上，封着的槽里放一枚锁", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const slot = within(canvas).getByRole("button", { name: /通路\s*塔门/ });
-    // 槽不是卡。
+    // 槽不是卡，卡面不写方向与状态。
     expect(slot).toHaveClass("passage-gate");
     expect(slot).not.toHaveClass("card");
-    expect(slot).toHaveTextContent("塔门");
-    expect(slot).toHaveTextContent("守夜塔 · 通着");
+    expect(slot).not.toHaveTextContent("通往");
+    const title = slot.closest(".gate-group")?.querySelector(".gate-title");
+    expect(title).toHaveTextContent("塔门");
+    expect(title).toHaveTextContent("通往 守夜塔");
+    expect(title).toHaveTextContent("通着");
+    expect(slot.closest(".gate-group")?.querySelector(".gate-board")).not.toBeNull();
     expect(slot.querySelector(".passage-gate__lock")).toBeNull();
+    // 点板子空白处同样开这扇门的浮窗（与区域板一致）。
+    fireEvent.click(within(canvas).getByRole("button", { name: "通路板 塔门" }));
+    expect(screen.getByRole("dialog", { name: "塔门" })).toHaveTextContent(
+      "门锁着，锁孔里塞着黑蜡。",
+    );
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "塔门" })).getByRole("button", { name: "关闭" }),
+    );
 
     // 封着的槽有锁；没去过只写展示占位。
     const gap = within(canvas).getByRole("button", { name: /通路\s*石缝/ });
     expect(gap).toHaveClass("passage-gate--sealed");
-    expect(gap).toHaveTextContent("未探明地点#5 · 封着");
+    const gapTitle = gap.closest(".gate-group")?.querySelector(".gate-title");
+    expect(gapTitle).toHaveTextContent("石缝");
+    expect(gapTitle).toHaveTextContent("通往 未探明地点#5");
+    expect(gapTitle).toHaveTextContent("封着");
     expect(gap.querySelector(".passage-gate__lock")).not.toBeNull();
   });
 
@@ -79,31 +94,32 @@ describe("StagePage：区域与出口", () => {
     expect(pole).toHaveClass("zone-board__surface");
     expect(pole.closest(".zone-board")).not.toBeNull();
     // 名字便签挂在板上方，只是标注不是按钮。
-    expect(pole.closest(".zone-group")?.querySelector(".zone-title")).toHaveTextContent(
+    expect(pole.closest(".zone-group")?.querySelector(".stage-title")).toHaveTextContent(
       "最高的木杆",
     );
-    expect(pole.closest(".zone-group")?.querySelector(".zone-title")?.closest("button")).toBeNull();
+    expect(
+      pole.closest(".zone-group")?.querySelector(".stage-title")?.closest("button"),
+    ).toBeNull();
     // 板上直接摆着道具卡位，不再有侧屉与把儿。
-    expect(canvas.querySelector(".zone-tray")).toBeNull();
     expect(within(canvas).queryByRole("button", { name: /最高的木杆 · 道具/ })).toBeNull();
 
     const item = within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ });
     expect(item).toHaveClass("card");
-    expect(item).toHaveClass("zone-tray__item");
+    expect(item).toHaveClass("stage-item");
     // 归属由区域板表达，卡面不再写一行「放在…上」。
     expect(item).not.toHaveTextContent("放在");
     expect(item.closest(".zone-board")).not.toBeNull();
-    expect(canvas.querySelectorAll(".zone-board .zone-tray__item")).toHaveLength(1);
+    expect(canvas.querySelectorAll(".zone-board .stage-item")).toHaveLength(1);
 
     // 空区域只有一只空卡位。
     const pit = within(canvas).getByRole("button", { name: "区域 新挖的坑 · 空着" });
     expect(pit).toHaveClass("zone-board__surface");
     expect(pit.closest(".zone-board")?.classList.contains("zone-board--empty")).toBe(true);
-    expect(pit.closest(".zone-group")?.querySelector(".zone-title")).toHaveTextContent("新挖的坑");
+    expect(pit.closest(".zone-group")?.querySelector(".stage-title")).toHaveTextContent("新挖的坑");
     expect(pit.closest(".zone-group")?.querySelector(".zone-board__slot--empty")).toHaveTextContent(
       "空着",
     );
-    expect(pit.closest(".zone-group")?.querySelector(".zone-tray__item")).toBeNull();
+    expect(pit.closest(".zone-group")?.querySelector(".stage-item")).toBeNull();
 
     // 空区域点开的仍是那处地方的浮窗。
     fireEvent.click(pit);
@@ -162,15 +178,20 @@ describe("StagePage：区域与出口", () => {
   it("没去过的舞台真名：开关关着写展示占位，打开后通路、浮窗与世界地图写真名", () => {
     const { unmount } = renderGame("active", { roster });
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    expect(within(canvas).getByRole("button", { name: /通路\s*石缝/ })).toHaveTextContent(
-      "未探明地点#5 · 封着",
-    );
+    const placeholderTitle = within(canvas)
+      .getByRole("button", { name: /通路\s*石缝/ })
+      .closest(".gate-group")
+      ?.querySelector(".gate-title");
+    expect(placeholderTitle).toHaveTextContent("通往 未探明地点#5");
+    expect(placeholderTitle).toHaveTextContent("封着");
     unmount();
 
     renderGame("active", { roster, revealStageNames: true });
     const debugCanvas = screen.getByRole("region", { name: "当前舞台" });
     const gap = within(debugCanvas).getByRole("button", { name: /通路\s*石缝/ });
-    expect(gap).toHaveTextContent("封尸窖 · 封着");
+    const gapTitle = gap.closest(".gate-group")?.querySelector(".gate-title");
+    expect(gapTitle).toHaveTextContent("通往 封尸窖");
+    expect(gapTitle).toHaveTextContent("封着");
     expect(gap).toHaveAccessibleName(/通往 封尸窖 · 封着/);
 
     fireEvent.click(gap);

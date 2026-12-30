@@ -76,9 +76,9 @@
   .stage-canvas .actor-card,
   .stage-badge,
   .zone-board,
-  .stage-canvas .zone-tray__item,
+  .gate-board,
+  .stage-canvas .stage-item,
   .passage-gate,
-  .passage-gate__capsule,
   .passage-gate__recess,
   .map-marker {
     transition: none;
@@ -97,8 +97,8 @@
     transform: translate(-50%, -50%);
   }
 
-  .stage-canvas .zone-tray__item:hover,
-  .stage-canvas .zone-tray__item:focus {
+  .stage-canvas .stage-item:hover,
+  .stage-canvas .stage-item:focus {
     transform: none;
   }
 }

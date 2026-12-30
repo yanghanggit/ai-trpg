@@ -20,8 +20,8 @@ import ActorCard from "./ActorCard";
 import AnnounceCard from "./AnnounceCard";
 import DialoguePile from "./DialoguePile";
 import { STAGE_SURFACE_DROP_ID } from "./dropIntent";
-import GateCard from "./GateCard";
-import type { PickupContainer, PickupPlan, StageItem } from "./PickupTray";
+import GateBoard from "./GateBoard";
+import type { PickupContainer, PickupPlan, StageItem } from "./StageItemSlot";
 import {
   COVER_DX,
   COVER_DY,
@@ -579,7 +579,7 @@ export default function StageCanvas({
           // 能攒计划时，开着的槽显示落点。
           const showSlot = live?.kind === "actor" && live.actorId === viewer.actorId && moveAllowed;
           return (
-            <GateCard
+            <GateBoard
               key={gate.key}
               gate={gate}
               point={layout.gates.get(gate.key)}

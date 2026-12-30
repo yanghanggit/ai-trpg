@@ -3,11 +3,11 @@ import type { GameView } from "../../../features/games/useGameView";
 /**
  * 舞台画布上的坐标：确定性纯函数，同一份投影永远摆出同一张画布。
  *
- * 世界原点在画布中心：舞台胶囊钉在桌心，卡槽钉在它上方一条带里，屋里的区域与在场角色
- * 分列两侧、贴着这两块柱子的外沿——三者的位置互不相邻，所以永远不叠。
+ * 世界原点在画布中心：舞台胶囊钉在桌心，通路板分列桌心上下两带，屋里的区域与在场角色
+ * 分列两侧——三者的位置互不相邻，所以永远不叠。
  * 坐标不进契约、也不存状态：换一份投影才重排（拖动只改视口）。
  *
- * 这是**初始**排布：角色卡可以被玩家拖到别处，那份覆盖活在页面里（`useStageLayout`），
+ * 这是**初始**排布：角色卡与区域板可以被玩家拖到别处，那份覆盖活在页面里（`useStageLayout`），
  * 不回来改这里——所以同一份投影永远还是摆出同一张画布。
  */
 export type StagePoint = { x: number; y: number };
@@ -15,7 +15,10 @@ export type StagePoint = { x: number; y: number };
 export type StageLayout = {
   scene: StagePoint;
   zones: Map<string, StagePoint>;
+  /** 通路整组（标题便签 + 板）的中心。 */
   gates: Map<string, StagePoint>;
+  /** 通路默认卡槽的中心：落点命中与攒下后嵌槽读它。 */
+  gateSlots: Map<string, StagePoint>;
   actors: Map<string, StagePoint>;
 };
 
@@ -33,7 +36,7 @@ const CARD_GAP = 14;
  * 取整只是为了让排布坐标读起来干净（半像素不影响什么）。
  */
 
-/** 画布上一张卡的世界尺寸：角色卡、卡槽与屉里的道具卡同比例同档缩放，命中判定也读这两个数。 */
+/** 画布上一张卡的世界尺寸：角色卡、通路默认槽与板上的道具卡同比例同档缩放，命中判定也读这两个数。 */
 export const STAGE_CARD_SIZE = {
   width: CARD_MAX_W * STAGE_CARD_SCALE,
   height: CARD_MAX_W * STAGE_CARD_SCALE * CARD_RATIO,
@@ -45,18 +48,12 @@ const ACTOR_GAP = Math.round(STAGE_CARD_SIZE.height + CARD_GAP);
 const ROOM_Y = -28;
 /** 舞台胶囊的占位框：实际宽度随名字与人数变，这里按 CSS 的 `max-width: 240px` 留。 */
 export const CAPSULE_SIZE = { width: 240, height: 48 } as const;
-/**
- * 桌心那一圈空地：胶囊的框往外再让这么宽，别的东西都从圈外开始。
- * 横向纵向各让一份——卡槽带往上、两侧的列往外，都按它推。
- */
+/** 桌心那一圈空地：两侧的列从胶囊框往外再让这么宽。 */
 export const CAPSULE_RADIUS = 120;
-/** 那一圈空地的外沿：横向与纵向。 */
+/** 那一圈空地的横向外沿。 */
 const CLEAR_X = CAPSULE_SIZE.width / 2 + CAPSULE_RADIUS;
-const CLEAR_Y = CAPSULE_SIZE.height / 2 + CAPSULE_RADIUS;
-/** 两侧的列与卡槽带之间的缝（卡槽带比空地还宽时才用得上）。 */
+/** 两侧的列与通路板之间的缝（板比空地还宽时才用得上）。 */
 const SIDE_GAP = 40;
-/** 卡槽外面那一圈槽沿（CSS 的 `--recess-rim`）。 */
-const PASSAGE_RIM = 6;
 /** 上下两组之间。 */
 const ROOM_GAP = 16;
 /**
@@ -77,12 +74,14 @@ const ZONE_BOARD_PAD = 12 * STAGE_CARD_SCALE;
 const ZONE_SLOT_GAP = 12 * STAGE_CARD_SCALE;
 /** 区域板与上方名字便签之间的缝。 */
 const ZONE_TITLE_GAP = 8 * STAGE_CARD_SCALE;
-/** 名字便签的高度（与 CSS 的 `.zone-title` 同高）。 */
+/** 名字便签的高度（与 CSS 的 `.stage-title` 同高）。 */
 export const ZONE_TITLE_HEIGHT = 30 * STAGE_CARD_SCALE;
-/** 卡槽排在胶囊上方，槽口与角色卡同尺寸，不与屋里的区域混排。 */
-const PASSAGE_Y = -(CLEAR_Y + STAGE_CARD_SIZE.height / 2 + PASSAGE_RIM);
-/** 一排卡槽最宽多少；更多时挤紧，槽口不缩。 */
-const PASSAGE_BAND = 420;
+/** 通路板整组与桌心胶囊框之间的缝。 */
+const PASSAGE_GAP = 56;
+/** 同一带里相邻两组通路板之间的缝。 */
+const PASSAGE_BOARD_GAP = 32;
+/** 一列通路板最宽多少；更多时挤紧，板不缩。 */
+const PASSAGE_BAND = 520;
 
 /** 落点离槽心多远算进槽。 */
 const DROP_SLOP = 14;
@@ -114,7 +113,7 @@ export function passageUnder(
   const halfHeight = STAGE_CARD_SIZE.height / 2 + DROP_SLOP;
   for (const gate of gates) {
     const way = gate.passages.find((passage) => passage.passage === "open");
-    const at = layout.gates.get(gate.key);
+    const at = layout.gateSlots.get(gate.key);
     if (way === undefined || at === undefined) {
       continue;
     }
@@ -144,13 +143,28 @@ export function worldPointAt(
   };
 }
 
-/** 嵌入点就是槽心。 */
+/** 嵌入点就是默认槽中心。 */
 export function passageSlotAt(layout: StageLayout, gateKey: string): StagePoint {
-  const slot = layout.gates.get(gateKey);
+  const slot = layout.gateSlots.get(gateKey);
   if (slot === undefined) {
     return { x: 0, y: 0 };
   }
   return { x: slot.x, y: slot.y };
+}
+
+/** 一块板排 `cards` 个卡位时的宽度，右沿恒含盖牌伸出的一块。 */
+function boardWidth(cards: number, reserve: boolean): number {
+  return (
+    ZONE_BOARD_PAD * 2 +
+    cards * STAGE_CARD_SIZE.width +
+    (cards - 1) * ZONE_SLOT_GAP +
+    (reserve ? COVER_RIGHT : 0)
+  );
+}
+
+/** 一块板排卡位时的高度，有可盖牌的道具格时底下恒含盖牌伸出的一块。 */
+function boardHeight(reserve: boolean): number {
+  return ZONE_BOARD_PAD * 2 + STAGE_CARD_SIZE.height + (reserve ? ZONE_COVER_BOTTOM : 0);
 }
 
 /**
@@ -158,15 +172,12 @@ export function passageSlotAt(layout: StageLayout, gateKey: string): StagePoint 
  * 有道具时右沿恒含盖牌伸出的一块，盖牌出现不改板宽。
  */
 export function zoneBoardWidth(count: number): number {
-  const cards = Math.max(1, count);
-  const reserve = count === 0 ? 0 : COVER_RIGHT;
-  return ZONE_BOARD_PAD * 2 + cards * STAGE_CARD_SIZE.width + (cards - 1) * ZONE_SLOT_GAP + reserve;
+  return boardWidth(Math.max(1, count), count > 0);
 }
 
 /** 区域板的高度：一张卡位加内距，有道具时底下恒含盖牌伸出的一块。 */
 export function zoneBoardHeight(count: number): number {
-  const reserve = count === 0 ? 0 : ZONE_COVER_BOTTOM;
-  return ZONE_BOARD_PAD * 2 + STAGE_CARD_SIZE.height + reserve;
+  return boardHeight(count > 0);
 }
 
 /** 一个区域的整组宽度：板宽。 */
@@ -177,6 +188,35 @@ export function zoneGroupWidth(count: number): number {
 /** 一个区域的整组高度：板 + 缝 + 板上方的名字便签。 */
 export function zoneGroupHeight(count: number): number {
   return zoneBoardHeight(count) + ZONE_TITLE_GAP + ZONE_TITLE_HEIGHT;
+}
+
+/**
+ * 通路板：默认槽恒占一格，其余道具卡位排在后面。
+ * 与区域板同一套尺寸逻辑；预留恒在（会承载道具卡与拾取盖牌）。
+ */
+export function gateBoardWidth(itemCount: number): number {
+  return boardWidth(1 + Math.max(0, itemCount), true);
+}
+
+export function gateBoardHeight(_itemCount: number): number {
+  return boardHeight(true);
+}
+
+export function gateGroupWidth(itemCount: number): number {
+  return gateBoardWidth(itemCount);
+}
+
+export function gateGroupHeight(itemCount: number): number {
+  return gateBoardHeight(itemCount) + ZONE_TITLE_GAP + ZONE_TITLE_HEIGHT;
+}
+
+/** 默认槽中心相对整组中心的偏移：板在便签下方，槽在板内左上第一格。 */
+function gateSlotOffset(width: number, height: number): StagePoint {
+  const boardTop = -height / 2 + ZONE_TITLE_HEIGHT + ZONE_TITLE_GAP;
+  return {
+    x: -width / 2 + ZONE_BOARD_PAD + STAGE_CARD_SIZE.width / 2,
+    y: boardTop + ZONE_BOARD_PAD + STAGE_CARD_SIZE.height / 2,
+  };
 }
 
 /** 一行里第几个：整体居中于原点。 */
@@ -222,8 +262,8 @@ function fitAxis(center: number, size: number, room: number): number {
 }
 
 export function layoutStage(stage: GameView["stage"]): StageLayout {
-  const { points: gates, left, right } = placeSlots(stage.gates);
-  // 两侧的列贴空地的外沿；卡槽带比空地还宽时再让出一条缝。
+  const { points: gates, slots: gateSlots, left, right } = placeSlots(stage.gates);
+  // 两侧的列贴空地的外沿；通路板比空地还宽时再让出一条缝。
   const columnRight = Math.round(Math.min(-CLEAR_X, left - SIDE_GAP));
   const columnLeft = Math.round(Math.max(CLEAR_X, right + SIDE_GAP));
 
@@ -238,34 +278,62 @@ export function layoutStage(stage: GameView["stage"]): StageLayout {
     });
   });
 
-  return { scene: { x: 0, y: 0 }, zones, gates, actors };
+  return { scene: { x: 0, y: 0 }, zones, gates, gateSlots, actors };
 }
 
 /**
- * 卡槽：胶囊上方一条带里横铺、整体居中；个数多了在 `PASSAGE_BAND` 内挤紧（槽口不缩）。
- * 连同这条带的左右沿一起交回——两侧的列要贴着它站。
+ * 通路板：按序号交替分到桌心上下两带，各带里横排、整体居中；
+ * 同一带里挤不下时收紧板间缝（板不缩）。连同左右沿一起交回——两侧的列要贴着它站。
  */
 function placeSlots(gates: GameView["stage"]["gates"]): {
   points: Map<string, StagePoint>;
+  slots: Map<string, StagePoint>;
   left: number;
   right: number;
 } {
   const points = new Map<string, StagePoint>();
-  const slots = gates;
-  const step = slots.length > 1 ? Math.min(ACTOR_GAP, PASSAGE_BAND / (slots.length - 1)) : 0;
-  slots.forEach((gate, index) => {
-    points.set(gate.key, { x: spread(slots.length, index, step), y: PASSAGE_Y });
-  });
-  if (slots.length === 0) {
-    // 一个卡槽都没有：这条带不存在。
-    return { points, left: -CLEAR_X, right: CLEAR_X };
+  const slots = new Map<string, StagePoint>();
+  if (gates.length === 0) {
+    return { points, slots, left: -CLEAR_X, right: CLEAR_X };
   }
-  const centers = [...points.values()].map((point) => point.x);
-  return {
-    points,
-    left: Math.min(...centers) - STAGE_CARD_SIZE.width / 2,
-    right: Math.max(...centers) + STAGE_CARD_SIZE.width / 2,
-  };
+
+  const entries = gates.map((gate, index) => {
+    const itemCount = gate.items.filter((item) => item.kind !== "scenery").length;
+    const width = gateGroupWidth(itemCount);
+    const height = gateGroupHeight(itemCount);
+    return { gate, width, height, band: index % 2 === 0 ? -1 : 1 };
+  });
+
+  const inner = CAPSULE_SIZE.height / 2 + PASSAGE_GAP;
+  let left = Number.POSITIVE_INFINITY;
+  let right = Number.NEGATIVE_INFINITY;
+
+  for (const side of [-1, 1] as const) {
+    const band = entries.filter((entry) => entry.band === side);
+    if (band.length === 0) {
+      continue;
+    }
+    const widths = band.reduce((sum, entry) => sum + entry.width, 0);
+    const gap =
+      band.length > 1
+        ? Math.min(PASSAGE_BOARD_GAP, Math.max(0, (PASSAGE_BAND - widths) / (band.length - 1)))
+        : 0;
+    const total = widths + gap * (band.length - 1);
+    let cursor = -total / 2;
+    for (const entry of band) {
+      const x = cursor + entry.width / 2;
+      const y = side * (inner + entry.height / 2);
+      const offset = gateSlotOffset(entry.width, entry.height);
+      const round = (value: number) => Math.round(value);
+      points.set(entry.gate.key, { x: round(x), y: round(y) });
+      slots.set(entry.gate.key, { x: round(x + offset.x), y: round(y + offset.y) });
+      left = Math.min(left, x - entry.width / 2);
+      right = Math.max(right, x + entry.width / 2);
+      cursor += entry.width + gap;
+    }
+  }
+
+  return { points, slots, left, right };
 }
 
 /** 屋里的区域：左侧一列，右沿停在 `columnRight`；按最宽的一组往左让，组中心 x 相同，往下排。 */

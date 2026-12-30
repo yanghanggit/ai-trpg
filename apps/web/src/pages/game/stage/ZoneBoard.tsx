@@ -5,7 +5,7 @@ import {
   PickupItemSlot,
   type PickupPlan,
   type StageItem,
-} from "./PickupTray";
+} from "./StageItemSlot";
 
 type Zone = GameView["stage"]["zones"][number];
 
@@ -43,7 +43,7 @@ export default function ZoneBoard({
 
   return (
     <div className={classes} style={style}>
-      <span className="zone-title">{zone.name}</span>
+      <span className="stage-title">{zone.name}</span>
 
       <div className={boardClasses}>
         <button

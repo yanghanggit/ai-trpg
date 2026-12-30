@@ -50,11 +50,11 @@ describe("StagePage：拾取做成叠放", () => {
     renderPickup();
 
     const cover = trayCard(/^动作 拾取/);
-    expect(cover).toHaveClass("zone-tray__cover");
+    expect(cover).toHaveClass("stage-item__cover");
     expect(cover).toHaveAccessibleName("动作 拾取 · 盖着封口的陶罐");
     // 底牌还在，类别与名字照旧念得出来。
-    expect(trayCard(/特殊道具 封口的陶罐/).closest(".zone-tray__slot")).toHaveClass(
-      "zone-tray__slot--covered",
+    expect(trayCard(/特殊道具 封口的陶罐/).closest(".stage-item-slot")).toHaveClass(
+      "stage-item-slot--covered",
     );
   });
 
@@ -63,7 +63,6 @@ describe("StagePage：拾取做成叠放", () => {
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     expect(within(canvas).queryByRole("button", { name: "柜台 · 道具 1 件" })).toBeNull();
-    expect(canvas.querySelector(".zone-tray")).toBeNull();
     // 盖牌压在柜台那块区域板的卡位上。
     expect(trayCard(/^动作 拾取/).closest(".zone-board")).not.toBeNull();
   });
@@ -78,8 +77,8 @@ describe("StagePage：拾取做成叠放", () => {
   it("没写进草稿的那一件不盖：屉里只有底牌", () => {
     renderPickup({ planned: null });
 
-    expect(trayCard(/特殊道具 封口的陶罐/).closest(".zone-tray__slot")).not.toHaveClass(
-      "zone-tray__slot--covered",
+    expect(trayCard(/特殊道具 封口的陶罐/).closest(".stage-item-slot")).not.toHaveClass(
+      "stage-item-slot--covered",
     );
     expect(
       within(screen.getByRole("region", { name: "当前舞台" })).queryByRole("button", {
@@ -122,7 +121,7 @@ describe("StagePage：拾取做成叠放", () => {
     expect(within(hand as HTMLElement).queryByRole("button", { name: /^动作 拾取/ })).toBeNull();
   });
 
-  it("通路上的可拾取道具也摊在槽右侧的屉里，点开是那件道具的详情", () => {
+  it("通路上的可拾取道具也排在板上，点开是那件道具的详情", () => {
     const base = innFixtures.active;
     const gate = base.stage.gates[0];
     if (gate === undefined) {
@@ -166,13 +165,11 @@ describe("StagePage：拾取做成叠放", () => {
     );
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    expect(
-      within(canvas).getByRole("button", { name: `${gate.name} · 道具 1 件` }),
-    ).toHaveAttribute("aria-expanded", "true");
+    expect(within(canvas).queryByRole("button", { name: `${gate.name} · 道具 1 件` })).toBeNull();
     const item = within(canvas).getByRole("button", {
       name: `特殊道具 门边灯油 · 放在${gate.name}上`,
     });
-    expect(item.closest(".gate-group")?.querySelector(".zone-tray")).not.toBeNull();
+    expect(item.closest(".gate-group")?.querySelector(".gate-board")).not.toBeNull();
 
     fireEvent.click(item);
     expect(screen.getByRole("dialog", { name: "门边灯油" })).toHaveTextContent(

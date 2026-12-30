@@ -4,6 +4,8 @@ import {
   CAPSULE_RADIUS,
   CAPSULE_SIZE,
   fitPan,
+  gateGroupHeight,
+  gateGroupWidth,
   layoutStage,
   passageSlotAt,
   passageUnder,
@@ -66,30 +68,34 @@ describe("stageView", () => {
     expect(worldPointAt(frame, { x: 0, y: 0 }, { x: 540, y: 300 })).toEqual({ x: 40, y: -40 });
   });
 
-  it("通路在桌沿上方横排，屋里的区域在左侧上下排成一列：组不重叠", () => {
-    const slot = layout.gates.get("tower-door");
+  it("通路板按序号分在桌心上下两带，屋里的区域在左侧上下排成一列：组不重叠", () => {
+    const top = layout.gates.get("tower-door");
+    const bottom = layout.gates.get("wall-gap");
     const pole = layout.zones.get("pole");
     const pit = layout.zones.get("pit");
-    if (slot === undefined || pole === undefined || pit === undefined) {
+    if (top === undefined || bottom === undefined || pole === undefined || pit === undefined) {
       throw new Error("fixture 里缺通路或区域");
     }
 
-    // 通路是一排，横着铺在桌沿上方；屋里的区域是舞台左侧另一列。
-    expect(slot.y).toBeLessThan(0);
-    expect(layout.gates.get("wall-gap")?.y).toBe(slot.y);
+    // 两个通路：一个在桌心上方，一个在下方，各自水平居中于桌心轴线。
+    expect(top.y).toBeLessThan(0);
+    expect(bottom.y).toBeGreaterThan(0);
+    expect(top.x).toBeCloseTo(0, 5);
+    expect(bottom.x).toBeCloseTo(0, 5);
     expect(pole.x).toBeLessThan(-200);
-    // 上下排列：x 一样，y 往下走；两组不叠。
+    // 区域上下排列：x 一样，y 往下走；两组不叠。
     expect(pit.x).toBe(pole.x);
     expect(pit.y).toBeGreaterThan(pole.y);
     expect(pit.y - pole.y).toBeGreaterThanOrEqual((zoneGroupHeight(1) + zoneGroupHeight(0)) / 2);
-    // 最宽那组的右沿停在卡槽列左侧，不压到卡槽。
-    const leftSlot = Math.min(
-      ...["tower-door", "wall-gap"].map(
-        (key) => (layout.gates.get(key)?.x ?? 0) - STAGE_CARD_SIZE.width / 2,
-      ),
+    // 最宽那组的右沿停在通路板左侧，不压到通路板。
+    const leftBoard = Math.min(
+      ...["tower-door", "wall-gap"].map((key) => {
+        const point = layout.gates.get(key);
+        return (point?.x ?? 0) - zoneGroupWidth(0) / 2;
+      }),
     );
     const groupRight = pole.x + zoneGroupWidth(1) / 2;
-    expect(groupRight).toBeLessThan(leftSlot);
+    expect(groupRight).toBeLessThan(leftBoard);
     // 停在桌心那一圈空地之外。
     expect(groupRight).toBeLessThanOrEqual(-(CAPSULE_SIZE.width / 2 + CAPSULE_RADIUS));
   });
@@ -130,7 +136,43 @@ describe("stageView", () => {
     expect(wider.zones.get("pit")?.x).toBe(after.x);
   });
 
-  /** 画布上所有盒子的中心与尺寸：胶囊、卡槽、屋里的一组、角色卡。 */
+  it("通路板宽随挂载道具件数长；默认槽在板内第一格", () => {
+    const one = gateGroupWidth(0);
+    const two = gateGroupWidth(1);
+    expect(two).toBeGreaterThan(one);
+    // 板变宽时整列（上下带）横排向外让：两块板仍不叠。
+    const pole = stage.gates.find((gate) => gate.key === "tower-door");
+    if (pole === undefined) {
+      throw new Error("fixture 里缺塔门");
+    }
+    const crowded = {
+      ...stage,
+      gates: stage.gates.map((gate) =>
+        gate.key === "tower-door"
+          ? {
+              ...gate,
+              items: [
+                ...gate.items,
+                { ...gate.items[0], kind: "material", itemSeq: 99, name: "第二件" },
+              ],
+            }
+          : gate,
+      ),
+    } as typeof stage;
+    const wide = layoutStage(crowded);
+    const boxes = boxesOf(crowded, wide);
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const left = boxes[i];
+        const right = boxes[j];
+        if (left !== undefined && right !== undefined) {
+          expect(overlaps(left, right)).toBe(false);
+        }
+      }
+    }
+  });
+
+  /** 画布上所有盒子的中心与尺寸：胶囊、通路板、屋里的一组、角色卡。 */
   function boxesOf(
     target: typeof stage,
     at: ReturnType<typeof layoutStage>,
@@ -143,13 +185,13 @@ describe("stageView", () => {
       if (point === undefined) {
         continue;
       }
-      // 卡槽的盒子是槽口加外圈那 6px（CSS 的 `--recess-rim`）。
+      const items = gate.items.filter((item) => item.kind !== "scenery").length;
       list.push({
         name: gate.name,
         x: point.x,
         y: point.y,
-        width: STAGE_CARD_SIZE.width + 12,
-        height: STAGE_CARD_SIZE.height + 12,
+        width: gateGroupWidth(items),
+        height: gateGroupHeight(items),
       });
     }
     for (const zone of target.zones) {
@@ -191,10 +233,10 @@ describe("stageView", () => {
     );
   }
 
-  it("别的都在桌心那一圈空地之外", () => {
+  it("两侧的列在桌心那一圈空地之外", () => {
     const boxes = boxesOf(stage, layout);
     for (const box of boxes) {
-      if (box.name === "舞台胶囊") {
+      if (box.name === "舞台胶囊" || stage.gates.some((gate) => gate.name === box.name)) {
         continue;
       }
       // 横向、纵向各算一次「离胶囊的框还有多远」，至少有一头已经出了这一圈。
@@ -254,9 +296,9 @@ describe("stageView", () => {
     }
   });
 
-  it("落点落在卡槽上才算：只认通着的槽，封着的不算", () => {
-    const slot = layout.gates.get("tower-door");
-    const sealedSlot = layout.gates.get("wall-gap");
+  it("落点落在默认槽上才算：只认通着的槽，封着的不算", () => {
+    const slot = layout.gateSlots.get("tower-door");
+    const sealedSlot = layout.gateSlots.get("wall-gap");
     if (slot === undefined || sealedSlot === undefined) {
       throw new Error("fixture 里缺门");
     }
@@ -273,8 +315,8 @@ describe("stageView", () => {
     expect(passageUnder({ x: slot.x + 400, y: slot.y }, stage.gates, layout)).toBeNull();
   });
 
-  it("嵌进去的位置就是槽心，仍在命中框里", () => {
-    const slot = layout.gates.get("tower-door");
+  it("嵌进去的位置就是默认槽心，仍在命中框里", () => {
+    const slot = layout.gateSlots.get("tower-door");
     const dock = passageSlotAt(layout, "tower-door");
     if (slot === undefined) {
       throw new Error("fixture 里缺门");
@@ -283,7 +325,12 @@ describe("stageView", () => {
     expect(dock).toEqual(slot);
     // 槽心仍在命中框内。
     expect(passageUnder(dock, stage.gates, layout)).toMatchObject({ gateKey: "tower-door" });
-    // 整张卡仍在桌沿那条带里，压不到桌心那颗珠子。
+    // 默认槽在板内第一格，与整组中心不重合；这一组在桌心上方。
+    const group = layout.gates.get("tower-door");
+    if (group === undefined) {
+      throw new Error("fixture 里缺门");
+    }
+    expect(slot).not.toEqual(group);
     expect(dock.y + STAGE_CARD_SIZE.height / 2).toBeLessThan(0);
   });
 });

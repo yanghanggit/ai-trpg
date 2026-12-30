@@ -462,7 +462,7 @@ describe("mock 目录", () => {
 
     // 棺材里只有一条路。
     const layout = layoutStage(bellMonasteryFixtures.coffin.stage);
-    const slot = layout.gates.get("coffin-mouth");
+    const slot = layout.gateSlots.get("coffin-mouth");
     if (slot === undefined) {
       throw new Error("fixture 里没有棺盖");
     }
@@ -496,11 +496,10 @@ describe("mock 目录", () => {
     const hearth = within(canvas).getByRole("button", { name: "区域 炉膛 · 上面 2 件" });
     expect(hearth).toHaveClass("zone-board__surface");
     // 道具一件一张卡，单行排在各自区域板上，没有侧屉与把儿。
-    expect(canvas.querySelectorAll(".zone-board .zone-tray__item")).toHaveLength(3);
-    expect(canvas.querySelector(".zone-tray")).toBeNull();
+    expect(canvas.querySelectorAll(".zone-board .stage-item")).toHaveLength(3);
     expect(within(canvas).queryByRole("button", { name: /炉膛 · 道具/ })).toBeNull();
     expect(within(canvas).getByRole("button", { name: "特殊道具 火钳 · 放在炉膛上" })).toHaveClass(
-      "zone-tray__item",
+      "stage-item",
     );
     const wood = within(canvas).getByRole("button", { name: "材料 半湿的柴 · 放在炉膛上" });
     expect(
@@ -593,14 +592,17 @@ describe("mock 目录", () => {
     render(<MemoryRouter>{gamePage("game-inn").renderFixture("active")}</MemoryRouter>);
 
     const kitchenDoor = screen.getByRole("button", { name: /通路\s*皮帘矮门/ });
-    expect(kitchenDoor).toHaveTextContent("未探明地点#5 · 通着");
+    const titleOf = () => kitchenDoor.closest(".gate-group")?.querySelector(".gate-title");
+    expect(titleOf()).toHaveTextContent("通往 未探明地点#5");
+    expect(titleOf()).toHaveTextContent("通着");
 
     chooseFromMenu("系统设置");
     const settings = screen.getByRole("dialog", { name: "系统设置" });
     fireEvent.click(within(settings).getByRole("checkbox", { name: /显示没去过的舞台真名/ }));
     fireEvent.click(within(settings).getByRole("button", { name: "关闭" }));
 
-    expect(kitchenDoor).toHaveTextContent("灶房 · 通着");
+    expect(titleOf()).toHaveTextContent("通往 灶房");
+    expect(titleOf()).toHaveTextContent("通着");
   });
 
   it("真名开关：播放键写别处那两个人，不再合并成 ?? ×2", () => {
