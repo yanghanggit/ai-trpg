@@ -36,7 +36,7 @@ import {
 } from "./stageView";
 import { type PanControl, useCanvasPan } from "./useCanvasPan";
 import type { StageSlot } from "./useStageLayout";
-import ZoneCard from "./ZoneCard";
+import ZoneBoard from "./ZoneBoard";
 
 type Zone = GameView["stage"]["zones"][number];
 type Gate = GameView["stage"]["gates"][number];
@@ -428,7 +428,7 @@ export default function StageCanvas({
     };
   }
 
-  /** 区域卡跟着指针走，右侧的屉由 CSS 挂在卡上，一起走。 */
+  /** 区域整组（板与名字便签）跟着指针走。 */
   function zoneStyle(zoneKey: string): CSSProperties {
     const slot = zoneSlots.get(zoneKey);
     const dragging = live?.kind === "zone" && live.zoneKey === zoneKey;
@@ -477,16 +477,20 @@ export default function StageCanvas({
     pending.current = null;
   }
 
-  /** 拖区域卡：只挪位置，不带任何计划；屉跟着卡走。 */
+  /** 拖区域板：只挪这一组的位置，不带任何计划。 */
   function beginZoneDrag(event: ReactPointerEvent<HTMLButtonElement>, zoneKey: string) {
     if (event.pointerType === "mouse" && event.button !== 0) {
       return;
     }
+    // 只拖这一组：按下不得冒泡到画布触发平移。
+    event.stopPropagation();
     const slot = zoneSlots.get(zoneKey);
     if (slot === undefined) {
       return;
     }
-    const element = event.currentTarget;
+    // 夹边按整组尺寸算：整组不得跑出画布。
+    const element =
+      (event.currentTarget.closest(".zone-group") as HTMLElement | null) ?? event.currentTarget;
     const box = surface.current?.getBoundingClientRect() ?? null;
     session.current = {
       kind: "zone",
@@ -593,7 +597,7 @@ export default function StageCanvas({
         {stage.zones.map((zone) => {
           const dragging = live?.kind === "zone" && live.zoneKey === zone.key;
           return (
-            <ZoneCard
+            <ZoneBoard
               key={zone.key}
               zone={zone}
               style={zoneStyle(zone.key)}

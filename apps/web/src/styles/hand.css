@@ -75,7 +75,7 @@
   .card--worn,
   .stage-canvas .actor-card,
   .stage-badge,
-  .stage-canvas .zone-card,
+  .zone-board,
   .stage-canvas .zone-tray__item,
   .passage-gate,
   .passage-gate__capsule,
@@ -97,8 +97,6 @@
     transform: translate(-50%, -50%);
   }
 
-  .stage-canvas .zone-card:hover,
-  .stage-canvas .zone-card:focus,
   .stage-canvas .zone-tray__item:hover,
   .stage-canvas .zone-tray__item:focus {
     transform: none;

@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { planPickup } from "../../features/turns/turnDraft";
 import { requireActions } from "../../mock/fixtures/actions";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
-import { equipmentFor, handCard, openTray, orderOnMe } from "../../test/stagePage";
+import { equipmentFor, handCard, orderOnMe } from "../../test/stagePage";
 import { draftWith } from "../../test/turnDrafts";
 import StagePage from "./StagePage";
 
@@ -58,16 +58,14 @@ describe("StagePage：拾取做成叠放", () => {
     );
   });
 
-  it("草稿里写着这一处：屉自己开着，点把儿也不收——那件盖牌得看得见", () => {
+  it("草稿里写着这一处：盖牌直接压在板上的卡位，无需展开屉", () => {
     renderPickup();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    const pull = within(canvas).getByRole("button", { name: "柜台 · 道具 1 件" });
-    expect(pull).toHaveAttribute("aria-expanded", "true");
-
-    fireEvent.click(pull);
-    expect(pull).toHaveAttribute("aria-expanded", "true");
-    expect(canvas.querySelector(".zone-tray")).not.toBeNull();
+    expect(within(canvas).queryByRole("button", { name: "柜台 · 道具 1 件" })).toBeNull();
+    expect(canvas.querySelector(".zone-tray")).toBeNull();
+    // 盖牌压在柜台那块区域板的卡位上。
+    expect(trayCard(/^动作 拾取/).closest(".zone-board")).not.toBeNull();
   });
 
   it("盖牌是拖拽源：拖下来就是撤回，落到别的道具上就改拾", () => {
@@ -79,7 +77,6 @@ describe("StagePage：拾取做成叠放", () => {
 
   it("没写进草稿的那一件不盖：屉里只有底牌", () => {
     renderPickup({ planned: null });
-    openTray(screen.getByRole("region", { name: "当前舞台" }), "柜台");
 
     expect(trayCard(/特殊道具 封口的陶罐/).closest(".zone-tray__slot")).not.toHaveClass(
       "zone-tray__slot--covered",

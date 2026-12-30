@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { gameViewFixtures } from "../../test/gameViews";
-import { chooseFromMenu, openMap, openTray, renderGame } from "../../test/stagePage";
+import { chooseFromMenu, openMap, renderGame } from "../../test/stagePage";
 import GatePanel from "./panels/GatePanel";
 import ZonePanel from "./panels/ZonePanel";
 
@@ -46,7 +46,7 @@ describe("StagePage：区域与出口", () => {
     expect(screen.getByText("杆上挂着褪色的布条")).toBeInTheDocument();
     // 与角色详情同一块面板：同尺寸，点哪个都不跳。
     expect(document.querySelector(".actor-detail")).not.toBeNull();
-    // 上面放着什么不在这里重复一遍——画布已经摊在区域卡旁的屉里了。
+    // 上面放着什么不在这里重复一遍——画布上那块区域板已经摊着了。
     expect(screen.queryByText("旧骨哨")).not.toBeInTheDocument();
   });
 
@@ -69,74 +69,58 @@ describe("StagePage：区域与出口", () => {
     expect(gap.querySelector(".passage-gate__lock")).not.toBeNull();
   });
 
-  it("有道具的区域仍是卡，右侧展开道具屉；空着只有卡", () => {
+  it("有道具的区域是一块板：道具卡位摊在板上，名字便签挂在板上方", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
     const pole = within(canvas).getByRole("button", {
       name: "区域 最高的木杆 · 上面 1 件",
     });
-    expect(pole).toHaveClass("card");
-    expect(pole).toHaveClass("zone-card");
-    expect(pole).toHaveTextContent("区域");
-    // 屉默认摊开：道具就摆在卡右侧，把儿上是件数。
-    expect(canvas.querySelector(".zone-tray")).not.toBeNull();
-    expect(within(canvas).getByRole("button", { name: "最高的木杆 · 道具 1 件" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
+    expect(pole).toHaveClass("zone-board__surface");
+    expect(pole.closest(".zone-board")).not.toBeNull();
+    // 名字便签挂在板上方，只是标注不是按钮。
+    expect(pole.closest(".zone-group")?.querySelector(".zone-title")).toHaveTextContent(
+      "最高的木杆",
     );
+    expect(pole.closest(".zone-group")?.querySelector(".zone-title")?.closest("button")).toBeNull();
+    // 板上直接摆着道具卡位，不再有侧屉与把儿。
+    expect(canvas.querySelector(".zone-tray")).toBeNull();
+    expect(within(canvas).queryByRole("button", { name: /最高的木杆 · 道具/ })).toBeNull();
 
     const item = within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ });
     expect(item).toHaveClass("card");
     expect(item).toHaveClass("zone-tray__item");
-    // 归属由屉与区域卡表达，卡面不再写一行「放在…上」。
+    // 归属由区域板表达，卡面不再写一行「放在…上」。
     expect(item).not.toHaveTextContent("放在");
-    expect(canvas.querySelectorAll(".zone-tray__item")).toHaveLength(1);
-    expect(pole.closest(".zone-group")?.querySelector(".zone-tray")).not.toBeNull();
+    expect(item.closest(".zone-board")).not.toBeNull();
+    expect(canvas.querySelectorAll(".zone-board .zone-tray__item")).toHaveLength(1);
 
-    // 空区域只有卡，不展开屉。
+    // 空区域只有一只空卡位。
     const pit = within(canvas).getByRole("button", { name: "区域 新挖的坑 · 空着" });
-    expect(pit).toHaveClass("card");
-    expect(pit).toHaveClass("zone-card");
-    expect(pit.closest(".zone-group")?.querySelector(".zone-tray")).toBeNull();
+    expect(pit).toHaveClass("zone-board__surface");
+    expect(pit.closest(".zone-board")?.classList.contains("zone-board--empty")).toBe(true);
+    expect(pit.closest(".zone-group")?.querySelector(".zone-title")).toHaveTextContent("新挖的坑");
+    expect(pit.closest(".zone-group")?.querySelector(".zone-board__slot--empty")).toHaveTextContent(
+      "空着",
+    );
+    expect(pit.closest(".zone-group")?.querySelector(".zone-tray__item")).toBeNull();
 
     // 空区域点开的仍是那处地方的浮窗。
     fireEvent.click(pit);
     expect(screen.getByRole("dialog", { name: "新挖的坑" })).toBeInTheDocument();
   });
 
-  it("把儿收起又摊开：默认摊开，点一下就收回；空区域没有把儿", () => {
-    renderGame();
-
-    const canvas = screen.getByRole("region", { name: "当前舞台" });
-    const badge = within(canvas).getByRole("button", { name: "最高的木杆 · 道具 1 件" });
-
-    expect(badge).toHaveAttribute("aria-expanded", "true");
-    expect(canvas.querySelectorAll(".zone-tray__item")).toHaveLength(1);
-
-    fireEvent.click(badge);
-    expect(badge).toHaveAttribute("aria-expanded", "false");
-    expect(canvas.querySelector(".zone-tray")).toBeNull();
-
-    fireEvent.click(badge);
-    expect(badge).toHaveAttribute("aria-expanded", "true");
-    expect(canvas.querySelectorAll(".zone-tray__item")).toHaveLength(1);
-
-    expect(within(canvas).queryByRole("button", { name: /新挖的坑 · 道具/ })).toBeNull();
-  });
-
   it("点区域上那件东西：开的是这件东西的详情，不绕到整处区域", () => {
     renderGame();
 
     const canvas = screen.getByRole("region", { name: "当前舞台" });
-    openTray(canvas, "最高的木杆");
     fireEvent.click(within(canvas).getByRole("button", { name: /饰品 旧骨哨 · 放在最高的木杆上/ }));
     const item = screen.getByRole("dialog", { name: "旧骨哨" });
     expect(item).toHaveTextContent("吹起来像鸟叫");
     // 点的是牌，不是那根杆子：区域的浮窗不该跟着开。
     expect(screen.queryByRole("dialog", { name: "最高的木杆" })).not.toBeInTheDocument();
 
-    // 点区域卡本身，仍是那处地方的浮窗（东西都在里面）。
+    // 点板子本身，仍是那处地方的浮窗（东西都在里面）。
     fireEvent.click(within(canvas).getByRole("button", { name: /区域\s*最高的木杆/ }));
     const sheet = screen.getByRole("dialog", { name: "最高的木杆" });
     expect(sheet).toBeInTheDocument();

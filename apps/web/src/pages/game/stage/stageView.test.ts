@@ -9,9 +9,9 @@ import {
   passageUnder,
   STAGE_CARD_SIZE,
   worldPointAt,
+  zoneBoardWidth,
   zoneGroupHeight,
   zoneGroupWidth,
-  zoneTrayWidth,
 } from "./stageView";
 
 /**
@@ -88,22 +88,24 @@ describe("stageView", () => {
         (key) => (layout.gates.get(key)?.x ?? 0) - STAGE_CARD_SIZE.width / 2,
       ),
     );
-    const groupRight = pole.x - STAGE_CARD_SIZE.width / 2 + zoneGroupWidth(1);
+    const groupRight = pole.x + zoneGroupWidth(1) / 2;
     expect(groupRight).toBeLessThan(leftSlot);
     // 停在桌心那一圈空地之外。
     expect(groupRight).toBeLessThanOrEqual(-(CAPSULE_SIZE.width / 2 + CAPSULE_RADIUS));
   });
 
-  it("道具单行排开：件数越多屉越宽，整列往左让", () => {
-    const one = zoneTrayWidth(1);
-    const two = zoneTrayWidth(2);
-    const three = zoneTrayWidth(3);
+  it("道具卡位单行排开：件数越多板越宽，整列往左让", () => {
+    const one = zoneBoardWidth(1);
+    const two = zoneBoardWidth(2);
+    const three = zoneBoardWidth(3);
 
     expect(two).toBeGreaterThan(one);
     expect(three - two).toBeCloseTo(two - one, 5);
     expect(zoneGroupWidth(2) - zoneGroupWidth(1)).toBeCloseTo(two - one, 5);
+    // 空板按一个空卡位算；多一件只长一格。
+    expect(zoneBoardWidth(0)).toBeLessThan(one);
 
-    // 同一只区域多一件：屉变宽，整列左移；卡 x 仍与同列其它区域一致。
+    // 同一只区域多一件：板变宽，整列左移；组中心 x 仍与同列其它区域一致。
     const pole = stage.zones.find((zone) => zone.key === "pole");
     if (pole === undefined || pole.items[0] === undefined) {
       throw new Error("fixture 里缺最高的木杆");
@@ -159,8 +161,8 @@ describe("stageView", () => {
         name: zone.name,
         x: point.x,
         y: point.y,
-        width: zoneGroupWidth(zone.items.length),
-        height: zoneGroupHeight(zone.items.length),
+        width: zoneGroupWidth(zone.items.filter((item) => item.kind !== "scenery").length),
+        height: zoneGroupHeight(zone.items.filter((item) => item.kind !== "scenery").length),
       });
     }
     for (const actor of target.actors) {
@@ -217,7 +219,7 @@ describe("stageView", () => {
     expect(collisions).toEqual([]);
   });
 
-  it("屉再宽也只是把那一列往外推，仍然不压着别人", () => {
+  it("板再宽也只是把那一列往外推，仍然不压着别人", () => {
     const pole = stage.zones.find((zone) => zone.key === "pole");
     if (pole === undefined || pole.items[0] === undefined) {
       throw new Error("fixture 里缺最高的木杆");

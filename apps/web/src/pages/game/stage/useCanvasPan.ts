@@ -83,7 +83,9 @@ export function useCanvasPan(control?: PanControl) {
   const drag = useRef<DragState | null>(null);
 
   function startDrag(event: PointerEvent<HTMLElement>) {
-    if ((event.target as HTMLElement).closest("button, a, input, select, textarea")) {
+    if (
+      (event.target as HTMLElement).closest('button, a, input, select, textarea, [role="button"]')
+    ) {
       return;
     }
     drag.current = {

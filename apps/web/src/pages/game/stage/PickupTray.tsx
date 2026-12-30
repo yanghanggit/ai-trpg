@@ -22,8 +22,8 @@ export type PickupPlan = {
 };
 
 /**
- * 区域卡与通路卡共用的道具屉。
- * 草稿落在这一处时必定展开，保证盖牌可见。
+ * 通路卡的道具屉：可开合，道具单行排开；草稿落在这一处时必定展开，保证盖牌可见。
+ * 区域板上的道具卡位由 `PickupItemSlot` 复用。
  */
 export function PickupTray({
   container,
@@ -66,7 +66,7 @@ export function PickupTray({
       {shown ? (
         <div className={plannedHere ? "zone-tray zone-tray--planned" : "zone-tray"}>
           {pickupItems.map((item) => (
-            <TrayItem
+            <PickupItemSlot
               key={item.itemSeq}
               container={container}
               item={item}
@@ -132,8 +132,8 @@ function CoverCard({
   );
 }
 
-/** 屉里的一件：pickup 牌的落点，也可能被盖牌叠住。 */
-function TrayItem({
+/** 一件舞台道具的卡位：pickup 牌的落点，也可能被盖牌叠住。区域板与通路屉共用。 */
+export function PickupItemSlot({
   container,
   item,
   pickup,

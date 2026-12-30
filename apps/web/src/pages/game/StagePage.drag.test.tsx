@@ -40,13 +40,13 @@ describe("StagePage：卡的位置", () => {
     expect(screen.getByRole("dialog", { name: "角色" })).toBeInTheDocument();
   });
 
-  it("拖区域卡：卡和右侧的屉一起走，拖完不打开区域", () => {
+  it("拖区域板：整组（板与名字便签）一起走，拖完不打开区域", () => {
     renderGame();
 
     const card = screen.getByRole("button", { name: /区域\s*最高的木杆/ });
     const group = card.closest(".zone-group");
     if (group === null) {
-      throw new Error("区域卡不在 zone-group 里");
+      throw new Error("区域板不在 zone-group 里");
     }
     const point = layoutStage(gameViewFixtures.active.stage).zones.get("pole");
     if (point === undefined) {
@@ -62,6 +62,20 @@ describe("StagePage：卡的位置", () => {
     // 复位把区域也拨回初始位置。
     fireEvent.click(screen.getByRole("button", { name: /复位/ }));
     expect(spotOf(group as HTMLElement)).toEqual([`${point.x}px`, `${point.y}px`]);
+  });
+
+  it("拖区域板只挪那一组，不带动画布平移", () => {
+    renderGame();
+
+    const canvas = screen.getByRole("region", { name: "当前舞台" });
+    const world = canvas.querySelector(".stage-canvas__world");
+    if (!(world instanceof HTMLElement)) {
+      throw new Error("画布上缺世界层");
+    }
+    const before = world.style.transform;
+    const board = screen.getByRole("button", { name: /区域\s*最高的木杆/ });
+    drag(board, 40, -20);
+    expect(world.style.transform).toBe(before);
   });
 
   it("拖动不重排 DOM：叠放靠 z，谁最后动过谁在上面", () => {

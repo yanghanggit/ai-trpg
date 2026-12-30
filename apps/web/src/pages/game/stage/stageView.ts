@@ -41,12 +41,8 @@ export const STAGE_CARD_SIZE = {
 
 const ACTOR_GAP = Math.round(STAGE_CARD_SIZE.height + CARD_GAP);
 
-/**
- * 屋里的区域：舞台左侧一列卡，有道具的卡右侧挂屉，上下排列。
- *
- * 整列的右沿固定：哪只屉变宽，整列就往左让；右沿停在卡槽列左侧，屉再宽也不压到卡槽。
- */
-const ROOM_Y = 0;
+/** 屋内一列的中心略高于桌心：给底部手牌带留出余量。 */
+const ROOM_Y = -28;
 /** 舞台胶囊的占位框：实际宽度随名字与人数变，这里按 CSS 的 `max-width: 240px` 留。 */
 export const CAPSULE_SIZE = { width: 240, height: 48 } as const;
 /**
@@ -62,21 +58,27 @@ const SIDE_GAP = 40;
 /** 卡槽外面那一圈槽沿（CSS 的 `--recess-rim`）。 */
 const PASSAGE_RIM = 6;
 /** 上下两组之间。 */
-const ROOM_GAP = 24;
-/** 卡与屉之间：还要站一只把儿（`styles/stage.css` 的 `.zone-pull`）。 */
-const CARD_TRAY_GAP = 56;
-/** 屉的内边距与道具卡之间的缝。 */
-const TRAY_PAD = 12;
-const TRAY_GAP = 12;
+const ROOM_GAP = 16;
 /**
- * 盖牌预留：与 CSS 的 `--cover-dx` / `--cover-dy` / `--cover-slack` 同一组数，屉的盒子要含它。
+ * 盖牌预留：与 CSS 的 `--cover-dx` / `--cover-dy` / `--cover-slack` 同一组数。
+ * 区域板的右下内距永远含这一块，所以盖牌出现与否不改变板的面积。
  * 对话草稿压在卡上的偏移用同一组（见 `StageCanvas` 的 `pileStyle`）。
  */
 export const COVER_DX = 0.2;
 export const COVER_DY = 0.5;
 const COVER_SLACK = 0.1;
 const COVER_RIGHT = (COVER_DX + COVER_SLACK) * STAGE_CARD_SIZE.width;
-const COVER_BOTTOM = (COVER_DY + COVER_SLACK) * STAGE_CARD_SIZE.width;
+/** 区域板上的盖牌比通路屉里的压得浅一档。 */
+const ZONE_COVER_DY = 0.35;
+const ZONE_COVER_SLACK = 0.1;
+const ZONE_COVER_BOTTOM = (ZONE_COVER_DY + ZONE_COVER_SLACK) * STAGE_CARD_SIZE.width;
+/** 区域板的内距与卡位之间的缝（与 CSS 的 `--zone-pad` / 卡位 gap 同一组数）。 */
+const ZONE_BOARD_PAD = 12 * STAGE_CARD_SCALE;
+const ZONE_SLOT_GAP = 12 * STAGE_CARD_SCALE;
+/** 区域板与上方名字便签之间的缝。 */
+const ZONE_TITLE_GAP = 8 * STAGE_CARD_SCALE;
+/** 名字便签的高度（与 CSS 的 `.zone-title` 同高）。 */
+export const ZONE_TITLE_HEIGHT = 30 * STAGE_CARD_SCALE;
 /** 卡槽排在胶囊上方，槽口与角色卡同尺寸，不与屋里的区域混排。 */
 const PASSAGE_Y = -(CLEAR_Y + STAGE_CARD_SIZE.height / 2 + PASSAGE_RIM);
 /** 一排卡槽最宽多少；更多时挤紧，槽口不缩。 */
@@ -151,27 +153,30 @@ export function passageSlotAt(layout: StageLayout, gateKey: string): StagePoint 
   return { x: slot.x, y: slot.y };
 }
 
-/** 屉的预留宽度：道具单行排开不换行；空区域没有屉。右沿含盖牌伸出来的那一块。 */
-export function zoneTrayWidth(count: number): number {
-  if (count === 0) {
-    return 0;
-  }
-  return count * STAGE_CARD_SIZE.width + (count - 1) * TRAY_GAP + TRAY_PAD * 2 + COVER_RIGHT;
+/**
+ * 区域板的宽度：道具卡位单行排开，件数越多越宽，空板按一个空卡位算。
+ * 有道具时右沿恒含盖牌伸出的一块，盖牌出现不改板宽。
+ */
+export function zoneBoardWidth(count: number): number {
+  const cards = Math.max(1, count);
+  const reserve = count === 0 ? 0 : COVER_RIGHT;
+  return ZONE_BOARD_PAD * 2 + cards * STAGE_CARD_SIZE.width + (cards - 1) * ZONE_SLOT_GAP + reserve;
 }
 
-/** 屉的预留高度：一张道具卡加内边距，底下含盖牌伸出来的那一块。 */
-function zoneTrayHeight(count: number): number {
-  return count === 0 ? 0 : STAGE_CARD_SIZE.height + TRAY_PAD * 2 + COVER_BOTTOM;
+/** 区域板的高度：一张卡位加内距，有道具时底下恒含盖牌伸出的一块。 */
+export function zoneBoardHeight(count: number): number {
+  const reserve = count === 0 ? 0 : ZONE_COVER_BOTTOM;
+  return ZONE_BOARD_PAD * 2 + STAGE_CARD_SIZE.height + reserve;
 }
 
-/** 一个区域的整组宽度：区域卡 + （有道具时）卡与屉的缝 + 屉。 */
+/** 一个区域的整组宽度：板宽。 */
 export function zoneGroupWidth(count: number): number {
-  return STAGE_CARD_SIZE.width + (count === 0 ? 0 : CARD_TRAY_GAP + zoneTrayWidth(count));
+  return zoneBoardWidth(count);
 }
 
-/** 一个区域的整组高度：区域卡与道具卡同尺寸，有屉时取两者较大的一个。 */
+/** 一个区域的整组高度：板 + 缝 + 板上方的名字便签。 */
 export function zoneGroupHeight(count: number): number {
-  return Math.max(STAGE_CARD_SIZE.height, zoneTrayHeight(count));
+  return zoneBoardHeight(count) + ZONE_TITLE_GAP + ZONE_TITLE_HEIGHT;
 }
 
 /** 一行里第几个：整体居中于原点。 */
@@ -263,7 +268,7 @@ function placeSlots(gates: GameView["stage"]["gates"]): {
   };
 }
 
-/** 屋里的区域：左侧一列，右沿停在 `columnRight`；按最宽的一组往左让，卡 x 相同，往下排。 */
+/** 屋里的区域：左侧一列，右沿停在 `columnRight`；按最宽的一组往左让，组中心 x 相同，往下排。 */
 function placeZones(
   zones: GameView["stage"]["zones"],
   columnRight: number,
@@ -280,14 +285,14 @@ function placeZones(
     };
   });
   const maxWidth = Math.max(0, ...groups.map((group) => group.width));
-  const cardX = columnRight - maxWidth + STAGE_CARD_SIZE.width / 2;
+  // 整列的右沿固定：板再宽也只把这一列往左推，右沿停在 `columnRight`。
+  const groupX = columnRight - maxWidth / 2;
   const total =
     groups.reduce((sum, group) => sum + group.height, 0) +
     ROOM_GAP * Math.max(0, groups.length - 1);
   let top = ROOM_Y - total / 2;
   for (const group of groups) {
-    // 组的上沿就是卡的上沿（屉挂在卡的这一头），所以点位是上沿往下半张卡。
-    points.set(group.zone.key, { x: cardX, y: top + STAGE_CARD_SIZE.height / 2 });
+    points.set(group.zone.key, { x: groupX, y: top + group.height / 2 });
     top += group.height + ROOM_GAP;
   }
 

@@ -68,24 +68,126 @@
   box-shadow: 0 12px 26px rgb(0 0 0 / 45%);
 }
 
-/* 屋里的区域：一张区域卡；有道具时卡角上有件数，点开卡右侧的屉。
-   整列由 `stageView` 定位，卡中心就是点位；屉绝对定位在卡右侧、与卡上沿对齐。 */
+/* 屋里的区域：子区域板 + 板上方的名字便签。
+   整组由 `stageView` 定位，点位是整组中心；右下内距恒给盖牌留位。 */
 .zone-group {
   position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(8px * var(--card-zoom-stage));
   transform: translate(-50%, -50%);
 }
 
-.stage-canvas .zone-card {
+.zone-board {
   --card-zoom: var(--card-zoom-stage);
+  --zone-pad: calc(12px * var(--card-zoom-stage));
+  --slot-gap: calc(12px * var(--card-zoom-stage));
+  --tray-card-w: calc(var(--card-w) * var(--card-zoom-stage));
+  --cover-dx: calc(var(--tray-card-w) * 0.2);
+  --cover-dy: calc(var(--tray-card-w) * 0.35);
+  --cover-slack: calc(var(--tray-card-w) * 0.1);
   position: relative;
+  display: flex;
+  padding: var(--zone-pad);
+  /* 盖牌伸出的一块恒算在板里，盖牌出现不改板面积。 */
+  padding-right: calc(var(--zone-pad) + var(--cover-dx) + var(--cover-slack));
+  padding-bottom: calc(var(--zone-pad) + var(--cover-dy) + var(--cover-slack));
+  border: 1px solid rgb(168 186 210 / 38%);
+  border-radius: calc(18px * var(--card-zoom-stage));
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgb(224 163 92 / 6%), transparent 65%),
+    linear-gradient(180deg, rgb(46 56 70 / 78%), rgb(30 38 50 / 84%));
+  box-shadow:
+    inset 0 1px 0 rgb(230 237 243 / 7%),
+    0 14px 30px rgb(0 0 0 / 35%);
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
 }
 
-/* 与角色卡同一套「抬起」：放大接在定位之后，否则会挪位。 */
-.stage-canvas .zone-card:hover,
-.stage-canvas .zone-card:focus {
-  border-color: var(--accent);
-  transform: scale(var(--card-scale));
-  box-shadow: 0 18px 34px rgb(0 0 0 / 45%);
+/* 板是这一组的手柄：悬停时描边亮一点。 */
+.zone-board:hover {
+  border-color: rgb(224 163 92 / 55%);
+}
+
+/* 板面按钮铺满整块板；道具卡位覆在它上面，各自吃点击。 */
+.zone-board__surface {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: grab;
+  outline: none;
+}
+
+.zone-board__surface:focus-visible {
+  box-shadow: inset 0 0 0 2px rgb(224 163 92 / 55%);
+}
+
+/* 空板：没有盖牌可盖，不留盖牌位，只摆一只空卡位。 */
+.zone-board--empty {
+  padding-right: var(--zone-pad);
+  padding-bottom: var(--zone-pad);
+}
+
+.zone-board__slots {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: var(--slot-gap);
+}
+
+/* 空卡位：与一张卡同尺寸，虚线框里写「空着」或「布景」；不挡板面的点击。 */
+.zone-board__slot--empty {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--card-w) * var(--card-zoom-stage));
+  aspect-ratio: var(--card-aspect);
+  border: 1px dashed rgb(168 186 210 / 30%);
+  border-radius: calc(16px * var(--card-zoom-stage));
+  color: var(--muted);
+  font-size: calc(12px * var(--card-zoom-stage));
+}
+
+/* 板上方的标题式标注，不可交互。 */
+.zone-title {
+  display: inline-block;
+  box-sizing: border-box;
+  height: calc(30px * var(--card-zoom-stage));
+  max-width: calc(260px * var(--card-zoom-stage));
+  padding: 0 calc(14px * var(--card-zoom-stage));
+  border: 1px solid rgb(224 163 92 / 32%);
+  border-radius: calc(6px * var(--card-zoom-stage));
+  background: linear-gradient(180deg, rgb(224 163 92 / 20%), rgb(224 163 92 / 8%));
+  color: var(--text);
+  font-size: calc(16px * var(--card-zoom-stage));
+  font-weight: 600;
+  line-height: calc(28px * var(--card-zoom-stage));
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 30%);
+}
+
+/* 正在拖这一组：整组一起走，板换抓取光标、投影再压深一点。 */
+.zone-group--dragging .zone-board,
+.zone-group--dragging .zone-board__surface {
+  cursor: grabbing;
+}
+
+.zone-group--dragging .zone-board {
+  box-shadow:
+    inset 0 1px 0 rgb(230 237 243 / 7%),
+    0 24px 48px rgb(0 0 0 / 55%);
 }
 
 /* 把儿：贴卡的右缘、纵向居中，点一下开合屉；上面写件数。
@@ -128,20 +230,8 @@
   transform: rotate(180deg);
 }
 
-.zone-card__empty {
-  margin-top: auto;
-  color: var(--muted);
-  font-size: calc(12px * var(--card-zoom));
-}
-
-/* 正在拖这张区域卡：屉挂在卡上，跟着一起走；只把卡面的投影再压深一点。 */
-.stage-canvas .zone-card--dragging {
-  cursor: grabbing;
-  box-shadow: 0 24px 48px rgb(0 0 0 / 55%);
-}
-
-/* 屉：卡右侧的托盘；道具单行排开，宽随件数长，高是一张卡加内边距。
-   `left` 让出把儿占的那一段（`stageView.ts` 的 `CARD_TRAY_GAP`）。
+/* 屉：通路卡右侧的托盘；道具单行排开，宽随件数长，高是一张卡加内边距。
+   `left` 让出把儿占的那一段。
    与卡对齐的是屉里的道具，不是托盘外框：托盘往上让出一个内距，卡的上沿就是道具的上沿。
    盖着牌时把内距按盖牌错开的那一块让出来（`--planned`）：牌不上进托盘边框，
    没有盖牌时托盘就贴着道具卡，不留空档。 */
