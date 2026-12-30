@@ -33,7 +33,7 @@ export function isEquipSlotDrop(id: string): boolean {
 export const ANNOUNCE_DRAG_ID = "stage-announce";
 
 /** 桌上那张发出牌自己：落点规则与宣告牌相同。 */
-export const EMIT_DRAG_ID = "stage-emit";
+export const EMANATE_DRAG_ID = "stage-emanate";
 
 /** 画布上自己那张卡：落到自己身上就算穿上。 */
 export const SELF_CARD_DROP_ID = "stage-self-card";
@@ -83,7 +83,7 @@ export type DropIntent =
   | "hand"
   | "plan-pickup"
   | "plan-announce"
-  | "plan-emit"
+  | "plan-emanate"
   | "plan-dialogue";
 
 /** 区域或通路上的一件道具：道具序号用于提交，容器与展示名用于读数。 */
@@ -114,7 +114,7 @@ export function dropIntent(args: {
   /** 放下宣告此刻被挡住（不是自己的回合 / 外观待更新 / 正在提交）。 */
   announceBlocked: boolean;
   /** 放下发出此刻被挡住（门禁与宣告相同）。 */
-  emitBlocked: boolean;
+  emanateBlocked: boolean;
   /** 放下对话此刻被挡住（不是自己的回合 / 外观待更新 / 正在提交）。 */
   dialogueBlocked: boolean;
 }): DropIntent {
@@ -127,7 +127,7 @@ export function dropIntent(args: {
     blocked,
     planBlocked,
     announceBlocked,
-    emitBlocked,
+    emanateBlocked,
     dialogueBlocked,
   } = args;
   if (overId === null) {
@@ -141,8 +141,8 @@ export function dropIntent(args: {
   if (card?.type === "action" && card.action.kind === "announce") {
     return overId === STAGE_SURFACE_DROP_ID && !announceBlocked ? "plan-announce" : "discard";
   }
-  if (card?.type === "action" && card.action.kind === "emit") {
-    return overId === STAGE_SURFACE_DROP_ID && !emitBlocked ? "plan-emit" : "discard";
+  if (card?.type === "action" && card.action.kind === "emanate") {
+    return overId === STAGE_SURFACE_DROP_ID && !emanateBlocked ? "plan-emanate" : "discard";
   }
   // 说话与耳语只认人：落到画布别处就是什么也没发生，牌回手牌。
   if (card?.type === "action" && isDialogueKind(card.action.kind)) {
@@ -314,4 +314,4 @@ export function selfCardUnder<Container extends { id: unknown; node: { current: 
 }
 
 /** 发出牌与宣告牌共用同一套桌上落点规则。 */
-export const emitDropIntent = announceDropIntent;
+export const emanateDropIntent = announceDropIntent;

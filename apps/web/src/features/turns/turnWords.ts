@@ -42,11 +42,11 @@ export function announceHint(): string {
   return "向这一舞台上的人公开说一句";
 }
 
-export function emitLabel(): string {
+export function emanateLabel(): string {
   return "发出";
 }
 
-export function emitHint(): string {
+export function emanateHint(): string {
   return "向这一舞台发出一次无语言语义的表示";
 }
 

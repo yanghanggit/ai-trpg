@@ -20,7 +20,7 @@ import ActorCard from "./ActorCard";
 import AnnounceCard from "./AnnounceCard";
 import DialoguePile from "./DialoguePile";
 import { STAGE_SURFACE_DROP_ID } from "./dropIntent";
-import EmitCard from "./EmitCard";
+import EmanateCard from "./EmanateCard";
 import GateBoard from "./GateBoard";
 import type { PickupContainer, PickupPlan, StageItem } from "./StageItemSlot";
 import {
@@ -111,7 +111,7 @@ export default function StageCanvas({
   planned,
   pickup,
   announce,
-  emit,
+  emanate,
   dialogues,
   onOpenStage,
   onOpenZone,
@@ -120,7 +120,7 @@ export default function StageCanvas({
   onOpenSelf,
   onOpenNpc,
   onOpenAnnounce,
-  onOpenEmit,
+  onOpenEmanate,
   onOpenDialogues,
   trueNames,
   trueStageNameOf,
@@ -157,7 +157,7 @@ export default function StageCanvas({
   /** 点开桌上那张宣告牌：写或改那一句。 */
   onOpenAnnounce: () => void;
   /** 点开桌上那张发出牌：写或改那一次表示。 */
-  onOpenEmit: () => void;
+  onOpenEmanate: () => void;
   /** 点开某个人身上的对话草稿：一条就直接写，多了是名单。 */
   onOpenDialogues: (actor: StageActor) => void;
   /** 拖自己的卡进卡槽能不能攒计划：轮到自己、这一回合没定换装、也没在提交。 */
@@ -169,7 +169,7 @@ export default function StageCanvas({
   /** 草稿里的那一句：牌摆在哪儿、写了什么（空串 = 放下还没写）；`null` = 桌上没这张牌。 */
   announce: { at: StageSlot; message: string } | null;
   /** 草稿里的那一次发出：与宣告同形。 */
-  emit: { at: StageSlot; message: string } | null;
+  emanate: { at: StageSlot; message: string } | null;
   /** 草稿里的对话：按 `targetSignatureSeq` 挂在谁身上。 */
   dialogues: readonly DraftDialogue[];
   /** 调试时用真名顶掉称呼；`null` 就是照投影写。 */
@@ -580,14 +580,14 @@ export default function StageCanvas({
         )}
 
         {/* 桌上那张发出牌：与宣告同形，不是台词。 */}
-        {emit === null ? null : (
-          <EmitCard
+        {emanate === null ? null : (
+          <EmanateCard
             style={{
-              ...placeOf(emit.at),
-              zIndex: emit.at.z,
+              ...placeOf(emanate.at),
+              zIndex: emanate.at.z,
             }}
-            message={emit.message}
-            onOpen={onOpenEmit}
+            message={emanate.message}
+            onOpen={onOpenEmanate}
           />
         )}
 

@@ -43,7 +43,7 @@ export type StagePageProps = {
   /** 桌上那句宣告：放下写一条空的，写进去才是一句对话，`null` 是撤回。 */
   planAnnounce?: (message: string | null) => void;
   /** 桌上那一次发出：与宣告同格，`null` 是撤回。 */
-  planEmit?: (message: string | null) => void;
+  planEmanate?: (message: string | null) => void;
   /** 对话草稿的四条路：落一条、撤一条、整摞换目标、整摞撤回。 */
   dialogues?: StageDialogues;
   /** 直接记下或覆盖一个人的称呼；目标是签名序号。 */

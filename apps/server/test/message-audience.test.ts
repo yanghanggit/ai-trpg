@@ -12,7 +12,7 @@ describe("公共事件的受众", () => {
     for (const kind of [
       "say",
       "announce",
-      "emit",
+      "emanate",
       "move",
       "teleport",
       "wait",

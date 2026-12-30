@@ -27,8 +27,8 @@ export type AnnounceAction = {
 };
 
 /** 向当前舞台发出无语言语义的公开表示（叫声、姿态、气味、光等）；无目标、不是台词。 */
-export type EmitAction = {
-  kind: "emit";
+export type EmanateAction = {
+  kind: "emanate";
   message: string;
   tags?: DialogueTags;
 };
@@ -191,7 +191,7 @@ export type ActorAction =
   | SayAction
   | WhisperAction
   | AnnounceAction
-  | EmitAction
+  | EmanateAction
   | CallAction
   | MoveAction
   | TeleportAction
@@ -241,8 +241,8 @@ export type DeclaredActionKind = InnateActionKind | EventActionKind;
 /** 四个有台词的沟通动作；观察与提示词按这组区分「对谁说话、谁能听见」。 */
 export type CommunicationKind = Extract<ActionKind, "say" | "whisper" | "announce" | "call">;
 
-/** 对话段的五个动作：四种台词沟通 + 非语言公开表示 `emit`。 */
-export type DialogueKind = Extract<ActionKind, "say" | "whisper" | "announce" | "call" | "emit">;
+/** 对话段动作：有台词的沟通动作与非语言公开表示。 */
+export type DialogueKind = Extract<ActionKind, "say" | "whisper" | "announce" | "call" | "emanate">;
 
 /** 会改变道具归属或使用状态的六个动作；道具观察按这组分叉文本。 */
 export type ItemEventKind = Extract<

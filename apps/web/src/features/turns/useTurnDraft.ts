@@ -7,7 +7,7 @@ import {
   EMPTY_DRAFT,
   planAnnounce as planAnnounceIn,
   planDialogue as planDialogueIn,
-  planEmit as planEmitIn,
+  planEmanate as planEmanateIn,
   planMove as planMoveIn,
   planPickup as planPickupIn,
   retargetDialogues as retargetDialoguesIn,
@@ -15,7 +15,7 @@ import {
   unplanAnnounce,
   unplanDialogue as unplanDialogueIn,
   unplanDialoguesAt as unplanDialoguesAtIn,
-  unplanEmit,
+  unplanEmanate,
   unplanMove,
   unplanPickup,
 } from "./turnDraft";
@@ -30,7 +30,7 @@ export type TurnDraftStore = {
   /** 放下或改写那一句；`null` 是撤回。 */
   planAnnounce: (message: string | null) => void;
   /** 放下或改写那一次发出；`null` 是撤回。 */
-  planEmit: (message: string | null) => void;
+  planEmanate: (message: string | null) => void;
   /** 放下或改写一条对话（同一种只有一格，整条替换）。 */
   planDialogue: (dialogue: DraftDialogue) => void;
   /** 撤一条对话。 */
@@ -59,9 +59,9 @@ export function useTurnDraft(): TurnDraftStore {
       message === null ? unplanAnnounce(previous) : planAnnounceIn(previous, message),
     );
   }, []);
-  const planEmit = useCallback((message: string | null) => {
+  const planEmanate = useCallback((message: string | null) => {
     setDraft((previous) =>
-      message === null ? unplanEmit(previous) : planEmitIn(previous, message),
+      message === null ? unplanEmanate(previous) : planEmanateIn(previous, message),
     );
   }, []);
   const planDialogue = useCallback((dialogue: DraftDialogue) => {
@@ -85,7 +85,7 @@ export function useTurnDraft(): TurnDraftStore {
     planMove,
     planPickup,
     planAnnounce,
-    planEmit,
+    planEmanate,
     planDialogue,
     unplanDialogue,
     retargetDialogues,

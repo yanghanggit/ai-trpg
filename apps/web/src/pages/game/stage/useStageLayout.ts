@@ -47,7 +47,7 @@ export function useStageLayout(stage: GameView["stage"]) {
   const initial = useMemo(() => layoutStage(stage), [stage]);
   const [custom, setCustom] = useState<Custom | null>(null);
   const [placed, setPlaced] = useState<Placed | null>(null);
-  const [placedEmit, setPlacedEmit] = useState<Placed | null>(null);
+  const [placedEmanate, setPlacedEmanate] = useState<Placed | null>(null);
   // 换过屋子之后，旧的这一份不再读，也不急着清——下一次拖动会把它替换掉。
   const mine = custom !== null && custom.stageId === stage.id ? custom : null;
 
@@ -117,12 +117,12 @@ export function useStageLayout(stage: GameView["stage"]) {
   const unplaceAnnounce = useCallback(() => setPlaced(null), []);
 
   /** 发出牌摆在哪儿：与宣告各记各的位置。 */
-  const emit: StageSlot | null =
-    placedEmit !== null && placedEmit.stageId === stage.id ? placedEmit.slot : null;
+  const emanate: StageSlot | null =
+    placedEmanate !== null && placedEmanate.stageId === stage.id ? placedEmanate.slot : null;
 
-  const placeEmit = useCallback(
+  const placeEmanate = useCallback(
     (point: StagePoint) => {
-      setPlacedEmit((previous) => {
+      setPlacedEmanate((previous) => {
         const base = previous !== null && previous.stageId === stage.id ? previous : null;
         return { stageId: stage.id, slot: { x: point.x, y: point.y, z: (base?.slot.z ?? 0) + 1 } };
       });
@@ -130,25 +130,25 @@ export function useStageLayout(stage: GameView["stage"]) {
     [stage.id],
   );
 
-  const unplaceEmit = useCallback(() => setPlacedEmit(null), []);
+  const unplaceEmanate = useCallback(() => setPlacedEmanate(null), []);
 
   const reset = useCallback(() => {
     setCustom(null);
     setPlaced(null);
-    setPlacedEmit(null);
+    setPlacedEmanate(null);
   }, []);
 
   return {
     slots,
     zoneSlots,
     announce,
-    emit,
+    emanate,
     move,
     moveZone,
     placeAnnounce,
     unplaceAnnounce,
-    placeEmit,
-    unplaceEmit,
+    placeEmanate,
+    unplaceEmanate,
     reset,
     custom: mine !== null,
   };

@@ -77,7 +77,7 @@ const open = {
   overEquipSlot: null,
   planBlocked: false,
   announceBlocked: false,
-  emitBlocked: false,
+  emanateBlocked: false,
   dialogueBlocked: false,
 };
 

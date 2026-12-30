@@ -253,7 +253,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   });
 
   addCommand(program, ctx, {
-    name: "player-emit",
+    name: "player-emanate",
     group: GROUP,
     summary: "非语言公开表示：向全场发出叫声、姿态等",
     options: [gameOption(), actorOption(), messageOption(), tagsOption()],
@@ -265,7 +265,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           input.game,
           input.actor,
           turnOf({
-            kind: "emit",
+            kind: "emanate",
             message: input.message,
             ...(input.tags === undefined ? {} : { tags: input.tags }),
           }),

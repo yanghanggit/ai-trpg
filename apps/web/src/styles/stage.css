@@ -524,7 +524,7 @@
    translate 反解掉，浮层会偏出半个牌身。 */
 .stage-canvas .actor-card,
 .stage-canvas .announce-card,
-.stage-canvas .emit-card,
+.stage-canvas .emanate-card,
 .stage-canvas .dialogue-pile {
   margin-left: calc(var(--card-w) * var(--card-zoom) * -0.5);
   margin-top: calc(var(--card-h) * var(--card-zoom) * -0.5);
@@ -600,7 +600,7 @@
 
 /* 桌上那张宣告 / 发出牌：草稿里的一条，所以边框用强调色。位置就是松手那一点。 */
 .stage-canvas .announce-card,
-.stage-canvas .emit-card {
+.stage-canvas .emanate-card {
   --card-zoom: var(--card-zoom-stage);
   position: absolute;
   border-color: rgb(224 163 92 / 55%);
@@ -629,7 +629,7 @@
 
 /* 正被拖走：源位留个淡影。 */
 .announce-card--dragging,
-.emit-card--dragging {
+.emanate-card--dragging {
   opacity: 0.35;
 }
 

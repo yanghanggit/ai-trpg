@@ -46,7 +46,7 @@ export function useHandDrag({
   pinned,
   pickup,
   announce,
-  emit,
+  emanate,
   dialogue,
   onEquip,
 }: {
@@ -60,7 +60,7 @@ export function useHandDrag({
   /** 宣告牌落到画布上就是放下那一句：牌落在松手处，写草稿、开面板。 */
   announce: { blocked: boolean; onPlace: (point: StagePoint) => void };
   /** 发出牌与宣告同形。 */
-  emit: { blocked: boolean; onPlace: (point: StagePoint) => void };
+  emanate: { blocked: boolean; onPlace: (point: StagePoint) => void };
   /** 说话与耳语落在在场卡上：草稿记一条，写什么在面板里。 */
   dialogue: { blocked: boolean; onPlan: (kind: DialogueKind, signatureSeq: number) => void };
   onEquip: (item: Item) => void;
@@ -214,7 +214,7 @@ export function useHandDrag({
       blocked,
       planBlocked: pickup.blocked,
       announceBlocked: announce.blocked,
-      emitBlocked: emit.blocked,
+      emanateBlocked: emanate.blocked,
       overDialogue: overDialogue ?? null,
       overEquipSlot: overEquipSlot ?? null,
       dialogueBlocked: dialogue.blocked,
@@ -241,10 +241,10 @@ export function useHandDrag({
           announce.onPlace(point);
         }
       }
-      if (intent === "plan-emit") {
+      if (intent === "plan-emanate") {
         const point = dropCenterOf(center, event);
         if (point !== null) {
-          emit.onPlace(point);
+          emanate.onPlace(point);
         }
       }
       return;

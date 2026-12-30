@@ -26,7 +26,7 @@ import { applyAnnounce, buildAnnounceTool, parseAnnounce } from "./announce";
 import { applyBrawl, buildBrawlTool, parseBrawl, resolveBrawl } from "./brawl";
 import { applyCall, buildCallTool, parseCall, resolveCall } from "./call";
 import { applyCleave, buildCleaveTool, parseCleave, resolveCleave } from "./cleave";
-import { applyEmit, buildEmitTool, parseEmit } from "./emit";
+import { applyEmanate, buildEmanateTool, parseEmanate } from "./emanate";
 import { applyEquip, buildEquipTool, parseEquip, resolveEquip } from "./equip";
 import { applyFit, buildFitTool, parseFit, resolveFit } from "./fit";
 import { applyGive, buildGiveTool, parseGive, resolveGive } from "./give";
@@ -189,13 +189,13 @@ export const ACTOR_ACTIONS = {
       applyAnnounce(context.executor, context.gameId, context.actorRow, resolved, context.trace),
     ),
   },
-  emit: {
+  emanate: {
     needsStage: false,
-    buildTool: () => buildEmitTool(),
-    parse: parseEmit,
-    resolve: async (context, action) => ({ kind: "emit", action, stage: context.stage }),
-    apply: feedbackOnly<Extract<ResolvedAction, { kind: "emit" }>>(async (context, resolved) =>
-      applyEmit(context.executor, context.gameId, context.actorRow, resolved, context.trace),
+    buildTool: () => buildEmanateTool(),
+    parse: parseEmanate,
+    resolve: async (context, action) => ({ kind: "emanate", action, stage: context.stage }),
+    apply: feedbackOnly<Extract<ResolvedAction, { kind: "emanate" }>>(async (context, resolved) =>
+      applyEmanate(context.executor, context.gameId, context.actorRow, resolved, context.trace),
     ),
   },
   call: {

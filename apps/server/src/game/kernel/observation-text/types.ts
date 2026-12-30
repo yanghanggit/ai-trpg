@@ -102,7 +102,7 @@ export type CommunicationObservation = { source: ActorRef; message: string } & (
 );
 
 /** 非语言公开表示：无目标，只写发出者与可见可闻的表现。 */
-export type EmitObservation = { source: ActorRef; message: string };
+export type EmanateObservation = { source: ActorRef; message: string };
 
 /** 跨舞台传音只写给目标；发起人不在结构里，只能由台词自己披露。 */
 export type CallObservation = {

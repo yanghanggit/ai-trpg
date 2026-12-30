@@ -8,7 +8,7 @@ const SPEECH_KINDS: ReadonlySet<string> = new Set([
   "say",
   "whisper",
   "announce",
-  "emit",
+  "emanate",
   "call",
   "appearance",
 ]);

@@ -1,14 +1,14 @@
 import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import { useRef, useState } from "react";
 import { cardNodeOf, centerOf, dropCenterOf } from "../stage/dragPoint";
-import { emitDropIntent } from "../stage/dropIntent";
+import { emanateDropIntent } from "../stage/dropIntent";
 import type { StagePoint } from "../stage/stageView";
 
 /** 桌上的发出牌自己带的落点数据：只标「这一条是它」，脸由草稿给。 */
-type EmitData = { emit: true };
+type EmanateData = { emanate: true };
 
 /** 桌上那张发出牌：拖回手牌撤回，落在画布换位置；与手牌拖动分开认数据。 */
-export function useEmitDrag({
+export function useEmanateDrag({
   message,
   placed,
   blocked,
@@ -34,12 +34,12 @@ export function useEmitDrag({
   const start = useRef<StagePoint | null>(null);
 
   function onDragStart(event: DragStartEvent) {
-    const data = event.active.data.current as EmitData | undefined;
-    if (data?.emit !== true || !placed) {
+    const data = event.active.data.current as EmanateData | undefined;
+    if (data?.emanate !== true || !placed) {
       return;
     }
     dragging.current = true;
-    start.current = centerOf(cardNodeOf(event.activatorEvent, "[data-emit-card]"));
+    start.current = centerOf(cardNodeOf(event.activatorEvent, "[data-emanate-card]"));
     setDragged(message);
   }
 
@@ -49,7 +49,7 @@ export function useEmitDrag({
     }
     dragging.current = false;
     setDragged(null);
-    const intent = emitDropIntent({
+    const intent = emanateDropIntent({
       overId: event.over === null ? null : String(event.over.id),
       blocked,
     });
@@ -71,5 +71,5 @@ export function useEmitDrag({
     setDragged(null);
   }
 
-  return { emitMessage: dragged, onDragStart, onDragEnd, onDragCancel };
+  return { emanateMessage: dragged, onDragStart, onDragEnd, onDragCancel };
 }

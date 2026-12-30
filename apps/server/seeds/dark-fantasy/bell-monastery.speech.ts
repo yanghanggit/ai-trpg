@@ -15,44 +15,44 @@ export const BELL_MONASTERY_SPEECH_EXAMPLES: SpeechExamples = {
   cinder: [
     {
       text: "（低吼）喉咙里滚出一串闷响，前爪抓地，尾巴绷得笔直。",
-      actions: ["emit"],
+      actions: ["emanate"],
       tags: ["低吼", "戒备"],
     },
     {
       text: "（示警）朝身后偏了偏头，喉间压着一声短促的响鼻。",
-      actions: ["emit"],
+      actions: ["emanate"],
       tags: ["示警", "守主"],
     },
     {
       text: "（呜咽）耳朵向后贴紧，嗓子里挤出一声很低的呜咽。",
-      actions: ["emit"],
+      actions: ["emanate"],
       tags: ["畏惧", "退让"],
     },
     {
       text: "（护主）身子往旁边一横，挡在前面，龇起上唇却不先扑。",
-      actions: ["emit"],
+      actions: ["emanate"],
       tags: ["护主", "对峙"],
     },
   ],
   "bad-luck": [
     {
       text: "（惊叫）猛地缩成一团，发出一声又尖又短的吱叫，转身就往缝里钻。",
-      actions: ["emit"],
+      actions: ["emanate"],
       tags: ["惊惧", "逃跑"],
     },
     {
       text: "（试探）贴着墙根停住，鼻尖一抽一抽地嗅，尾巴尖轻轻扫过地面。",
-      actions: ["emit"],
+      actions: ["emanate"],
       tags: ["试探", "警惕"],
     },
     {
       text: "（报信）连滚带爬地朝地窖方向跑，边跑边发出急促的吱吱声。",
-      actions: ["emit"],
+      actions: ["emanate"],
       tags: ["报信", "慌乱"],
     },
     {
       text: "（磨牙）伏在暗处磨了磨牙，从喉咙里挤出一声细细的威胁。",
-      actions: ["emit"],
+      actions: ["emanate"],
       tags: ["威吓", "壮胆"],
     },
     {
@@ -86,22 +86,22 @@ export const BELL_MONASTERY_SPEECH_EXAMPLES: SpeechExamples = {
   "rat-king": [
     {
       text: "（低吼）喉咙深处滚出一声闷雷似的低吼，胡须向两侧张开，前爪抠进地面。",
-      actions: ["emit"],
+      actions: ["emanate"],
       tags: ["威慑", "怒"],
     },
     {
       text: "（磨牙）把尖牙磨得咯咯作响，粗尾重重拍在地上，逼对方后退。",
-      actions: ["emit"],
+      actions: ["emanate"],
       tags: ["驱赶", "威慑"],
     },
     {
       text: "（扑杀）后腿一蹬，整个身子压上去，嘴里爆出一声撕裂般的尖叫。",
-      actions: ["emit"],
+      actions: ["emanate"],
       tags: ["猎杀", "暴怒"],
     },
     {
       text: "（护崽）鼻尖碰了碰身边的幼崽，喉咙里的低吼立刻压低，尾巴把幼崽往身后拢。",
-      actions: ["emit"],
+      actions: ["emanate"],
       tags: ["护崽", "收敛"],
     },
     {

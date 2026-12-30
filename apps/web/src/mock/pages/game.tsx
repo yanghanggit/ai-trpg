@@ -5,7 +5,7 @@ import type { GameSnapshotSummary } from "../../features/games/useGameSnapshots"
 import {
   plannedAnnounceOf,
   plannedDialoguesOf,
-  plannedEmitOf,
+  plannedEmanateOf,
   plannedMoveOf,
   plannedPickupOf,
 } from "../../features/turns/turnDraft";
@@ -161,7 +161,7 @@ function MockStage({
           const plannedMoveNow = plannedMoveOf(draft);
           const plannedPickupNow = plannedPickupOf(draft);
           const announced = plannedAnnounceOf(draft);
-          const emitted = plannedEmitOf(draft);
+          const emanated = plannedEmanateOf(draft);
           const dialogues = plannedDialoguesOf(draft);
           const wearChangedNow =
             draftItems !== null && wearChanged(session.view.viewer.items, draftItems);
@@ -204,11 +204,11 @@ function MockStage({
               sourceActorId: session.view.viewer.actorId,
             });
           }
-          const emitMessage = emitted?.message.trim() ?? "";
-          if (emitMessage.length > 0) {
+          const emanateMessage = emanated?.message.trim() ?? "";
+          if (emanateMessage.length > 0) {
             events.push({
-              kind: "emit",
-              content: `${viewerLabel}发出：${emitMessage}`,
+              kind: "emanate",
+              content: `${viewerLabel}发出：${emanateMessage}`,
               sourceActorId: session.view.viewer.actorId,
             });
           }
@@ -218,7 +218,7 @@ function MockStage({
             plannedMoveNow !== null ||
             dialogues.some((entry) => entry.message.trim().length > 0) ||
             announceMessage.length > 0 ||
-            emitMessage.length > 0;
+            emanateMessage.length > 0;
           if (!hasAction) {
             events.push({
               kind: "wait",
@@ -299,7 +299,7 @@ function MockStage({
         planMove={draftStore.planMove}
         planPickup={draftStore.planPickup}
         planAnnounce={draftStore.planAnnounce}
-        planEmit={draftStore.planEmit}
+        planEmanate={draftStore.planEmanate}
         dialogues={{
           plan: draftStore.planDialogue,
           unplan: draftStore.unplanDialogue,

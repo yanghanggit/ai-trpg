@@ -18,14 +18,14 @@ import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
-const EMIT_WORLD = {
+const EMANATE_WORLD = {
   ...TEST_WORLD,
   actors: TEST_WORLD.actors.map((actor) =>
-    actor.name === "守烬人" ? { ...actor, actions: [...actor.actions, "emit" as const] } : actor,
+    actor.name === "守烬人" ? { ...actor, actions: [...actor.actions, "emanate" as const] } : actor,
   ),
 };
 
-describe.skipIf(!testDatabaseUrl)("emit 非语言公开表示", () => {
+describe.skipIf(!testDatabaseUrl)("emanate 非语言公开表示", () => {
   let handle: DatabaseHandle;
 
   beforeAll(async () => {
@@ -43,7 +43,7 @@ describe.skipIf(!testDatabaseUrl)("emit 非语言公开表示", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name,
-      world: EMIT_WORLD,
+      world: EMANATE_WORLD,
     });
     const state = await getGameState(handle.db, created.game.slug);
     const keeper = state.world.stages
@@ -61,16 +61,16 @@ describe.skipIf(!testDatabaseUrl)("emit 非语言公开表示", () => {
       handle.db,
       gameId,
       keeperId,
-      { actions: [{ kind: "emit", message: "（低吼）喉咙里滚出一串闷响。" }] },
+      { actions: [{ kind: "emanate", message: "（低吼）喉咙里滚出一串闷响。" }] },
       true,
     );
     expect(result).toMatchObject({ ok: true, needsStage: false });
 
     const messages = await listGameMessages(handle.db, gameId);
-    const emitted = messages.find((message) => message.kind === "emit");
-    expect(emitted?.content).toBe("守烬人发出：（低吼）喉咙里滚出一串闷响。");
-    expect(emitted?.sourceActorId).toBe(keeperId);
-    expect(emitted?.targetActorId).toBeNull();
+    const emanated = messages.find((message) => message.kind === "emanate");
+    expect(emanated?.content).toBe("守烬人发出：（低吼）喉咙里滚出一串闷响。");
+    expect(emanated?.sourceActorId).toBe(keeperId);
+    expect(emanated?.targetActorId).toBeNull();
 
     const memories = await getGameMemories(handle.db, gameId);
     const observer = memories.find(
@@ -112,7 +112,7 @@ describe.skipIf(!testDatabaseUrl)("emit 非语言公开表示", () => {
     expect(feedbackMeta.communicationKind).toBeUndefined();
   });
 
-  it("玩家 emit 不送台词审核，按普通回合作业落账", async () => {
+  it("玩家 emanate 不送台词审核，按普通回合作业落账", async () => {
     const { slug } = await freshGame("发出玩家入口测试局");
     await takeActorControl(handle.db, slug, "守烬人");
     let audited = false;
@@ -120,13 +120,13 @@ describe.skipIf(!testDatabaseUrl)("emit 非语言公开表示", () => {
       handle.db,
       slug,
       "守烬人",
-      { actions: [{ kind: "emit", message: "（低吼）前爪抓地。" }] },
+      { actions: [{ kind: "emanate", message: "（低吼）前爪抓地。" }] },
       {
         service: silentService,
         inferenceService: silentService,
         judge: async () => {
           audited = true;
-          throw new Error("emit 不应送审");
+          throw new Error("emanate 不应送审");
         },
       },
     );
@@ -134,17 +134,17 @@ describe.skipIf(!testDatabaseUrl)("emit 非语言公开表示", () => {
     expect(audited).toBe(false);
     const gameId = (await getGameState(handle.db, slug)).game.id;
     const messages = await listGameMessages(handle.db, gameId);
-    expect(messages.some((message) => message.kind === "emit")).toBe(true);
+    expect(messages.some((message) => message.kind === "emanate")).toBe(true);
   });
 
-  it("隐匿者 emit 会先自动现身，公开事件只有发出本身", async () => {
+  it("隐匿者 emanate 会先自动现身，公开事件只有发出本身", async () => {
     const { gameId, keeperId } = await freshGame("发出隐匿测试局");
     await setActorConcealed(handle.db, keeperId, true, new Date());
     const result = await applyActorPlan(
       handle.db,
       gameId,
       keeperId,
-      { actions: [{ kind: "emit", message: "（低吼）朝门口龇牙。" }] },
+      { actions: [{ kind: "emanate", message: "（低吼）朝门口龇牙。" }] },
       true,
     );
     expect(result.ok).toBe(true);
@@ -154,7 +154,7 @@ describe.skipIf(!testDatabaseUrl)("emit 非语言公开表示", () => {
       .find((actor) => actor.id === keeperId);
     expect(keeper?.concealed).toBe(false);
     const messages = await listGameMessages(handle.db, gameId);
-    expect(messages.filter((message) => message.kind === "emit")).toHaveLength(1);
+    expect(messages.filter((message) => message.kind === "emanate")).toHaveLength(1);
     expect(messages.some((message) => message.kind === "reveal")).toBe(false);
   });
 });

@@ -37,7 +37,7 @@ export type DraftAnnounce = { message: string };
  *
  * 空串是「牌放下了、还没写」，不进请求体；发出不是台词。
  */
-export type DraftEmit = { message: string };
+export type DraftEmanate = { message: string };
 
 /** 这一句谁听得见：说话是这一舞台的人，耳语只有他。 */
 export type DialogueKind = "say" | "whisper";
@@ -58,12 +58,12 @@ export type DraftAction =
   | { key: string; kind: "move"; move: DraftMove }
   | { key: string; kind: "pickup"; pickup: DraftPickup }
   | { key: string; kind: "announce"; announce: DraftAnnounce }
-  | { key: string; kind: "emit"; emit: DraftEmit }
+  | { key: string; kind: "emanate"; emanate: DraftEmanate }
   | { key: string; kind: "dialogue"; dialogue: DraftDialogue };
 
 /** 宣告只有一格：键固定，改写是替换而不是追加。 */
 const ANNOUNCE_KEY = "announce";
-const EMIT_KEY = "emit";
+const EMANATE_KEY = "emanate";
 
 export type TurnDraft = {
   actions: DraftAction[];
@@ -86,9 +86,9 @@ export function plannedAnnounceOf(draft: TurnDraft): DraftAnnounce | null {
   return action === undefined ? null : action.announce;
 }
 
-export function plannedEmitOf(draft: TurnDraft): DraftEmit | null {
-  const action = draft.actions.find((entry) => entry.kind === "emit");
-  return action === undefined ? null : action.emit;
+export function plannedEmanateOf(draft: TurnDraft): DraftEmanate | null {
+  const action = draft.actions.find((entry) => entry.kind === "emanate");
+  return action === undefined ? null : action.emanate;
 }
 
 export function pickupKey(pickup: DraftPickup): string {
@@ -166,19 +166,19 @@ export function unplanAnnounce(draft: TurnDraft): TurnDraft {
 }
 
 /** 发出只有一格；改写整条替换。 */
-export function planEmit(draft: TurnDraft, message: string): TurnDraft {
-  const at = draft.actions.findIndex((entry) => entry.kind === "emit");
-  const emit: DraftAction = { key: EMIT_KEY, kind: "emit", emit: { message } };
+export function planEmanate(draft: TurnDraft, message: string): TurnDraft {
+  const at = draft.actions.findIndex((entry) => entry.kind === "emanate");
+  const emanate: DraftAction = { key: EMANATE_KEY, kind: "emanate", emanate: { message } };
   if (at === -1) {
-    return { ...draft, actions: [...draft.actions, emit] };
+    return { ...draft, actions: [...draft.actions, emanate] };
   }
   const actions = [...draft.actions];
-  actions[at] = emit;
+  actions[at] = emanate;
   return { ...draft, actions };
 }
 
-export function unplanEmit(draft: TurnDraft): TurnDraft {
-  const actions = draft.actions.filter((entry) => entry.kind !== "emit");
+export function unplanEmanate(draft: TurnDraft): TurnDraft {
+  const actions = draft.actions.filter((entry) => entry.kind !== "emanate");
   return actions.length === draft.actions.length ? draft : { ...draft, actions };
 }
 

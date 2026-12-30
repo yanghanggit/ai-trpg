@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AddressLookup } from "../src/game/kernel/addressing/projection";
 import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
-import { renderEmit } from "../src/game/kernel/observation-text/emit";
+import { renderEmanate } from "../src/game/kernel/observation-text/emanate";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 
 const STAGE = { id: "stage-1", name: "墓园" };
@@ -23,9 +23,9 @@ const ADDRESS: AddressLookup = (actorId) =>
         unnamedOrAmbiguous: true,
       };
 
-describe("renderEmit", () => {
+describe("renderEmanate", () => {
   it("写成舞台动态，带发出者外观；不挂台词字段", () => {
-    const view = renderEmit(
+    const view = renderEmanate(
       STAGE,
       { source: SOURCE, message: "（低吼）喉咙里滚出一串闷响。" },
       ADDRESS,

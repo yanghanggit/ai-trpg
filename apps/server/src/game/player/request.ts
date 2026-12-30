@@ -70,7 +70,7 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
     tags,
   }),
   z.object({ kind: z.literal("announce"), message: text("message"), tags }),
-  z.object({ kind: z.literal("emit"), message: text("message"), tags }),
+  z.object({ kind: z.literal("emanate"), message: text("message"), tags }),
   z.object({
     kind: z.literal("move"),
     targetStageSeq: seq("targetStageSeq").optional(),

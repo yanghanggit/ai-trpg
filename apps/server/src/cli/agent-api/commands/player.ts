@@ -234,8 +234,8 @@ export function registerPlayerCommands(program: Command): void {
   });
 
   actionCommand(program, {
-    command: "player-emit",
-    kind: "emit",
+    command: "player-emanate",
+    kind: "emanate",
     summary: "非语言公开表示：向全场发出叫声、姿态等",
     options: [gameOption(), actorOption(), message(), tags()],
     schema: announceInput,

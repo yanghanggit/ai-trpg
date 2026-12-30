@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 /** 非台词：写可见可闻的表现；确定才进草稿，关闭即放弃。 */
-export default function EmitDialog({
+export default function EmanateDialog({
   message,
   stageName,
   audience,

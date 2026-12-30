@@ -252,7 +252,7 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
     note: "对话与喊话的观察",
   },
   {
-    entry: "src/game/kernel/observation-text/emit.ts:renderEmit",
+    entry: "src/game/kernel/observation-text/emanate.ts:renderEmanate",
     targets: ["actor"],
     note: "非语言公开表示的观察",
   },

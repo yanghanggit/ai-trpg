@@ -144,10 +144,10 @@ function actionOf(
         ...(tags === undefined ? {} : { tags }),
       };
     }
-    case "emit": {
+    case "emanate": {
       const tags = parseActionTags(request.tags, request.kind);
       return {
-        kind: "emit",
+        kind: "emanate",
         message: request.message,
         ...(tags === undefined ? {} : { tags }),
       };
