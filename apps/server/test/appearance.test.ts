@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
@@ -32,16 +31,55 @@ import { playerTurn } from "./player-turn";
 import { expectSignatureInvariants } from "./signature-invariants";
 import { silentService } from "./silent-service";
 import { allowAllDialogue } from "./test-dialogue-judge";
+import { TEST_WORLD } from "./test-world";
+
+const TEST_KEY = {
+  key: "test-key",
+  name: "测试钥匙",
+  look: "铸铁的测试钥匙。",
+  kind: "special" as const,
+  count: 1,
+};
+
+const TEST_CHARM = {
+  key: "test-charm",
+  name: "测试护符",
+  look: "挂在颈间的一枚测试护符。",
+  kind: "accessory" as const,
+  participatesInAppearance: true,
+  count: 1,
+};
+
+const APPEARANCE_WORLD = {
+  ...TEST_WORLD,
+  signatureNames: (TEST_WORLD.signatureNames ?? []).filter(
+    (row) => !(row.observer === "lantern-monk" && row.subject === "silent-scribe"),
+  ),
+  actors: TEST_WORLD.actors.map((actor) => {
+    if (actor.name === "守烬人") {
+      return { ...actor, inventory: [...actor.inventory, TEST_KEY] };
+    }
+    if (actor.name === "缄默抄经人") {
+      return {
+        ...actor,
+        stageKey: "gate",
+        equipment: { ...actor.equipment, accessory: "test-charm" },
+        inventory: [...actor.inventory, TEST_CHARM],
+      };
+    }
+    return actor;
+  }),
+};
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 describe("appearance input", () => {
   it("allows # text but rejects known actor names", () => {
-    expect(() => parseAppearance({ appearance: "裹尸布上沾着石灰。" })).not.toThrow();
+    expect(() => parseAppearance({ appearance: "粗布上沾着石灰。" })).not.toThrow();
     expect(() => parseAppearance({ appearance: "#12 站在门口。" })).not.toThrow();
     // 舞台与道具的名字是公共标签，写进外观的描述本身不算泄漏。
-    expect(() => parseAppearance({ appearance: "煤渣倒在门口。" })).not.toThrow();
-    expect(() => parseAppearance({ appearance: "煤渣倒在门口。" }, ["煤渣"])).toThrow(
+    expect(() => parseAppearance({ appearance: "提灯修士倒在门口。" })).not.toThrow();
+    expect(() => parseAppearance({ appearance: "提灯修士倒在门口。" }, ["提灯修士"])).toThrow(
       "不能包含角色名",
     );
   });
@@ -130,8 +168,8 @@ class WornAwareAppearanceService implements ChatCompletionService {
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     this.calls += 1;
-    const text = request.inputMessage.includes("补丁斗篷")
-      ? "披着补丁斗篷，手背沾着新土。"
+    const text = request.inputMessage.includes("旧羊毛斗篷")
+      ? "披着旧羊毛斗篷，手背沾着新土。"
       : "只穿旧衬衣，手背沾着新土。";
     const toolCalls: ToolCall[] = [
       {
@@ -200,28 +238,28 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "外观融合测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
     const keeper = created.world.stages
       .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "奥德里克");
+      .find((actor) => actor.name === "守烬人");
     expect(keeper?.appearance.text).toContain("斗篷");
 
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
 
     const service = new AppearanceService("只穿旧衬衣，手背沾着新土。");
     // 先撞一次拒绝：已经穿着的那件再穿一次不落账、不烧回合，也不该碰外观。
     await expect(
-      playerTurn(handle.db, created.game.slug, "奥德里克", {
+      playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "equip",
-        item: [await actorItemSeq(handle.db, created.game.slug, "奥德里克", "补丁斗篷")],
+        item: [await actorItemSeq(handle.db, created.game.slug, "守烬人", "旧羊毛斗篷")],
       }),
     ).rejects.toThrow("已经穿着这件道具");
     // 换装是普通回合：确认后当回合补一次外观推理。
     const result = await submitPlayerAction(
       handle.db,
       created.game.slug,
-      "奥德里克",
+      "守烬人",
       { actions: [{ kind: "unequip", slot: "armor" }] },
       { service, inferenceService: service },
     );
@@ -232,18 +270,18 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     expect(service.calls).toBe(1);
     expect(service.observation).toContain("人类:");
     // 战役设定在 actor 的宪法里，任务输入不重复下发。
-    expect(service.systemPrompt).toContain("这是一个架空的黑暗奇幻世界");
-    expect(service.observation).not.toContain("这是一个架空的黑暗奇幻世界");
-    expect(service.observation).not.toContain("补丁斗篷");
+    expect(service.systemPrompt).toContain(TEST_WORLD.campaignSetting);
+    expect(service.observation).not.toContain(TEST_WORLD.campaignSetting);
+    expect(service.observation).not.toContain("旧羊毛斗篷");
 
     const state = await getGameState(handle.db, created.game.slug);
     const updated = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "奥德里克");
+      .find((actor) => actor.name === "守烬人");
     expect(updated?.appearance.text).toBe("只穿旧衬衣，手背沾着新土。");
     expect(updated?.equipment.armor).toBeUndefined();
     if (!updated) {
-      throw new Error("缺少奥德里克");
+      throw new Error("缺少守烬人");
     }
 
     const rows = await handle.db
@@ -264,17 +302,17 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     expect(input.form).toContain("人类:");
     // 快照是锁定公式的四个分量：被卸下的穿戴不在其中，动态那一格来自状态效果。
     expect(input.worn).toEqual(
-      expect.not.arrayContaining([expect.objectContaining({ name: "补丁斗篷" })]),
+      expect.not.arrayContaining([expect.objectContaining({ name: "旧羊毛斗篷" })]),
     );
     expect(input.inputMessage).toContain("## 当前穿戴");
-    expect(input.inputMessage).not.toContain("补丁斗篷");
+    expect(input.inputMessage).not.toContain("旧羊毛斗篷");
     expect(input.visibleState).toEqual({ kind: "effects" });
     expect(input.reused).toBe(false);
     expect(input.key).toBe(equipmentRow?.key);
     expect(input.model).toBeNull();
 
     const memories = await getGameMemories(handle.db, created.game.id);
-    const keeperMemory = memories.find((memory) => memory.name === "奥德里克");
+    const keeperMemory = memories.find((memory) => memory.name === "守烬人");
     const systemPrompt = keeperMemory?.messages.find((message) => message.type === "system");
     expect(systemPrompt?.content).toContain("人类:");
     expect(systemPrompt?.content).not.toContain("只穿旧衬衣");
@@ -289,16 +327,16 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "外观缺口测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
     // 渲染器交回一段带真名的外观：引擎复核会拒，这一次外观就做不成。
-    const service = new AppearanceService("奥德里克站在门口。");
+    const service = new AppearanceService("守烬人站在门口。");
 
     const result = await submitPlayerAction(
       handle.db,
       created.game.slug,
-      "奥德里克",
+      "守烬人",
       { actions: [{ kind: "unequip", slot: "armor" }] },
       { service, inferenceService: service },
     );
@@ -311,7 +349,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     // 旧外观原样留着：没做成不等于把已知的样子抹掉。
     const state = await getGameState(handle.db, created.game.slug);
     expect(
-      state.world.stages.flatMap((stage) => stage.actors).find((a) => a.name === "奥德里克")
+      state.world.stages.flatMap((stage) => stage.actors).find((a) => a.name === "守烬人")
         ?.appearance.text,
     ).toContain("斗篷");
   });
@@ -320,37 +358,37 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "槽位收敛测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "无名者");
-    const service = new AppearanceService("裹着发黄的布，颈上的断链垂在锁骨前。");
+    await takeActorControl(handle.db, created.game.slug, "缄默抄经人");
+    const service = new AppearanceService("裹着发黄的布，测试护符垂在锁骨前。");
     const wear = async (itemNames: string[]) =>
-      playerTurn(handle.db, created.game.slug, "无名者", {
+      playerTurn(handle.db, created.game.slug, "缄默抄经人", {
         kind: "equip",
         item: await Promise.all(
-          itemNames.map((name) => actorItemSeq(handle.db, created.game.slug, "无名者", name)),
+          itemNames.map((name) => actorItemSeq(handle.db, created.game.slug, "缄默抄经人", name)),
         ),
       });
 
     // 已经穿着的那件再穿一次：拒绝，不白烧一个回合。
-    await expect(wear(["颈上的断链"])).rejects.toThrow("已经穿着这件道具");
+    await expect(wear(["测试护符"])).rejects.toThrow("已经穿着这件道具");
 
-    // 断链声明了参与外观：先脱、再按名字穿回去，当回合补一次外观推理。
-    await playerTurn(handle.db, created.game.slug, "无名者", {
+    // 护符声明了参与外观：先脱、再按名字穿回去，当回合补一次外观推理。
+    await playerTurn(handle.db, created.game.slug, "缄默抄经人", {
       kind: "unequip",
-      item: [await actorItemSeq(handle.db, created.game.slug, "无名者", "颈上的断链")],
+      item: [await actorItemSeq(handle.db, created.game.slug, "缄默抄经人", "测试护符")],
     });
     expect(
       (
         await submitPlayerAction(
           handle.db,
           created.game.slug,
-          "无名者",
+          "缄默抄经人",
           {
             actions: [
               {
                 kind: "equip",
-                item: await actorItemSeq(handle.db, created.game.slug, "无名者", "颈上的断链"),
+                item: await actorItemSeq(handle.db, created.game.slug, "缄默抄经人", "测试护符"),
               },
             ],
           },
@@ -359,15 +397,15 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       ).ok,
     ).toBe(true);
     expect(service.calls).toBe(1);
-    expect(service.observation).toContain("饰品：颈上的断链");
+    expect(service.observation).toContain("饰品：测试护符");
 
     const state = await getGameState(handle.db, created.game.slug);
     const actor = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "无名者");
+      .find((candidate) => candidate.name === "缄默抄经人");
     expect(actor?.equipment).toEqual({
-      armor: actor?.items.find((item) => item.name === "发黄的裹尸布")?.seq,
-      accessory: actor?.items.find((item) => item.name === "颈上的断链")?.seq,
+      armor: actor?.items.find((item) => item.name === "无字经页")?.seq,
+      accessory: actor?.items.find((item) => item.name === "测试护符")?.seq,
     });
   });
 
@@ -382,11 +420,9 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       count: 1,
     };
     const world = {
-      ...BELL_MONASTERY_WORLD,
-      actors: BELL_MONASTERY_WORLD.actors.map((actor) =>
-        actor.name === "奥德里克"
-          ? { ...actor, inventory: [...actor.inventory, hiddenPump] }
-          : actor,
+      ...APPEARANCE_WORLD,
+      actors: APPEARANCE_WORLD.actors.map((actor) =>
+        actor.name === "守烬人" ? { ...actor, inventory: [...actor.inventory, hiddenPump] } : actor,
       ),
     };
     const created = await createGame(handle.db, {
@@ -394,18 +430,18 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       name: "隐藏饰品测试局",
       world,
     });
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
     const service = new AppearanceService("不应被调用。");
 
     const hiddenEquip = await submitPlayerAction(
       handle.db,
       created.game.slug,
-      "奥德里克",
+      "守烬人",
       {
         actions: [
           {
             kind: "equip",
-            item: await actorItemSeq(handle.db, created.game.slug, "奥德里克", "胸口的铁泵"),
+            item: await actorItemSeq(handle.db, created.game.slug, "守烬人", "胸口的铁泵"),
           },
         ],
       },
@@ -419,9 +455,9 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const state = await getGameState(handle.db, created.game.slug);
     const actor = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "奥德里克");
+      .find((candidate) => candidate.name === "守烬人");
     if (!actor) {
-      throw new Error("缺少奥德里克");
+      throw new Error("缺少守烬人");
     }
     // 穿戴索引照常维护：它只是不进外观。
     expect(actor.equipment.accessory).toBe(
@@ -435,7 +471,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const hiddenUnequip = await submitPlayerAction(
       handle.db,
       created.game.slug,
-      "奥德里克",
+      "守烬人",
       { actions: [{ kind: "unequip", slot: "accessory" }] },
       { service, inferenceService: service },
     );
@@ -455,9 +491,11 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       count: 1,
     };
     const world = {
-      ...BELL_MONASTERY_WORLD,
-      actors: BELL_MONASTERY_WORLD.actors.map((actor) =>
-        actor.name === "无名者" ? { ...actor, inventory: [...actor.inventory, hiddenPump] } : actor,
+      ...APPEARANCE_WORLD,
+      actors: APPEARANCE_WORLD.actors.map((actor) =>
+        actor.name === "缄默抄经人"
+          ? { ...actor, inventory: [...actor.inventory, hiddenPump] }
+          : actor,
       ),
     };
     const created = await createGame(handle.db, {
@@ -465,20 +503,20 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       name: "换下可见饰品测试局",
       world,
     });
-    await takeActorControl(handle.db, created.game.slug, "无名者");
-    const service = new AppearanceService("身上裹着半幅发黄的裹尸布。");
+    await takeActorControl(handle.db, created.game.slug, "缄默抄经人");
+    const service = new AppearanceService("身上裹着半幅无字经页。");
 
     expect(
       (
         await submitPlayerAction(
           handle.db,
           created.game.slug,
-          "无名者",
+          "缄默抄经人",
           {
             actions: [
               {
                 kind: "equip",
-                item: await actorItemSeq(handle.db, created.game.slug, "无名者", "胸口的铁泵"),
+                item: await actorItemSeq(handle.db, created.game.slug, "缄默抄经人", "胸口的铁泵"),
               },
             ],
           },
@@ -488,7 +526,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     ).toBe(true);
     expect(service.calls).toBe(1);
     // 新穿的那件不进输入，旧的那件也不再在槽里。
-    expect(service.observation).not.toContain("颈上的断链");
+    expect(service.observation).not.toContain("测试护符");
     expect(service.observation).not.toContain("胸口的铁泵");
   });
 
@@ -496,21 +534,21 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "交出穿戴测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
     const service = new AppearanceService("只穿旧衬衣，手背沾着新土。");
     const give = async (itemName: string) =>
       submitPlayerAction(
         handle.db,
         created.game.slug,
-        "奥德里克",
+        "守烬人",
         {
           actions: [
             {
               kind: "give",
-              target: "小狗“煤渣”",
-              item: await actorItemSeq(handle.db, created.game.slug, "奥德里克", itemName),
+              target: "提灯修士",
+              item: await actorItemSeq(handle.db, created.game.slug, "守烬人", itemName),
             },
           ],
         },
@@ -518,12 +556,12 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       );
 
     // 交出的正是身上那件：穿戴索引变了，外观输入也跟着变。
-    expect((await give("补丁斗篷")).ok).toBe(true);
+    expect((await give("旧羊毛斗篷")).ok).toBe(true);
     expect(service.calls).toBe(1);
-    expect(service.observation).not.toContain("补丁斗篷");
+    expect(service.observation).not.toContain("旧羊毛斗篷");
 
     // 交出没穿的东西：输入没变，不重算。
-    expect((await give("闸门钥匙")).ok).toBe(true);
+    expect((await give("测试钥匙")).ok).toBe(true);
     expect(service.calls).toBe(1);
   });
 
@@ -531,18 +569,18 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "外观缓存测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
     const service = new AppearanceService("只穿旧衬衣，手背沾着新土。");
 
-    const first = await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { service });
+    const first = await rebuildAppearance(handle.db, created.game.slug, "守烬人", { service });
     expect(first.ok).toBe(true);
     expect(first.reused).toBe(false);
     expect(service.calls).toBe(1);
 
     // 输入没变：当前行的 key 就是这次的 key，不推理、不追加记录。
-    const second = await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { service });
+    const second = await rebuildAppearance(handle.db, created.game.slug, "守烬人", { service });
     expect(second.ok).toBe(true);
     expect(second.reused).toBe(true);
     expect(second.appearance).toBe(first.appearance);
@@ -551,9 +589,9 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const state = await getGameState(handle.db, created.game.slug);
     const actor = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "奥德里克");
+      .find((candidate) => candidate.name === "守烬人");
     if (!actor) {
-      throw new Error("缺少奥德里克");
+      throw new Error("缺少守烬人");
     }
     const rows = await handle.db
       .select()
@@ -567,16 +605,16 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "外观重推测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
-    const service = new AppearanceService("披着补丁斗篷，手背沾着新土。");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const service = new AppearanceService("披着旧羊毛斗篷，手背沾着新土。");
 
     // 维护入口：真的重算了。
     const pushed = await advanceAppearance(
       handle.db,
       created.game.slug,
-      { actors: ["奥德里克"] },
+      { actors: ["守烬人"] },
       { service },
     );
     expect(pushed.results[0]?.ok).toBe(true);
@@ -586,9 +624,9 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     // seed 一条 + 重推一条。
     const actor = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "奥德里克");
+      .find((candidate) => candidate.name === "守烬人");
     if (!actor) {
-      throw new Error("缺少奥德里克");
+      throw new Error("缺少守烬人");
     }
     const rows = await handle.db
       .select()
@@ -603,9 +641,9 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "外观回头测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
     const service = new WornAwareAppearanceService();
     const wearTurn = (
       action: { kind: "equip"; item: number } | { kind: "unequip"; slot: "armor" },
@@ -613,7 +651,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       submitPlayerAction(
         handle.db,
         created.game.slug,
-        "奥德里克",
+        "守烬人",
         { actions: [action] },
         { service, inferenceService: service },
       );
@@ -621,7 +659,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const equip = async () =>
       wearTurn({
         kind: "equip",
-        item: await actorItemSeq(handle.db, created.game.slug, "奥德里克", "补丁斗篷"),
+        item: await actorItemSeq(handle.db, created.game.slug, "守烬人", "旧羊毛斗篷"),
       });
 
     expect((await unequip()).ok).toBe(true);
@@ -629,7 +667,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const stateAfterFirst = await getGameState(handle.db, created.game.slug);
     const withoutArmor = stateAfterFirst.world.stages
       .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "奥德里克")?.appearance.text;
+      .find((actor) => actor.name === "守烬人")?.appearance.text;
     expect(withoutArmor).toBeTruthy();
 
     // 穿回去：穿戴回到开局那一组，但开局记录没有 key，所以这里仍是一次新渲染。
@@ -642,7 +680,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const stateAfterThird = await getGameState(handle.db, created.game.slug);
     const backToWithout = stateAfterThird.world.stages
       .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "奥德里克");
+      .find((actor) => actor.name === "守烬人");
     expect(backToWithout?.appearance.text).toBe(withoutArmor);
 
     // 过程仍是三个世界事件：穿、脱、穿各广播一次，最后一条回到最初那段文本。
@@ -656,89 +694,89 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "外观广播测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
     const state = await getGameState(handle.db, created.game.slug);
-    const odric = state.world.stages
+    const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "奥德里克");
-    const cinder = state.world.stages
+      .find((actor) => actor.name === "守烬人");
+    const bystander = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "小狗“煤渣”");
-    if (!odric || !cinder) {
+      .find((actor) => actor.name === "提灯修士");
+    if (!keeper || !bystander) {
       throw new Error("缺少测试角色");
     }
 
-    // 煤渣没被介绍过奥德里克：广播只能出现未命名展示与新外观，不能漏出真名。
+    // 提灯修士没被介绍过守烬人：广播只能出现未命名展示与新外观，不能漏出真名。
     await handle.db
       .delete(actorSignatureNames)
       .where(
         and(
           eq(actorSignatureNames.gameId, created.game.id),
-          eq(actorSignatureNames.observerActorId, cinder.id),
-          eq(actorSignatureNames.signatureId, odric.signature.id),
+          eq(actorSignatureNames.observerActorId, bystander.id),
+          eq(actorSignatureNames.signatureId, keeper.signature.id),
         ),
       );
 
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
     const service = new AppearanceService("斗篷下摆结着新泥，手背全是湿土。");
     await submitPlayerAction(
       handle.db,
       created.game.slug,
-      "奥德里克",
+      "守烬人",
       { actions: [{ kind: "unequip", slot: "armor" }] },
       { service, inferenceService: service },
     );
 
     const memories = await getGameMemories(handle.db, created.game.id);
-    const latest = memories.find((memory) => memory.name === "小狗“煤渣”")?.messages.at(-1);
+    const latest = memories.find((memory) => memory.name === "提灯修士")?.messages.at(-1);
     expect(latest?.content).toContain("斗篷下摆结着新泥，手背全是湿土。");
     expect(latest?.content).toMatch(/未命名者#\d+的可见外观变了/);
-    expect(latest?.content).not.toContain("奥德里克");
+    expect(latest?.content).not.toContain("守烬人");
 
     // 外观变化也是自己的记忆事件：用「你」，不带名字。
-    const selfLatest = memories.find((memory) => memory.name === "奥德里克")?.messages.at(-1);
+    const selfLatest = memories.find((memory) => memory.name === "守烬人")?.messages.at(-1);
     expect(selfLatest?.content).toContain("你的可见外观变了");
     expect(selfLatest?.content).toContain("斗篷下摆结着新泥，手背全是湿土。");
 
     // 舞台记忆也记下外观变化的结果（上帝视角，带真名与新外观）。
     const stage = state.world.stages.find((candidate) =>
-      candidate.actors.some((actor) => actor.id === odric.id),
+      candidate.actors.some((actor) => actor.id === keeper.id),
     );
     const stageText =
       memories
         .find((memory) => memory.ownerType === "stage" && memory.ownerId === stage?.id)
         ?.messages.map((message) => message.content)
         .join("\n") ?? "";
-    expect(stageText).toContain("奥德里克的可见外观变了");
+    expect(stageText).toContain("守烬人的可见外观变了");
     expect(stageText).toContain("斗篷下摆结着新泥，手背全是湿土。");
 
     // 公共事件流也有一条：上帝视角、带真名、带新外观全文——客户端据此做后续处理。
     const after = await getGameState(handle.db, created.game.slug);
     const appearances = after.messages.filter((message) => message.kind === "appearance");
     expect(appearances).toHaveLength(1);
-    expect(appearances[0]?.content).toContain("奥德里克的可见外观变了");
+    expect(appearances[0]?.content).toContain("守烬人的可见外观变了");
     expect(appearances[0]?.content).toContain("斗篷下摆结着新泥，手背全是湿土。");
-    expect(appearances[0]?.sourceActorId).toBe(odric.id);
+    expect(appearances[0]?.sourceActorId).toBe(keeper.id);
   });
 
   it("隐匿中不写外观行：不广播的那次，世界面上没有「外观变了」这条事实", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "隐匿换装测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
     const state = await getGameState(handle.db, created.game.slug);
-    const odric = state.world.stages
+    const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "奥德里克");
-    if (!odric) {
-      throw new Error("缺少奥德里克");
+      .find((actor) => actor.name === "守烬人");
+    if (!keeper) {
+      throw new Error("缺少守烬人");
     }
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
     // 先让他藏起来，再换装：外观记录照写，但不广播，也就不进公共事件流。
-    await setActorConcealed(handle.db, odric.id, true, new Date());
-    await playerTurn(handle.db, created.game.slug, "奥德里克", {
+    await setActorConcealed(handle.db, keeper.id, true, new Date());
+    await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "unequip",
       slot: ["armor"],
     });
@@ -753,25 +791,25 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "隐匿外观舞台记忆测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
     const state = await getGameState(handle.db, created.game.slug);
-    const odric = state.world.stages
+    const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "奥德里克");
+      .find((actor) => actor.name === "守烬人");
     const stage = state.world.stages.find((candidate) =>
-      candidate.actors.some((actor) => actor.id === odric?.id),
+      candidate.actors.some((actor) => actor.id === keeper?.id),
     );
-    if (!odric || !stage) {
+    if (!keeper || !stage) {
       throw new Error("缺少测试角色");
     }
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
-    await setActorConcealed(handle.db, odric.id, true, new Date());
-    const service = new AppearanceService("裹尸布裹得更紧，看不见脸。");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    await setActorConcealed(handle.db, keeper.id, true, new Date());
+    const service = new AppearanceService("粗布裹得更紧，看不见脸。");
     const result = await submitPlayerAction(
       handle.db,
       created.game.slug,
-      "奥德里克",
+      "守烬人",
       { actions: [{ kind: "unequip", slot: "armor" }] },
       { service, inferenceService: service },
     );
@@ -782,30 +820,30 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const after = await getGameState(handle.db, created.game.slug);
     expect(after.messages.some((message) => message.kind === "appearance")).toBe(false);
     const memories = await getGameMemories(handle.db, created.game.id);
-    const cinderText =
+    const bystanderText =
       memories
-        .find((memory) => memory.name === "小狗“煤渣”")
+        .find((memory) => memory.name === "提灯修士")
         ?.messages.map((message) => message.content)
         .join("\n") ?? "";
-    expect(cinderText).not.toContain("脱下了护甲");
-    expect(cinderText).not.toContain("裹尸布裹得更紧");
+    expect(bystanderText).not.toContain("脱下了护甲");
+    expect(bystanderText).not.toContain("粗布裹得更紧");
     // 外观落账层自己拦下：自己那份观察也不写，不是靠观察层守卫。
-    const odricText =
+    const keeperText =
       memories
-        .find((memory) => memory.name === "奥德里克")
+        .find((memory) => memory.name === "守烬人")
         ?.messages.map((message) => message.content)
         .join("\n") ?? "";
-    expect(odricText).not.toContain("你的可见外观变了");
-    expect(odricText).not.toContain("裹尸布裹得更紧");
+    expect(keeperText).not.toContain("你的可见外观变了");
+    expect(keeperText).not.toContain("粗布裹得更紧");
     // 舞台记忆按惯例照写：换装行为与外观结果都在。
     const stageText =
       memories
         .find((memory) => memory.ownerType === "stage" && memory.ownerId === stage.id)
         ?.messages.map((message) => message.content)
         .join("\n") ?? "";
-    expect(stageText).toContain("奥德里克脱下了护甲。");
-    expect(stageText).toContain("奥德里克的可见外观变了");
-    expect(stageText).toContain("裹尸布裹得更紧，看不见脸。");
+    expect(stageText).toContain("守烬人脱下了护甲。");
+    expect(stageText).toContain("守烬人的可见外观变了");
+    expect(stageText).toContain("粗布裹得更紧，看不见脸。");
   });
 });
 
@@ -840,12 +878,12 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "渲染器注入测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
     const { renderer, calls } = fixedRenderer("test:fixed", "只穿旧衬衣，手背沾着新土。");
 
-    const first = await updateAppearance(handle.db, created.game.slug, "奥德里克", { renderer });
+    const first = await updateAppearance(handle.db, created.game.slug, "守烬人", { renderer });
     expect(first.ok).toBe(true);
     expect(first.reused).toBe(false);
     expect(calls).toHaveLength(1);
@@ -862,9 +900,9 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     const state = await getGameState(handle.db, created.game.slug);
     const actor = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "奥德里克");
+      .find((candidate) => candidate.name === "守烬人");
     if (!actor) {
-      throw new Error("缺少奥德里克");
+      throw new Error("缺少守烬人");
     }
     // 输入里的穿戴与引擎公式完全一致：插件拿到的就是引擎要渲染的那份数据。
     expect(input.worn.map((item) => item.name)).toEqual(
@@ -889,7 +927,7 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     );
 
     // 同一份输入 + 同一个渲染器：直接命中当前行，不再调用渲染器。
-    const second = await updateAppearance(handle.db, created.game.slug, "奥德里克", { renderer });
+    const second = await updateAppearance(handle.db, created.game.slug, "守烬人", { renderer });
     expect(second.reused).toBe(true);
     expect(calls).toHaveLength(1);
   });
@@ -898,17 +936,16 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "渲染器替换测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
     const a = fixedRenderer("test:a", "甲版的旧衬衣。");
     const b = fixedRenderer("test:b", "乙版的旧衬衣。");
 
     expect(
-      (await updateAppearance(handle.db, created.game.slug, "奥德里克", { renderer: a.renderer }))
-        .ok,
+      (await updateAppearance(handle.db, created.game.slug, "守烬人", { renderer: a.renderer })).ok,
     ).toBe(true);
-    const second = await updateAppearance(handle.db, created.game.slug, "奥德里克", {
+    const second = await updateAppearance(handle.db, created.game.slug, "守烬人", {
       renderer: b.renderer,
     });
 
@@ -922,12 +959,12 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "渲染器守卫测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
-    const leaked = fixedRenderer("test:leak", "奥德里克站在门口。");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const leaked = fixedRenderer("test:leak", "守烬人站在门口。");
 
-    const result = await updateAppearance(handle.db, created.game.slug, "奥德里克", {
+    const result = await updateAppearance(handle.db, created.game.slug, "守烬人", {
       renderer: leaked.renderer,
     });
     expect(result.ok).toBe(false);
@@ -949,24 +986,24 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     await handle.pool.end();
   });
 
-  /** 这一局的奥德里克；多数断言只看他的外观、效果与 hp。 */
+  /** 这一局的守烬人；多数断言只看他的外观、效果与 hp。 */
   const keeperOf = async (slug: string) => {
     const state = await getGameState(handle.db, slug);
     const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "奥德里克");
+      .find((actor) => actor.name === "守烬人");
     if (!keeper) {
-      throw new Error("缺少奥德里克");
+      throw new Error("缺少守烬人");
     }
     return keeper;
   };
 
-  /** 建一局并把奥德里克的效果设成给的那组。 */
+  /** 建一局并把守烬人的效果设成给的那组。 */
   const withEffects = async (name: string, effects: readonly StatusEffectInput[]) => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name,
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
     const keeper = await keeperOf(created.game.slug);
     await setActorStatusEffects(handle.db, keeper.id, effects.map(toStatusEffect), new Date());
@@ -985,7 +1022,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     const created = await withEffects("效果进公式测试局", [wet(3)]);
     const { renderer, calls } = fixedRenderer("test:effects", "披着旧衬衣，靴口一圈深色。");
 
-    const first = await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { renderer });
+    const first = await rebuildAppearance(handle.db, created.game.slug, "守烬人", { renderer });
     expect(first.ok).toBe(true);
     expect(calls).toHaveLength(1);
     expect(calls[0]?.task).toContain("## 当前状态");
@@ -998,7 +1035,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     // 时长不进公式：减一之后是同一张快照，不烧一次推理。
     const keeper = await keeperOf(created.game.slug);
     await setActorStatusEffects(handle.db, keeper.id, [toStatusEffect(wet(2))], new Date());
-    const second = await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { renderer });
+    const second = await rebuildAppearance(handle.db, created.game.slug, "守烬人", { renderer });
     expect(second.reused).toBe(true);
     expect(calls).toHaveLength(1);
   });
@@ -1009,9 +1046,9 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     const created = await withEffects("效果顺序测试局", [first, second]);
     const { renderer, calls } = fixedRenderer("test:order", "左手缠着布，袖口是湿的。");
 
-    expect(
-      (await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { renderer })).ok,
-    ).toBe(true);
+    expect((await rebuildAppearance(handle.db, created.game.slug, "守烬人", { renderer })).ok).toBe(
+      true,
+    );
     expect(calls).toHaveLength(1);
     expect(calls[0]?.effects?.map((effect) => effect.key)).toEqual(["a", "b"]);
 
@@ -1024,7 +1061,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
       [second, hidden, first].map(toStatusEffect),
       new Date(),
     );
-    const again = await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { renderer });
+    const again = await rebuildAppearance(handle.db, created.game.slug, "守烬人", { renderer });
     expect(again.reused).toBe(true);
     expect(calls).toHaveLength(1);
   });
@@ -1034,7 +1071,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     const service = new EffectAwareAppearanceService();
 
     // 先在效果还在时算一次：任务文本里该有这一句。
-    await rebuildAppearance(handle.db, created.game.slug, "奥德里克", { service });
+    await rebuildAppearance(handle.db, created.game.slug, "守烬人", { service });
     expect(service.calls).toBe(1);
     expect(service.observation).toContain("淋湿");
 
@@ -1043,12 +1080,12 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     const firstPass = await passTurn(
       handle.db,
       created.game.slug,
-      { actors: ["奥德里克"] },
+      { actors: ["守烬人"] },
       { inferenceService: service },
     );
     expect(firstPass.results[0]).toMatchObject({
       needsStage: true,
-      stage: { name: "墓园" },
+      stage: { name: "灰烬门廊" },
     });
     expect(service.calls).toBe(2);
     expect(service.observation).not.toContain("淋湿");
@@ -1065,7 +1102,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     const secondPass = await passTurn(
       handle.db,
       created.game.slug,
-      { actors: ["奥德里克"] },
+      { actors: ["守烬人"] },
       { inferenceService: service },
     );
     expect(secondPass.results[0]?.needsStage).toBe(false);
@@ -1076,14 +1113,14 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
 
   it("无推理动作的回合里效果到期：也要重算外观", async () => {
     const created = await withEffects("说话回合到期测试局", [wet(1)]);
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
     const service = new EffectAwareAppearanceService();
 
     // announce 不需要计划推理；回合末的到期重算不能因此被跳过。
     const result = await submitPlayerAction(
       handle.db,
       created.game.slug,
-      "奥德里克",
+      "守烬人",
       { actions: [{ kind: "announce", message: "火还在烧。" }] },
       { service, inferenceService: service, judge: allowAllDialogue },
     );
@@ -1105,21 +1142,21 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     const unchangedGame = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "外观未变不触发舞台局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
     const before = await getGameState(handle.db, unchangedGame.game.slug);
-    const odric = before.world.stages
+    const keeper = before.world.stages
       .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "奥德里克");
-    if (!odric) {
-      throw new Error("缺少奥德里克");
+      .find((actor) => actor.name === "守烬人");
+    if (!keeper) {
+      throw new Error("缺少守烬人");
     }
-    await takeActorControl(handle.db, unchangedGame.game.slug, "奥德里克");
-    const same = new AppearanceService(odric.appearance.text);
+    await takeActorControl(handle.db, unchangedGame.game.slug, "守烬人");
+    const same = new AppearanceService(keeper.appearance.text);
     const unchanged = await submitPlayerAction(
       handle.db,
       unchangedGame.game.slug,
-      "奥德里克",
+      "守烬人",
       { actions: [{ kind: "unequip", slot: "armor" }] },
       { service: same, inferenceService: same },
     );
@@ -1131,13 +1168,13 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     const failedGame = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "外观失败不触发舞台局",
-      world: BELL_MONASTERY_WORLD,
+      world: APPEARANCE_WORLD,
     });
-    await takeActorControl(handle.db, failedGame.game.slug, "奥德里克");
+    await takeActorControl(handle.db, failedGame.game.slug, "守烬人");
     const failed = await submitPlayerAction(
       handle.db,
       failedGame.game.slug,
-      "奥德里克",
+      "守烬人",
       { actions: [{ kind: "unequip", slot: "armor" }] },
       { service: silentService, inferenceService: silentService },
     );

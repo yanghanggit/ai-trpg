@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { DEVELOPER_USER } from "../src/identity";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
@@ -22,6 +21,7 @@ import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";
+import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -54,8 +54,8 @@ function memory(
   };
 }
 
-const OBSERVER = { id: "a", name: "煤渣", currentSignatureId: "pa" };
-const SUBJECT = { id: "b", name: "奥德里克", currentSignatureId: "pb" };
+const OBSERVER = { id: "a", name: "阿甲", currentSignatureId: "pa" };
+const SUBJECT = { id: "b", name: "阿乙", currentSignatureId: "pb" };
 
 function baseInput(
   messages: AgentMemoryMessageState[],
@@ -68,7 +68,7 @@ function baseInput(
       { id: "pb", actorId: "b" },
     ],
     signatureNames,
-    memories: [memory("a", "煤渣", messages)],
+    memories: [memory("a", "阿甲", messages)],
   };
 }
 
@@ -76,39 +76,39 @@ describe("name audit", () => {
   it("finds an unknown true name in an observation", () => {
     const leaks = findNameLeaks(
       baseInput([
-        message("你看见奥德里克站在门口。", {
+        message("你看见阿乙站在门口。", {
           metadata: { kind: MEMORY_KINDS.actionObservation },
         }),
       ]),
     );
     expect(leaks).toHaveLength(1);
     expect(leaks[0]).toMatchObject({
-      observerName: "煤渣",
-      matchedName: "奥德里克",
+      observerName: "阿甲",
+      matchedName: "阿乙",
       severity: "high",
       part: "content",
       messageKind: MEMORY_KINDS.actionObservation,
     });
-    expect(leaks[0]?.excerpt).toContain("奥德里克");
+    expect(leaks[0]?.excerpt).toContain("阿乙");
   });
 
   it("flags a leaked true name and keeps it high severity", () => {
-    const leaks = findNameLeaks(baseInput([message("你对奥德里克点头。")]));
-    expect(leaks[0]).toMatchObject({ matchedName: "奥德里克", severity: "high" });
+    const leaks = findNameLeaks(baseInput([message("你对阿乙点头。")]));
+    expect(leaks[0]).toMatchObject({ matchedName: "阿乙", severity: "high" });
   });
 
   it("ignores names the observer has learned", () => {
     const leaks = findNameLeaks(
       baseInput(
-        [message("你看见奥德里克站在门口。")],
-        [{ observerActorId: "a", signatureId: "pb", name: "奥德里克" }],
+        [message("你看见阿乙站在门口。")],
+        [{ observerActorId: "a", signatureId: "pb", name: "阿乙" }],
       ),
     );
     expect(leaks).toEqual([]);
   });
 
   it("ignores the observer's own name", () => {
-    const leaks = findNameLeaks(baseInput([message("你记得自己叫煤渣。")]));
+    const leaks = findNameLeaks(baseInput([message("你记得自己叫阿甲。")]));
     expect(leaks).toEqual([]);
   });
 
@@ -142,24 +142,24 @@ describe("name audit", () => {
   });
 
   it("supports content-level allowlist names", () => {
-    const input = baseInput([message("一个无名者走过。")], []);
+    const input = baseInput([message("一个阿丙走过。")], []);
     input.actors = [
-      { id: "a", name: "煤渣", currentSignatureId: "pa" },
-      { id: "b", name: "无名者", currentSignatureId: "pb" },
+      { id: "a", name: "阿甲", currentSignatureId: "pa" },
+      { id: "b", name: "阿丙", currentSignatureId: "pb" },
     ];
-    expect(findNameLeaks(input, { allowNames: ["无名者"] })).toEqual([]);
+    expect(findNameLeaks(input, { allowNames: ["阿丙"] })).toEqual([]);
   });
 
   it("skips the system prompt by default and includes it on request", () => {
     const input = baseInput([
-      message("奥德里克站在墓园里。", {
+      message("阿乙站在庭院里。", {
         type: "system",
         metadata: { kind: MEMORY_KINDS.actorSystemPrompt },
       }),
     ]);
     expect(findNameLeaks(input)).toEqual([]);
     expect(findNameLeaks(input, { skipKinds: [] })[0]).toMatchObject({
-      matchedName: "奥德里克",
+      matchedName: "阿乙",
       severity: "low",
     });
   });
@@ -167,20 +167,20 @@ describe("name audit", () => {
   it("separates ever-used from current-signature names", () => {
     const input: NameAuditInput = {
       actors: [
-        { id: "a", name: "煤渣", currentSignatureId: "pa" },
-        { id: "b", name: "奥德里克", currentSignatureId: "pb-new" },
+        { id: "a", name: "阿甲", currentSignatureId: "pa" },
+        { id: "b", name: "阿乙", currentSignatureId: "pb-new" },
       ],
       signatures: [
         { id: "pa", actorId: "a" },
         { id: "pb-old", actorId: "b" },
         { id: "pb-new", actorId: "b" },
       ],
-      signatureNames: [{ observerActorId: "a", signatureId: "pb-old", name: "奥德里克" }],
-      memories: [memory("a", "煤渣", [message("你想起奥德里克。")])],
+      signatureNames: [{ observerActorId: "a", signatureId: "pb-old", name: "阿乙" }],
+      memories: [memory("a", "阿甲", [message("你想起阿乙。")])],
     };
     expect(findNameLeaks(input)).toEqual([]);
     expect(findNameLeaks(input, { nameScope: "currentSignature" })[0]).toMatchObject({
-      matchedName: "奥德里克",
+      matchedName: "阿乙",
     });
   });
 
@@ -203,12 +203,12 @@ describe("name audit", () => {
   it("still reports a true name when the observer only knows an alias", () => {
     const leaks = findNameLeaks(
       baseInput(
-        [message("你看见奥德里克站在门口。")],
+        [message("你看见阿乙站在门口。")],
         [{ observerActorId: "a", signatureId: "pb", name: "守墓人" }],
       ),
     );
     expect(leaks).toHaveLength(1);
-    expect(leaks[0]).toMatchObject({ matchedName: "奥德里克", severity: "high" });
+    expect(leaks[0]).toMatchObject({ matchedName: "阿乙", severity: "high" });
   });
 
   it("scans toolCalls and marks them medium severity", () => {
@@ -216,22 +216,22 @@ describe("name audit", () => {
       {
         id: "call-1",
         type: "function",
-        function: { name: "say", arguments: JSON.stringify({ message: "奥德里克" }) },
+        function: { name: "say", arguments: JSON.stringify({ message: "阿乙" }) },
       },
     ];
     const leaks = findNameLeaks(baseInput([message("", { type: "ai", toolCalls })], []));
     expect(leaks[0]).toMatchObject({
-      matchedName: "奥德里克",
+      matchedName: "阿乙",
       part: "tool_calls",
       severity: "medium",
     });
   });
 
   it("classifies a say leak by communication kind and dialogue position", () => {
-    const dialogue = "奥德里克，你听着。";
+    const dialogue = "阿乙，你听着。";
     const leaks = findNameLeaks(
       baseInput([
-        message(`# 你听见\n#3对你说（舞台：墓园）：${dialogue}`, {
+        message(`# 你听见\n#3对你说（舞台：庭院）：${dialogue}`, {
           metadata: {
             kind: MEMORY_KINDS.communicationObservation,
             communicationKind: "say",
@@ -241,7 +241,7 @@ describe("name audit", () => {
       ]),
     );
     expect(leaks[0]).toMatchObject({
-      matchedName: "奥德里克",
+      matchedName: "阿乙",
       communicationKind: "say",
       inDialogue: true,
     });
@@ -249,8 +249,8 @@ describe("name audit", () => {
 
   it("distinguishes whisper and announce", () => {
     const cases = [
-      { communicationKind: "whisper" as const, dialogue: "奥德里克在门外。" },
-      { communicationKind: "announce" as const, dialogue: "奥德里克已经死了。" },
+      { communicationKind: "whisper" as const, dialogue: "阿乙在门外。" },
+      { communicationKind: "announce" as const, dialogue: "阿乙已经死了。" },
     ];
     for (const item of cases) {
       const leaks = findNameLeaks(
@@ -275,7 +275,7 @@ describe("name audit", () => {
     const dialogue = "你好。";
     const leaks = findNameLeaks(
       baseInput([
-        message(`# 你听见\n#3对你说（舞台：墓园）：${dialogue}\n\n奥德里克站在旁边。`, {
+        message(`# 你听见\n#3对你说（舞台：庭院）：${dialogue}\n\n阿乙站在旁边。`, {
           metadata: {
             kind: MEMORY_KINDS.communicationObservation,
             communicationKind: "say",
@@ -285,17 +285,17 @@ describe("name audit", () => {
       ]),
     );
     expect(leaks[0]).toMatchObject({
-      matchedName: "奥德里克",
+      matchedName: "阿乙",
       communicationKind: "say",
       inDialogue: false,
     });
   });
 
   it("classifies a dialogue action feedback as say without alerting", () => {
-    const dialogue = "奥德里克，你听着。";
+    const dialogue = "阿乙，你听着。";
     const result = findNameAudit(
       baseInput([
-        message(`# 行动结果\n你对#3说（舞台：墓园）：${dialogue}`, {
+        message(`# 行动结果\n你对#3说（舞台：庭院）：${dialogue}`, {
           metadata: {
             kind: MEMORY_KINDS.actionFeedback,
             communicationKind: "say",
@@ -306,7 +306,7 @@ describe("name audit", () => {
     );
     expect(result.alerts).toEqual([]);
     expect(result.leaks[0]).toMatchObject({
-      matchedName: "奥德里克",
+      matchedName: "阿乙",
       communicationKind: "say",
       inDialogue: true,
     });
@@ -315,7 +315,7 @@ describe("name audit", () => {
   it("alerts when a dialogue action feedback has only half the structure", () => {
     const result = findNameAudit(
       baseInput([
-        message("你对#3说：奥德里克。", {
+        message("你对#3说：阿乙。", {
           metadata: { kind: MEMORY_KINDS.actionFeedback, communicationKind: "say" },
         }),
       ]),
@@ -329,7 +329,7 @@ describe("name audit", () => {
   it("alerts when a communication observation lacks dialogue structure", () => {
     const result = findNameAudit(
       baseInput([
-        message("# 你听见\n#3对你说（舞台：墓园）：奥德里克。", {
+        message("# 你听见\n#3对你说（舞台：庭院）：阿乙。", {
           metadata: { kind: MEMORY_KINDS.communicationObservation },
         }),
       ]),
@@ -339,7 +339,7 @@ describe("name audit", () => {
       missing: ["communicationKind", "dialogue"],
     });
     // 告警不代替泄漏检查：正文仍会被扫描。
-    expect(result.leaks[0]).toMatchObject({ matchedName: "奥德里克" });
+    expect(result.leaks[0]).toMatchObject({ matchedName: "阿乙" });
   });
 
   it("alerts when a non-communication message carries dialogue fields", () => {
@@ -348,7 +348,7 @@ describe("name audit", () => {
         message("普通观察。", {
           metadata: {
             kind: MEMORY_KINDS.actionObservation,
-            dialogue: "奥德里克。",
+            dialogue: "阿乙。",
           },
         }),
       ]),
@@ -357,14 +357,12 @@ describe("name audit", () => {
   });
 
   it("filters messages older than since", () => {
-    const input = baseInput([
-      message("奥德里克站在门口。", { createdAt: "2025-01-01T00:00:00.000Z" }),
-    ]);
+    const input = baseInput([message("阿乙站在门口。", { createdAt: "2025-01-01T00:00:00.000Z" })]);
     expect(findNameLeaks(input, { since: "2026-01-01T00:00:00.000Z" })).toEqual([]);
   });
 
   it("renders a human-readable report", () => {
-    const leaks = findNameLeaks(baseInput([message("你看见奥德里克站在门口。")]));
+    const leaks = findNameLeaks(baseInput([message("你看见阿乙站在门口。")]));
     const text = renderNameLeakReport({
       gameId: "demo",
       leaks,
@@ -372,7 +370,7 @@ describe("name audit", () => {
       checked: { actors: 2, messages: 1, nameRows: 0 },
     });
     expect(text).toContain("名字审计");
-    expect(text).toContain("奥德里克");
+    expect(text).toContain("阿乙");
   });
 
   it("reads the runtime audit switch", () => {
@@ -407,6 +405,15 @@ class WaitService implements ChatCompletionService {
   }
 }
 
+const AUDIT_DB_WORLD = {
+  ...TEST_WORLD,
+  // 三个角色同处一室且互相不认识：观察者能看到旁人的外观，却不知道真名。
+  signatureNames: [],
+  actors: TEST_WORLD.actors.map((actor) =>
+    actor.name === "缄默抄经人" ? { ...actor, stageKey: "gate" } : actor,
+  ),
+};
+
 describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
   let handle: DatabaseHandle;
 
@@ -421,11 +428,11 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
     await handle.pool.end();
   });
 
-  const createMonasteryGame = async (name: string) =>
+  const createAuditGame = async (name: string) =>
     createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name,
-      world: BELL_MONASTERY_WORLD,
+      world: AUDIT_DB_WORLD,
     });
 
   const actorByName = async (gameRef: string, name: string) => {
@@ -447,25 +454,24 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
     await appendMemoryMessages(handle.db, memoryRow.row.id, [
       {
         type: "human",
-        content: "你想起小鼠“坏运气”在墓园里。",
+        content: "你想起守烬人在灰烬门廊里。",
         metadata: { kind: MEMORY_KINDS.actionObservation },
       },
     ]);
   };
 
   it("finds a leak injected into an actor memory", async () => {
-    const created = await createMonasteryGame("名字审计注入测试局");
-    const cinder = await actorByName(created.game.slug, "小狗“煤渣”");
+    const created = await createAuditGame("名字审计注入测试局");
+    const observer = await actorByName(created.game.slug, "缄默抄经人");
 
     const clean = await auditGameNameLeaks(handle.db, created.game.slug);
-    expect(clean.checked.actors).toBe(5);
+    expect(clean.checked.actors).toBe(3);
     expect(clean.leaks).toEqual([]);
 
-    await appendLeak(created.game.id, cinder.id);
+    await appendLeak(created.game.id, observer.id);
     const report = await auditGameNameLeaks(handle.db, created.game.slug);
     const leak = report.leaks.find(
-      (candidate) =>
-        candidate.observerName === "小狗“煤渣”" && candidate.matchedName === "小鼠“坏运气”",
+      (candidate) => candidate.observerName === "缄默抄经人" && candidate.matchedName === "守烬人",
     );
     expect(leak).toMatchObject({
       severity: "high",
@@ -475,61 +481,59 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
   });
 
   it("scans content-layer settings only when skipKinds is empty", async () => {
-    const created = await createMonasteryGame("名字审计内容层测试局");
-    const badLuck = await actorByName(created.game.slug, "小鼠“坏运气”");
+    const created = await createAuditGame("名字审计内容层测试局");
+    const observer = await actorByName(created.game.slug, "提灯修士");
 
-    // 种子里的开局文本已经通过建局校验：即使扫到内容层也不应有泄漏。
+    // 开局文本已经通过建局校验：即使扫到内容层也不应有泄漏。
     const seeded = await auditGameNameLeaks(handle.db, created.game.slug, { skipKinds: [] });
     expect(seeded.leaks).toEqual([]);
 
     // 手写一条内容层记忆，验证 skipKinds 门控：默认跳过 system prompt，放行后扫到。
-    const memoryRow = await loadAgentMemory(handle.db, created.game.id, "actor", badLuck.id);
+    const memoryRow = await loadAgentMemory(handle.db, created.game.id, "actor", observer.id);
     if (!memoryRow) {
       throw new Error("缺少 memory");
     }
     await appendMemoryMessages(handle.db, memoryRow.row.id, [
       {
         type: "human",
-        content: "你不记得这个名字：无名者。",
+        content: "你不记得这个名字：守烬人。",
         metadata: { kind: MEMORY_KINDS.actorSystemPrompt },
       },
       {
         type: "human",
-        content: "# 语感参考（不是本局事实，不要照抄）\n- 学一句：无名者。",
+        content: "# 语感参考（不是本局事实，不要照抄）\n- 学一句：守烬人。",
         metadata: { kind: MEMORY_KINDS.speechExample },
       },
     ]);
     const byDefault = await auditGameNameLeaks(handle.db, created.game.slug);
     expect(
       byDefault.leaks.some(
-        (leak) => leak.observerName === "小鼠“坏运气”" && leak.matchedName === "无名者",
+        (leak) => leak.observerName === "提灯修士" && leak.matchedName === "守烬人",
       ),
     ).toBe(false);
     const allKinds = await auditGameNameLeaks(handle.db, created.game.slug, { skipKinds: [] });
     expect(
       allKinds.leaks.some(
-        (leak) => leak.observerName === "小鼠“坏运气”" && leak.matchedName === "无名者",
+        (leak) => leak.observerName === "提灯修士" && leak.matchedName === "守烬人",
       ),
     ).toBe(true);
   });
 
   it("classifies a say leak from a player dialogue", async () => {
-    const created = await createMonasteryGame("名字审计台词测试局");
-    await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
+    const created = await createAuditGame("名字审计台词测试局");
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
     const said = await playerTurn(
       handle.db,
       created.game.slug,
-      "无名者",
-      { kind: "say", target: "奥德里克", message: "记住这个名字：无名者。" },
+      "守烬人",
+      { kind: "say", target: "提灯修士", message: "记住这个名字：守烬人。" },
       { judge: allowAllDialogue },
     );
     expect(said.ok).toBe(true);
 
     const report = await auditGameNameLeaks(handle.db, created.game.slug);
     const leak = report.leaks.find(
-      (candidate) =>
-        candidate.observerName === "小鼠“坏运气”" && candidate.matchedName === "无名者",
+      (candidate) => candidate.observerName === "缄默抄经人" && candidate.matchedName === "守烬人",
     );
     expect(leak).toMatchObject({
       communicationKind: "say",
@@ -538,43 +542,43 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
     });
 
     const memories = await getGameMemories(handle.db, created.game.id);
-    const badLuck = memories.find((memory) => memory.name === "小鼠“坏运气”");
-    const communication = badLuck?.messages.find((item) => {
+    const observer = memories.find((memory) => memory.name === "缄默抄经人");
+    const communication = observer?.messages.find((item) => {
       const metadata = item.metadata as Record<string, unknown> | undefined;
       return (
         metadata?.kind === MEMORY_KINDS.communicationObservation &&
-        metadata.dialogue === "记住这个名字：无名者。"
+        metadata.dialogue === "记住这个名字：守烬人。"
       );
     });
     expect(communication?.metadata).toMatchObject({
       communicationKind: "say",
-      dialogue: "记住这个名字：无名者。",
+      dialogue: "记住这个名字：守烬人。",
     });
   });
 
   it("玩家用真名当称呼，审计不把它算成泄漏", async () => {
-    const created = await createMonasteryGame("名字审计起真名测试局");
-    const cinder = await actorByName(created.game.slug, "小狗“煤渣”");
-    await takeActorControl(handle.db, created.game.slug, "小狗“煤渣”");
+    const created = await createAuditGame("名字审计起真名测试局");
+    const observer = await actorByName(created.game.slug, "缄默抄经人");
+    await takeActorControl(handle.db, created.game.slug, "缄默抄经人");
 
     // 起名只要求签名存在、不是自己：用对方的真名当称呼是合法的。
-    const named = await submitIdentityCognition(handle.db, created.game.slug, "小狗“煤渣”", {
-      identities: [{ target: "小鼠“坏运气”", name: "小鼠“坏运气”" }],
+    const named = await submitIdentityCognition(handle.db, created.game.slug, "缄默抄经人", {
+      identities: [{ target: "守烬人", name: "守烬人" }],
     });
     expect(named.identities).toHaveLength(1);
 
     // 这条认知把真名写进了自己的记忆，所以「记忆里出现真名」本身已经成立。
-    const memory = await loadAgentMemory(handle.db, created.game.id, "actor", cinder.id);
-    expect(memory?.messages.some((item) => item.content.includes("小鼠“坏运气”"))).toBe(true);
+    const memory = await loadAgentMemory(handle.db, created.game.id, "actor", observer.id);
+    expect(memory?.messages.some((item) => item.content.includes("守烬人"))).toBe(true);
 
     const report = await auditGameNameLeaks(handle.db, created.game.slug);
     expect(report.leaks).toEqual([]);
   });
 
   it("writes a warning when the runtime audit is enabled", async () => {
-    const created = await createMonasteryGame("名字审计回合测试局");
-    const cinder = await actorByName(created.game.slug, "小狗“煤渣”");
-    await appendLeak(created.game.id, cinder.id);
+    const created = await createAuditGame("名字审计回合测试局");
+    const observer = await actorByName(created.game.slug, "缄默抄经人");
+    await appendLeak(created.game.id, observer.id);
 
     const warn = vi.fn();
     const logger = {
@@ -587,23 +591,23 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
     const { results } = await advanceAgentTurns(
       handle.db,
       created.game.slug,
-      { actors: ["奥德里克"] },
+      { actors: ["提灯修士"] },
       { service, inferenceService: service, auditNameLeaks: true, logger },
     );
     expect(results[0]?.ok).toBe(true);
 
     const leakCall = warn.mock.calls.find(([label]) => label === "名字泄漏");
     expect(leakCall?.[1]).toMatchObject({
-      observerName: "小狗“煤渣”",
-      matchedName: "小鼠“坏运气”",
+      observerName: "缄默抄经人",
+      matchedName: "守烬人",
       severity: "high",
     });
   });
 
   it("does not write warnings when the runtime audit is off", async () => {
-    const created = await createMonasteryGame("名字审计关闭测试局");
-    const cinder = await actorByName(created.game.slug, "小狗“煤渣”");
-    await appendLeak(created.game.id, cinder.id);
+    const created = await createAuditGame("名字审计关闭测试局");
+    const observer = await actorByName(created.game.slug, "缄默抄经人");
+    await appendLeak(created.game.id, observer.id);
 
     const warn = vi.fn();
     const logger = { debug: vi.fn(), info: vi.fn(), warn, error: vi.fn() };
@@ -611,7 +615,7 @@ describe.skipIf(!testDatabaseUrl)("name audit (database)", () => {
     const { results } = await advanceAgentTurns(
       handle.db,
       created.game.slug,
-      { actors: ["奥德里克"] },
+      { actors: ["提灯修士"] },
       { service, inferenceService: service, auditNameLeaks: false, logger },
     );
     expect(results[0]?.ok).toBe(true);

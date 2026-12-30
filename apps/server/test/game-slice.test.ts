@@ -3,7 +3,6 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { TURN_LIMITS } from "../src/game/actions/turn-limits";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD, worldWithDefaultPlayerActor } from "./test-world";
@@ -300,78 +299,93 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
   });
 
   it("only exposes actions the actor is allowed to use", async () => {
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) => {
+        if (actor.name === "提灯修士") {
+          return { ...actor, actions: [...actor.actions, "loot" as const] };
+        }
+        if (actor.name === "缄默抄经人") {
+          return {
+            ...actor,
+            actions: ["say", "whisper", "announce", "move", "wait"] as const,
+            inventory: [],
+            equipment: {},
+          };
+        }
+        return actor;
+      }),
+    };
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "能力过滤测试局",
-      world: BELL_MONASTERY_WORLD,
+      world,
     });
 
     const keeperService = new ToolCaptureService();
-    await runAgentTurn(handle.db, created.game.slug, "奥德里克", keeperService);
+    await runAgentTurn(handle.db, created.game.slug, "守烬人", keeperService);
     expect(keeperService.tools).toContain("say");
     expect(keeperService.tools).toContain("strike");
     // 肉搏是固有动作，与武器装备无关。
     expect(keeperService.tools).toContain("brawl");
-    // 查看行囊与偷窃同出一项技艺（探囊）：只会搜尸体的角色既不能偷，也不能翻看行囊。
-    expect(keeperService.tools).not.toContain("steal");
+    // 探囊把查看行囊与偷窃成对给出。
+    expect(keeperService.tools).toContain("steal");
+    expect(keeperService.tools).toContain("inspect");
     expect(keeperService.tools).toContain("loot");
-    expect(keeperService.tools).not.toContain("inspect");
     expect(keeperService.input).toContain("loot");
-    expect(keeperService.input).not.toContain("查看同舞台目标原背包里的全部道具");
+    expect(keeperService.input).toContain("inspect");
+    expect(keeperService.input).toContain("查看同舞台目标原背包里的全部道具");
+    // 察觉与代价写在任务提示词里：工具描述不再替别的工具或编排说话。
+    expect(keeperService.input).toContain("查看会惊动目标");
+    expect(keeperService.input).not.toContain("在场的人都看得见");
     expect(keeperService.tools).toContain("get_self");
     expect(keeperService.tools).not.toContain("get_actor");
     expect(keeperService.tools).not.toContain("get_stats");
     expect(keeperService.tools).not.toContain("get_items");
     expect(keeperService.tools).toContain("query");
-    // 会操作道具的人类能自己穿脱装备；动物不能。
+    // 会操作道具的人类能自己穿脱装备。
     expect(keeperService.tools).toContain("equip");
     expect(keeperService.tools).toContain("unequip");
     // 玩家专属的目标态换装不进模型工具表：模型只有兜底的命令式两条。
     expect(keeperService.tools).not.toContain("wear");
+    // 读写提交是一个协议：四类额度先写清、只读可并发、提交与动作同回复。
+    expect(keeperService.input).toContain("约束：最多 4 句对话、8 条认知、4 轮推理；");
+    expect(keeperService.input).toContain("可以放在同一次回复里");
+    expect(keeperService.input).toContain("finish_turn 与动作工具在同一回复里调用");
+    expect(keeperService.input).not.toContain("可以分多轮调用");
 
-    // 世界知识检索对所有 actor 开放，不按角色开关；返回范围由知识标签决定。
+    // 只会搜尸体、没有探囊的角色：有 loot 与装备动作，但没有查看与偷窃。
     const corpseService = new ToolCaptureService();
-    await runAgentTurn(handle.db, created.game.slug, "无名者", corpseService);
-    expect(corpseService.tools).toContain("steal");
+    await runAgentTurn(handle.db, created.game.slug, "提灯修士", corpseService);
+    expect(corpseService.tools).toContain("say");
+    expect(corpseService.tools).toContain("brawl");
     expect(corpseService.tools).toContain("loot");
-    // 探囊把两个动作一起给：工具表里成对出现，说明也写进动作清单。
-    expect(corpseService.tools).toContain("inspect");
-    expect(corpseService.input).toContain("inspect");
-    expect(corpseService.input).toContain("查看同舞台目标原背包里的全部道具");
-    // 察觉与代价写在任务提示词里：工具描述不再替别的工具或编排说话。
-    expect(corpseService.input).toContain("查看会惊动目标");
-    expect(corpseService.input).not.toContain("在场的人都看得见");
+    expect(corpseService.tools).not.toContain("steal");
+    expect(corpseService.tools).not.toContain("inspect");
+    expect(corpseService.input).toContain("loot");
+    expect(corpseService.input).not.toContain("查看同舞台目标原背包里的全部道具");
+    expect(corpseService.tools).toContain("equip");
+    expect(corpseService.tools).toContain("unequip");
+    // 没有武器，武器动作借不出来。
+    expect(corpseService.tools).not.toContain("strike");
     expect(corpseService.tools).toContain("query");
-    // 读写提交是一个协议：四类额度先写清、只读可并发、提交与动作同回复；
-    // 不能再鼓励把只读调用拆成多轮，否则轮次还没到写就被吃完了。
-    expect(corpseService.input).toContain("约束：最多 4 句对话、8 条认知、4 轮推理；");
-    expect(corpseService.input).toContain("可以放在同一次回复里");
-    expect(corpseService.input).toContain("finish_turn 与动作工具在同一回复里调用");
-    expect(corpseService.input).not.toContain("可以分多轮调用");
 
-    const dogService = new ToolCaptureService();
-    await runAgentTurn(handle.db, created.game.slug, "小狗“煤渣”", dogService);
-    expect(dogService.tools).toContain("query");
-    // 查看行囊要占行动，动物没有这个能力，工具与提示词都不该出现。
-    expect(dogService.tools).not.toContain("inspect");
-    expect(dogService.input).not.toContain("inspect");
-    expect(dogService.tools).not.toContain("equip");
-    expect(dogService.tools).not.toContain("unequip");
-    expect(dogService.tools).not.toContain("wear");
-    // 犬没有武器，挥击由武器提供，所以没有这个动作；肉搏是身体动作，仍然有。
-    expect(dogService.tools).not.toContain("strike");
-    expect(dogService.tools).toContain("brawl");
-
-    const mouseService = new ToolCaptureService();
-    await runAgentTurn(handle.db, created.game.slug, "小鼠“坏运气”", mouseService);
-    expect(mouseService.tools).not.toContain("strike");
-    // 幼崽不会战斗：身体动作也没有。
-    expect(mouseService.tools).not.toContain("brawl");
-    expect(mouseService.tools).not.toContain("pickup");
-    expect(mouseService.tools).not.toContain("give");
-    expect(mouseService.tools).not.toContain("use");
-    expect(mouseService.tools).not.toContain("steal");
-    expect(mouseService.tools).toContain("query");
+    // 既没有武器也没有肉搏、只剩对话与移动的角色：工具表如实收走攻击与操作。
+    const muteService = new ToolCaptureService();
+    await runAgentTurn(handle.db, created.game.slug, "缄默抄经人", muteService);
+    expect(muteService.tools).toContain("say");
+    expect(muteService.tools).toContain("query");
+    expect(muteService.tools).not.toContain("inspect");
+    expect(muteService.input).not.toContain("inspect");
+    expect(muteService.tools).not.toContain("equip");
+    expect(muteService.tools).not.toContain("unequip");
+    expect(muteService.tools).not.toContain("wear");
+    expect(muteService.tools).not.toContain("strike");
+    expect(muteService.tools).not.toContain("brawl");
+    expect(muteService.tools).not.toContain("pickup");
+    expect(muteService.tools).not.toContain("give");
+    expect(muteService.tools).not.toContain("use");
+    expect(muteService.tools).not.toContain("steal");
   });
 
   it("rejects a plan with more actions than the per-turn cap", async () => {
@@ -749,19 +763,41 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     ).toBe(true);
   });
 
-  it("materializes stage items and places the player in the coffin", async () => {
+  it("materializes stage items and keeps the default player actor in its opening stage", async () => {
+    const relic = {
+      key: "test-relic",
+      name: "测试遗物",
+      look: "一件用来验证物化的遗物。",
+      kind: "special" as const,
+      count: 1,
+    };
+    const world = {
+      ...TEST_WORLD,
+      stages: TEST_WORLD.stages.map((stage) =>
+        stage.key === "gate"
+          ? {
+              ...stage,
+              zones: (stage.zones ?? []).map((zone, zoneIndex) =>
+                zoneIndex === 0 ? { ...zone, items: [...(zone.items ?? []), relic] } : zone,
+              ),
+            }
+          : stage,
+      ),
+    };
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "故事结构测试局",
-      world: BELL_MONASTERY_WORLD,
+      name: "舞台道具物化测试局",
+      world,
     });
-    const pyre = created.world.stages.find((stage) => stage.name === "焚尸房");
-    const coffin = created.world.stages.find((stage) => stage.name === "棺材");
-    expect(pyre?.actors).toEqual([]);
-    expect(pyre?.zones.flatMap((zone) => zone.items).map((item) => [item.name, item.kind])).toEqual(
-      [["松脂火把", "weapon"]],
+    const gate = created.world.stages.find((stage) => stage.key === "gate");
+    const keeper = created.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "守烬人");
+    expect(gate?.zones.flatMap((zone) => zone.items).map((item) => [item.name, item.kind])).toEqual(
+      [["测试遗物", "special"]],
     );
-    expect(coffin?.actors.map((actor) => actor.name)).toEqual(["无名者"]);
+    expect(gate?.actors.map((actor) => actor.name)).toContain("守烬人");
+    expect(keeper?.isDefaultPlayerActor).toBe(true);
     // 建局不写开场消息：玩家从舞台 environment 与角色自己的记忆里拼出开场。
     expect(created.messages).toEqual([]);
   });

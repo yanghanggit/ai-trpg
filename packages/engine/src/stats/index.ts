@@ -12,7 +12,7 @@
 /** 角色拥有、可由内容写进角色（或作为穿戴加成）的字段。 */
 const SOURCE_STAT_KEYS = ["maxHp", "strength", "wisdom", "agility"] as const;
 
-/** 道具固有的终值；角色不存，只在结算期现算。 */
+/** 终值字段：角色本体与道具都可声明，结算期统一核算。 */
 const FINAL_STAT_KEYS = ["damage", "block"] as const;
 
 /** 属性顺序，只读渲染（prompt、面板）按此列字段。 */

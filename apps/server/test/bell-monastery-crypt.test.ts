@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { DEVELOPER_USER } from "../src/identity";
@@ -7,16 +6,14 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { actors } from "../src/db/schema";
 import { runStageTurn } from "../src/game/agents/stage-turn/turn";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
-import { declareDeaths } from "../src/game-ops/death-declare";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
-import { actorItemSeq, dropBagItemSeq } from "./item-seq";
+import { actorItemSeq, zoneItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -61,7 +58,7 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     await handle.pool.end();
   });
 
-  it("puts the rat king's clapper back on the altar, opens the crypt, and lets the crypt end the game", async () => {
+  it("puts the old bell's clapper back on the altar, opens the crypt, and lets the crypt end the game", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "钟窖收束测试局",
@@ -70,27 +67,14 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     const slug = created.game.slug;
     await takeActorControl(handle.db, slug, "无名者");
     await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
-    await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "地窖" });
-
-    // 钟舌是鼠王随身收着的 special，不是身体材料：死亡宣布时转入尸体掉落背包。
-    // 注意：偷窃不再比敏捷，「活着的钟舌偷不到」不再是引擎拦下来的——这条主线
-    // 现在靠内容（鼠王打不动、钟舌是它随身的唯一目标）而不是判定来维持。
-    // 鼠王打不动（block 100）：这里直接写库把 hp 归零跳过战斗，钟舌留在它的背包里。
-    // 与 `actor-status.test.ts` 里造尸体的做法一致；存取边界只约束 src/game。
-    const corpse = created.world.stages
-      .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "鼠王");
-    if (!corpse) {
-      throw new Error("缺少鼠王");
-    }
-    await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, corpse.id));
-    await declareDeaths(handle.db, slug, { openTasks: false });
-    const looted = await playerTurn(handle.db, slug, "无名者", {
-      kind: "loot",
-      target: "鼠王",
-      items: [await dropBagItemSeq(handle.db, slug, "鼠王", "旧钟的钟舌")],
+    await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "焚尸房" });
+    const picked = await playerTurn(handle.db, slug, "无名者", {
+      kind: "pickup",
+      item: await zoneItemSeq(handle.db, slug, "焚尸房", "墙角", "旧钟的钟舌"),
     });
-    expect(looted.ok).toBe(true);
+    expect(picked.ok).toBe(true);
+    await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
+    await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "地窖" });
 
     // 把钟舌对上祭坛布景：这一步只写舞台事件，开门的决定留给地窖的 stage 回合。
     const altarScenerySeq = created.world.stages
@@ -165,10 +149,6 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     // 游戏编排里的 world 是占位回合，不裁决报告；报告留在 world memory，游戏保持 active。
     const state = await getGameState(handle.db, slug);
     expect(state.game.status).toBe("active");
-    const king = state.world.stages
-      .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "鼠王");
-    expect(king?.hp).toBe(0);
   });
 
   it("lets only a character with the craft work a scenery, and only with an item that fits", async () => {

@@ -32,6 +32,7 @@ describe("玩法规则表", () => {
           actorSources: true,
           wornSources: true,
           effectSources: true,
+          actorFinals: true,
           wornFinals: true,
           instrumentFinals: true,
         },

@@ -3,8 +3,8 @@ import { findNameMatches } from "../src/game/kernel/addressing/name-match";
 
 describe("name matching", () => {
   it("matches Chinese names as substrings", () => {
-    expect(findNameMatches("奥德里克站在墓园。", "奥德里克")).toEqual([{ start: 0, end: 4 }]);
-    expect(findNameMatches("你看见奥德里克站在门口。", "奥德里克")).toEqual([{ start: 3, end: 7 }]);
+    expect(findNameMatches("测试角色站在庭院。", "测试角色")).toEqual([{ start: 0, end: 4 }]);
+    expect(findNameMatches("你看见测试角色站在门口。", "测试角色")).toEqual([{ start: 3, end: 7 }]);
   });
 
   it("matches Latin names by word boundary, case, and width normalization", () => {

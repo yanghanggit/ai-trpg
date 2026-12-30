@@ -104,7 +104,7 @@ export const TEST_WORLD: World = {
       backward: "open",
     },
   ],
-  // 测试世界里三个人一开始就同处门廊并互相认识；名字门槛由专门用例覆盖。
+  // 三个角色互相认识；名字门槛由专门用例覆盖。
   signatureNames: [
     { observer: "ember-keeper", subject: "lantern-monk", name: "提灯修士" },
     { observer: "ember-keeper", subject: "silent-scribe", name: "缄默抄经人" },
@@ -126,9 +126,8 @@ export const TEST_WORLD: World = {
       hp: 12,
       // 默认可控角色：测试世界恰好一个，建局时玩家端的绑定落到他身上。
       isDefaultPlayerActor: true,
-      // 伤害全部来自源属性：力量 6 = 旧的 strength 0 + damage 6，数值断言不变；
-      // 力量如何进入挥击/横扫由专门的用例覆盖。敏捷按 4，用于行动顺位的排序。
-      // 防御只能来自装备：旧的角色 block 2 落在那件斗篷上。
+      // 伤害由源属性换算；敏捷用于行动顺位排序。
+      // 格挡来自装备终值：斗篷的 2 点。
       stats: { maxHp: 12, strength: 6, wisdom: 2, agility: 4, damage: 0, block: 0 },
       equipment: { weapon: "cracked-blade", armor: "burnt-wool-cloak" },
       // 测试世界里的玩家角色额外拥有 loot 与「探囊」，用于验证取物的三条通道。
@@ -202,7 +201,7 @@ export const TEST_WORLD: World = {
         appearance: "灰袍下摆浸着泥水，右手始终握着灯柄。",
       },
       hp: 10,
-      // 力量 10 = 旧的 strength 5 + damage 5；防御全在穿戴的提灯上。
+      // 力量 10；格挡来自穿戴的提灯。
       stats: { maxHp: 10, strength: 10, wisdom: 3, agility: 3, damage: 0, block: 0 },
       equipment: { armor: "lead-lantern" },
       actions: [
@@ -239,7 +238,7 @@ export const TEST_WORLD: World = {
         appearance: "指节沾满黑蜡，膝上摊着一卷空白经页。",
       },
       hp: 9,
-      // 力量 8 = 旧的 strength 4 + damage 4；防御来自穿戴的经页。
+      // 力量 8；格挡来自穿戴的经页。
       stats: { maxHp: 9, strength: 8, wisdom: 4, agility: 2, damage: 0, block: 0 },
       equipment: { armor: "blank-scripture" },
       actions: [

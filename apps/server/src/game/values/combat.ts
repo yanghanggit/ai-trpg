@@ -34,11 +34,11 @@ export function actorDamage(
   );
 }
 
-/** 由 `equipment-block` 插件求值。 */
+/** 终值块由角色本体、穿戴与本次动用道具合成；由 `equipment-block` 插件取值。 */
 export function guardPower(
   sources: Stats,
-  equipmentFinals: Stats,
+  finals: Stats,
   rules: GameplayRules = GAMEPLAY_RULES,
 ): number {
-  return blockPowerOf(sources, equipmentFinals, rules.block);
+  return blockPowerOf(sources, finals, rules.block);
 }

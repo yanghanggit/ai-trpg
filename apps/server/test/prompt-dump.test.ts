@@ -14,11 +14,11 @@ import {
 
 const input = {
   game: { user: "developer", slug: "clock-e2e" },
-  world: { name: "枯钟修道院", contentVersion: "test.v1" },
+  world: { name: "测试世界", contentVersion: "test.v1" },
   worldPrompt: "WORLD PROMPT",
   functionPromptDumps: [{ name: "affixes", prompt: "FUNCTION PROMPT" }],
-  actorPrompts: [{ name: "奥德里克", prompt: "ACTOR PROMPT" }],
-  stagePrompts: [{ name: "灰烬门廊", prompt: "STAGE PROMPT" }],
+  actorPrompts: [{ name: "测试角色", prompt: "ACTOR PROMPT" }],
+  stagePrompts: [{ name: "测试舞台", prompt: "STAGE PROMPT" }],
 };
 
 describe("prompt dump", () => {
@@ -37,14 +37,14 @@ describe("prompt dump", () => {
     process.env[PROMPTS_DIR_ENV] = root;
     const dir = await dumpSystemPrompts(input, { now: new Date("2026-10-23T12:34:56") });
 
-    expect(dir).toBe(join(root, "developer", "clock-e2e", "20261023_123456_枯钟修道院_test.v1"));
-    expect(await readFile(join(dir as string, "枯钟修道院.md"), "utf8")).toContain("WORLD PROMPT");
+    expect(dir).toBe(join(root, "developer", "clock-e2e", "20261023_123456_测试世界_test.v1"));
+    expect(await readFile(join(dir as string, "测试世界.md"), "utf8")).toContain("WORLD PROMPT");
     expect(existsSync(join(dir as string, "world.md"))).toBe(false);
     expect(existsSync(join(dir as string, "world-agent.md"))).toBe(false);
-    expect(await readFile(join(dir as string, "actors", "奥德里克.md"), "utf8")).toContain(
+    expect(await readFile(join(dir as string, "actors", "测试角色.md"), "utf8")).toContain(
       "ACTOR PROMPT",
     );
-    expect(await readFile(join(dir as string, "stages", "灰烬门廊.md"), "utf8")).toContain(
+    expect(await readFile(join(dir as string, "stages", "测试舞台.md"), "utf8")).toContain(
       "STAGE PROMPT",
     );
     expect(await readFile(join(dir as string, "functions", "affixes.md"), "utf8")).toContain(
@@ -53,10 +53,10 @@ describe("prompt dump", () => {
     const manifest = JSON.parse(await readFile(join(dir as string, MANIFEST_FILE), "utf8"));
     expect(manifest.game.slug).toBe("clock-e2e");
     expect(manifest.files.map((file: { path: string }) => file.path)).toEqual([
-      "枯钟修道院.md",
+      "测试世界.md",
       "functions/affixes.md",
-      "stages/灰烬门廊.md",
-      "actors/奥德里克.md",
+      "stages/测试舞台.md",
+      "actors/测试角色.md",
     ]);
     expect(manifest.files[0].kind).toBe("world");
     expect(manifest.files[0].bytes).toBe("WORLD PROMPT".length);
@@ -78,7 +78,7 @@ describe("prompt dump", () => {
   });
 
   it("sanitizes names and renders the world prompt", () => {
-    expect(safeFileName("舞台/奥德里克 的墓园")).toBe("舞台_奥德里克_的墓园");
+    expect(safeFileName("舞台/测试角色 的庭院")).toBe("舞台_测试角色_的庭院");
     expect(safeFileName("")).toBe("unnamed");
     expect(timestampName(new Date("2026-01-02T03:04:05"))).toBe("20260102_030405");
     expect(promptsRoot(root)).toBe(root);

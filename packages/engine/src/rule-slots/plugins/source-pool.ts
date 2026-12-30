@@ -18,6 +18,7 @@ const paramsSchema = z.strictObject({
   actorSources: z.boolean(),
   wornSources: z.boolean(),
   effectSources: z.boolean(),
+  actorFinals: z.boolean().default(true),
   wornFinals: z.boolean(),
   instrumentFinals: z.boolean(),
 });
@@ -33,6 +34,7 @@ export const sourcePool = definePlugin({
       params.effectSources ? sourcesOf(context.effects) : undefined,
     ),
     finals: addStats(
+      params.actorFinals ? finalsOf(context.actor) : undefined,
       ...(params.wornFinals ? context.worn.map((stats) => finalsOf(stats)) : []),
       params.instrumentFinals && context.instrument !== undefined
         ? finalsOf(context.instrument)

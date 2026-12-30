@@ -97,7 +97,7 @@ describe("damageActionText", () => {
     expect(damageActionText("strike")).toBe("挥击");
     expect(damageActionText("strike", "断齿刀")).toBe("挥击（使用断齿刀）");
     expect(damageActionText("brawl")).toBe("肉搏");
-    expect(damageActionText("use", "松脂火把")).toBe("使用松脂火把");
+    expect(damageActionText("use", "测试火把")).toBe("使用测试火把");
   });
 });
 
@@ -211,16 +211,16 @@ describe("damage observations", () => {
   });
 
   it("使用道具造成伤害时写作使用，不冒充挥击", () => {
-    const using = damage({ action: "use", itemName: "松脂火把", damage: 13, remainingHp: 0 });
+    const using = damage({ action: "use", itemName: "测试火把", damage: 13, remainingHp: 0 });
     expect(renderDamage(STAGE, using, TARGET.id).content).toBe(
       withAppearances(
-        "# 你被使用道具\n守烬人对你使用松脂火把，造成13点伤害；你倒下了。",
+        "# 你被使用道具\n守烬人对你使用测试火把，造成13点伤害；你倒下了。",
         ACTOR_APPEARANCE,
       ),
     );
     expect(renderDamage(STAGE, using, "actor-3").content).toBe(
       withAppearances(
-        "# 舞台动态\n守烬人对提灯修士使用松脂火把，造成13点伤害；提灯修士倒下了。",
+        "# 舞台动态\n守烬人对提灯修士使用测试火把，造成13点伤害；提灯修士倒下了。",
         ACTOR_APPEARANCE,
         OTHER_APPEARANCE,
       ),

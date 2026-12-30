@@ -142,7 +142,7 @@ export const BELL_MONASTERY: Script = {
       name: "焚尸房",
       profile: `修道院小屋后的焚尸房。黑疖病最盛时，这里日夜不停地烧；炉膛冷下来之后，墙上还留着人形的油印。
 通回墓园的木门门板背面钉着一层薄铁皮，门内侧的闩槽里塞着烧硬的布条，门闩合不上；炉门旁墙角的地砖烧裂了两块，底下垫着铁板。
-屋角靠着一支浸透松脂的火把——对毛皮厚实的活物来说，那是少数能顺着毛根烧进去的东西。`,
+屋角靠着一支浸透松脂的火把——对毛皮厚实的活物来说，那是少数能顺着毛根烧进去的东西；墙角冷灰里还半埋着一截黄铜钟舌，像被人卸下后混进了灰堆。`,
       actions: ["submit_environment", "update_zone"],
       environment:
         "焚尸房的墙壁被烟熏成黑色，空气里留着焦糊与冷灰的味道；铁钩上挂着焦黑的布片，炉膛早已冷了，炉门半敞，内壁结着厚厚的灰白余烬。另一头是通回墓园的木门，墙角靠着一支火把。",
@@ -157,7 +157,7 @@ export const BELL_MONASTERY: Script = {
         {
           key: "fire-corner",
           name: "墙角",
-          situation: "炉门旁堆着冷灰的墙角，地砖间还留着烧裂的细缝。",
+          situation: "炉门旁堆着冷灰的墙角，灰里半埋着一截黄铜，地砖间还留着烧裂的细缝。",
           items: [
             {
               key: "crematorium-torch",
@@ -184,6 +184,38 @@ export const BELL_MONASTERY: Script = {
                     mode: "agent",
                     content:
                       "火焰顺着毛根渗进去：对多毛类生物额外造成这件道具伤害的一百倍，毛越厚烧得越透",
+                  },
+                ],
+              },
+            },
+            {
+              key: "rat-king-clapper",
+              name: "旧钟的钟舌",
+              look: "一截黄铜的钟舌，断口新鲜，缠着一小圈浸过油的布。",
+              description:
+                "尾端比祭坛台面的凹槽细半寸，正好能插进那道槽里；敲上去几乎没有声音，像被什么东西含住了。",
+              kind: "special" as const,
+              count: 1,
+              affixes: {
+                fit: [
+                  {
+                    key: "clapper-seat",
+                    name: "归位",
+                    mode: "static",
+                    content: "把钟舌放回祭坛",
+                    ops: [
+                      {
+                        kind: "observe",
+                        template: [
+                          { ref: "source" },
+                          { text: "把" },
+                          { ref: "item" },
+                          { text: "嵌进" },
+                          { ref: "targetItem" },
+                          { text: "的凹槽，发出一声几乎没有声音的震动。" },
+                        ],
+                      },
+                    ],
                   },
                 ],
               },
@@ -550,55 +582,10 @@ export const BELL_MONASTERY: Script = {
         ),
       },
       hp: 120,
-      // 鼠王比默认可控角色快：活着的钟舌偷不到，设计上就是打死它再 `loot`。
-      // 它是「沉睡 → 猎杀」与火把词缀追加伤害的测试对象，不是给人偷的。
-      // 皮糙肉厚是它身上那层硬皮：防御是装备终值，不是角色自身的数值。
-      equipment: { armor: "rat-king-hide" },
-      stats: { maxHp: 120, strength: 120, wisdom: 100, agility: 8, damage: 0, block: 0 },
-      inventory: [
-        {
-          key: "rat-king-hide",
-          name: "结痂的厚皮",
-          look: "一块厚皮，毛根里结着骨渣、旧血与碎钟铜。",
-          description: "硬得刀锋一滑就偏开；只有火能烧穿它。",
-          kind: "armor" as const,
-          count: 1,
-          stats: { block: 100 },
-        },
-        {
-          key: "rat-king-clapper",
-          name: "旧钟的钟舌",
-          look: "一截黄铜的钟舌，断口新鲜，缠着一小圈浸过油的布。",
-          description:
-            "尾端比祭坛台面的凹槽细半寸，正好能插进那道槽里；敲上去几乎没有声音，像被什么东西含住了。",
-          kind: "special" as const,
-          count: 1,
-          affixes: {
-            fit: [
-              {
-                key: "clapper-seat",
-                name: "归位",
-                mode: "static",
-                content: "把钟舌放回祭坛",
-                ops: [
-                  {
-                    kind: "observe",
-                    template: [
-                      { ref: "source" },
-                      { text: "把" },
-                      { ref: "item" },
-                      { text: "嵌进" },
-                      { ref: "targetItem" },
-                      { text: "的凹槽，发出一声几乎没有声音的震动。" },
-                    ],
-                  },
-                ],
-              },
-            ],
-          },
-        },
-      ],
-      // 动物：沉睡时由 openingBriefing 约束留在原地；苏醒后可以移动与肉搏。钟舌只声明 fit 词缀，不派生 use。
+      // 鼠王是「沉睡 → 猎杀」与火把词缀追加伤害的测试对象；皮糙肉厚写成本体 block。
+      stats: { maxHp: 120, strength: 120, wisdom: 100, agility: 8, damage: 0, block: 100 },
+      inventory: [],
+      // 动物：沉睡时由 openingBriefing 约束留在原地；苏醒后可以移动与肉搏。
       actions: ["say", "whisper", "announce", "move", "wait", "brawl", "drop"],
     },
   ],

@@ -33,6 +33,7 @@ export const GAMEPLAY_RULES = {
     actorSources: true,
     wornSources: true,
     effectSources: true,
+    actorFinals: true,
     wornFinals: true,
     instrumentFinals: true,
   }),
@@ -65,13 +66,13 @@ export function actorDamageOf(
   return ruleEngine.evaluate("actor-damage", rule, { mode, sourceDamage, equipmentFinals });
 }
 
-/** 格挡只来自装备终值。 */
+/** 读终值块里的格挡；终值块由 `source-pool` 合成。 */
 export function blockPowerOf(
   sources: Stats,
-  equipmentFinals: Stats,
+  finals: Stats,
   rule: PluginRef = GAMEPLAY_RULES.block,
 ): number {
-  return ruleEngine.evaluate("equipment-block", rule, { sources, equipmentFinals });
+  return ruleEngine.evaluate("equipment-block", rule, { sources, finals });
 }
 
 export function maxHpOf(

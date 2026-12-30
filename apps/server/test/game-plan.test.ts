@@ -36,8 +36,8 @@ import { describeStageZones, stageItemNames } from "../src/game/stage-state/zone
 
 describe("action authorization", () => {
   it("权限报错直接写实体的名字", () => {
-    expect(() => assertActionAllowed([], "strike", "奥德里克")).toThrow(
-      "奥德里克不能使用动作: strike",
+    expect(() => assertActionAllowed([], "strike", "测试角色")).toThrow(
+      "测试角色不能使用动作: strike",
     );
   });
 });
@@ -128,7 +128,7 @@ describe("action tools", () => {
     });
     expect(buildPickupTool().function.parameters.required).toEqual(["itemSeq"]);
     expect(
-      buildPickupTool([{ seq: itemSeqOf(7), name: "松脂火把" }]).function.parameters.properties,
+      buildPickupTool([{ seq: itemSeqOf(7), name: "测试火把" }]).function.parameters.properties,
     ).toMatchObject({
       itemSeq: { enum: [7] },
     });
@@ -143,7 +143,7 @@ describe("action tools", () => {
     expect(useItemProp).toMatchObject({ enum: [1] });
     expect(useItemProp.description).toContain("裂齿短刃（道具序号 1）");
     // 兜底的命令式换装：按道具序号寻址，槽位由大类推出，所以工具里只有道具序号。
-    const worn = [{ seq: itemSeqOf(2), name: "铁锹" }];
+    const worn = [{ seq: itemSeqOf(2), name: "测试装备" }];
     expect(buildEquipTool(items).function.parameters.required).toEqual(["itemSeqs"]);
     expect(buildUnequipTool(worn).function.parameters.required).toEqual(["itemSeqs"]);
     expect(Object.keys(buildEquipTool(items).function.parameters.properties ?? {})).toEqual([
@@ -241,12 +241,12 @@ describe("use candidates", () => {
     const candidates = itemsWithTrigger(
       [
         item("裂齿短刃", "weapon", "damage"),
-        item("闸门钥匙", "special", "observe"),
+        item("测试钥匙", "special", "observe"),
         item("碎骨", "material", "none"),
       ],
       "use",
     );
-    expect(candidates.map((candidate) => candidate.name)).toEqual(["裂齿短刃", "闸门钥匙"]);
+    expect(candidates.map((candidate) => candidate.name)).toEqual(["裂齿短刃", "测试钥匙"]);
     // 名单与触发同源：换个触发不需要再写一份取名单的代码。
     expect(itemsWithTrigger([item("裂齿短刃", "weapon", "damage")], "fit")).toEqual([]);
   });
@@ -424,7 +424,7 @@ describe("action parsers", () => {
     expect(() => parseUse({ itemSeq: 11, targetSignatureSeq: seq2, targetStageSeq: 1 })).toThrow(
       "二选一",
     );
-    expect(() => parseUse({ itemSeq: 11, targetStageSeq: "铁闸门" })).toThrow("targetStageSeq");
+    expect(() => parseUse({ itemSeq: 11, targetStageSeq: "测试舞台" })).toThrow("targetStageSeq");
     // 具体是否为当前舞台布景由 resolveUse 校验；parseUse 只负责形状。
     expect(parseUse({ itemSeq: 11, targetStageSeq: 1, targetItemSeq: 9 })).toEqual({
       kind: "use",
@@ -477,7 +477,7 @@ describe("stage and world action tools", () => {
       kind: "open_passage",
       targetStageSeq: stageSeqOf(3),
     });
-    expect(() => parseOpenPassage({ targetStageName: "钟窖" })).toThrow("targetStageSeq");
+    expect(() => parseOpenPassage({ targetStageName: "测试舞台" })).toThrow("targetStageSeq");
   });
 
   it("notify_stage 需要舞台序号与内容", () => {
@@ -553,7 +553,7 @@ describe("read-only descriptions", () => {
     };
 
     expect(describeStats(actor)).toContain("HP：12/12");
-    // 面板与结算同口径：伤害 = 力量现算 3 + 武器终值 3，格挡只来自装备（这里没穿护甲）。
+    // 面板与结算同口径：伤害 = 力量现算 3 + 武器终值 3；本体与装备格挡都是 0。
     expect(describeStats(actor)).toContain("力量：3");
     expect(describeStats(actor)).toContain("敏捷：4");
     expect(describeStats(actor)).toContain("伤害：6");
@@ -634,9 +634,9 @@ describe("stage zones", () => {
       id: "item-1",
       seq: 7,
       key: "torch",
-      name: "松脂火把",
-      look: "一支浸透松脂的火把，火头缠着干毛。",
-      description: "点燃后火焰会顺着松脂爬满木柄。",
+      name: "测试火把",
+      look: "一支测试火把，火头缠着干毛。",
+      description: "点燃后火焰会顺着木柄爬。",
       kind: "weapon",
       count: 1,
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 8, block: 0 },
@@ -655,9 +655,9 @@ describe("stage zones", () => {
     const text = describeStageZones(zones);
     expect(text).toContain("- 墙角（key：corner）\n  现状：墙角落着一层新灰。");
     expect(text).toContain(
-      "  - 松脂火把（道具序号 7，武器）：外观：一支浸透松脂的火把，火头缠着干毛。｜描述：点燃后火焰会顺着松脂爬满木柄。",
+      "  - 测试火把（道具序号 7，武器）：外观：一支测试火把，火头缠着干毛。｜描述：点燃后火焰会顺着木柄爬。",
     );
     expect(text).toContain("- 锁孔（key：lock）");
-    expect(stageItemNames({ zones })).toEqual(["松脂火把"]);
+    expect(stageItemNames({ zones })).toEqual(["测试火把"]);
   });
 });

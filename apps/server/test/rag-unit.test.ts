@@ -37,7 +37,7 @@ describe("rag documents", () => {
   it("flattens a category map into independent documents", () => {
     const documents = knowledgeBaseDocuments(
       {
-        建筑: ["钟楼在北侧。", "墓园在中庭。"],
+        建筑: ["钟楼在北侧。", "后院在中庭。"],
         瘟疫: ["尸体撒石灰。"],
       },
       { source: "seed:test", docType: "lore" },
@@ -93,7 +93,7 @@ describe("language-neutral lexical terms", () => {
 
   it("shares terms on relevant short facts across writing systems", () => {
     const cases = [
-      ["断桥客栈 封死", "断桥客栈的楼上客房已经封死，不再接待住客。", "钟楼在墓园北侧。"],
+      ["东楼 封死", "东楼的楼上客房已经封死，不再接待住客。", "钟楼在后院北侧。"],
       [
         "bridge collapsed",
         "The bridge collapsed many years ago.",

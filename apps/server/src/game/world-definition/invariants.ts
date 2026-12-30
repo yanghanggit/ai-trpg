@@ -1,5 +1,5 @@
 import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rule-slots";
-import { FINAL_STAT_KEYS, STAT_KEYS } from "@ai-trpg/engine/stats";
+import { STAT_KEYS } from "@ai-trpg/engine/stats";
 import type { z } from "zod";
 import { auditEntityIdentities, formatIdentityCollision } from "../entity-identity/collisions";
 import { collectWorldIdentityEntries } from "../entity-identity/content";
@@ -190,7 +190,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
       }
     }
     checkProficiencies(actor, index, ctx);
-    checkActorSourcesOnly(actor, index, ctx);
+    checkActorStats(actor, index, ctx);
     checkActorEquipment(actor, index, ctx);
     checkStatusEffects(
       actor.statusEffects,
@@ -459,20 +459,16 @@ function checkStatusEffects(
 }
 
 /**
- * 角色只带源属性：`damage` / `block` 是终值，结算期由源属性现算，只有道具能声明。
+ * 角色可写本体 `block`（天生厚皮 / 硬壳），不能写终值 `damage`。
  *
- * 允许内容写下去会得到「写了却不生效」的静默错，所以直接拒绝——防御来自穿戴、
- * 力量进伤害这类口径归玩法层，不归内容。
+ * `damage` 由源属性与武装现算；允许写在角色上会得到「写了却不生效」的静默错，直接拒绝。
  */
-function checkActorSourcesOnly(actor: Actor, actorIndex: number, ctx: z.RefinementCtx): void {
-  for (const key of FINAL_STAT_KEYS) {
-    if (actor.stats[key] === 0) {
-      continue;
-    }
+function checkActorStats(actor: Actor, actorIndex: number, ctx: z.RefinementCtx): void {
+  if (actor.stats.damage !== 0) {
     ctx.addIssue({
       code: "custom",
-      message: `角色不能自带终值 ${key}：它由源属性现算，终值只属于道具`,
-      path: ["actors", actorIndex, "stats", key],
+      message: "角色不能自带终值 damage：它由源属性与武装现算",
+      path: ["actors", actorIndex, "stats", "damage"],
     });
   }
 }

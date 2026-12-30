@@ -15,7 +15,7 @@ import { formatForm, isValidForm, resolveAppearance } from "../src/game/agents/a
 import { toItemState } from "../src/game/item-state/project";
 import { equippedSlotOf } from "../src/game/item-state/slots";
 import { actorDamage, guardPower, sourceDamage } from "../src/game/values/combat";
-import { effectiveSourcesOf, equipmentFinalsOf } from "../src/game/values/effective";
+import { effectiveFinalsOf, effectiveSourcesOf } from "../src/game/values/effective";
 
 const ROW = {
   id: "item-1",
@@ -67,17 +67,16 @@ describe("stats", () => {
   });
 
   it("结算期才换算伤害与格挡，属性本身不落成面板值", () => {
-    // 本期换算取相等：力量 1:1 进伤害；格挡只来自装备终值。
+    // 本期换算取相等：力量 1:1 进伤害；格挡来自角色本体与穿戴终值相加。
     expect(sourceDamage({ ...EMPTY_STATS, strength: 7 })).toBe(7);
-    // 角色自己带 damage / block 也不参与：它们不是角色身上的输入。
     const wearer = {
-      stats: { ...EMPTY_STATS, strength: 3, damage: 4, block: 5 },
+      stats: { ...EMPTY_STATS, strength: 3, block: 5 },
       equipment: { weapon: 1 },
       statusEffects: [],
       items: [{ seq: 1, stats: { ...EMPTY_STATS, damage: 2 } }],
     };
-    expect(actorDamage("armed", effectiveSourcesOf(wearer), equipmentFinalsOf(wearer))).toBe(5);
-    expect(guardPower(effectiveSourcesOf(wearer), equipmentFinalsOf(wearer))).toBe(0);
+    expect(actorDamage("armed", effectiveSourcesOf(wearer), effectiveFinalsOf(wearer))).toBe(5);
+    expect(guardPower(effectiveSourcesOf(wearer), effectiveFinalsOf(wearer))).toBe(5);
   });
 });
 

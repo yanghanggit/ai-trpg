@@ -27,14 +27,14 @@ const actorMemory: AgentMemoryState = {
   id: "memory-1",
   ownerType: "actor",
   ownerId: "actor-1",
-  name: "奥德里克",
+  name: "测试角色",
   contextUsageRatio: 0.42,
   openingKinds: ["actor_opening_observation"],
   messages: [
     {
       sequence: 1,
       type: "system",
-      content: "# 奥德里克\n\n你扮演角色: 奥德里克\n\n```\n内部代码块\n```",
+      content: "# 测试角色\n\n你扮演角色: 测试角色\n\n```\n内部代码块\n```",
       metadata: { kind: "actor_system_prompt" },
       createdAt: "2026-11-03T12:00:00.000Z",
     },
@@ -48,7 +48,7 @@ const actorMemory: AgentMemoryState = {
     {
       sequence: 3,
       type: "human",
-      content: "# 你听见\n#19公开说（舞台：墓园）：我叫无名者。",
+      content: "# 你听见\n#19公开说（舞台：测试舞台）：我叫路人。",
       metadata: {
         kind: "communication_observation",
         visibility: "stage",
@@ -74,7 +74,7 @@ const actorMemory: AgentMemoryState = {
     {
       sequence: 5,
       type: "tool",
-      content: "舞台：墓园\n角色：你、#19",
+      content: "舞台：测试舞台\n角色：你、#19",
       toolCallId: "call-1",
       createdAt: "2026-11-03T12:00:04.000Z",
     },
@@ -89,7 +89,7 @@ const game = {
   slug: "probe-recognition",
   status: "active",
   version: 2,
-  contentVersion: "bell-monastery.v16",
+  contentVersion: "test.v1",
 };
 
 describe("memory dump render", () => {
@@ -97,10 +97,10 @@ describe("memory dump render", () => {
     const now = new Date("2026-11-03T12:34:56");
     const text = renderMemoryMarkdown({ user: USER, game, memory: actorMemory, now });
 
-    expect(text).toContain("# 记忆快照 · 奥德里克");
+    expect(text).toContain("# 记忆快照 · 测试角色");
     expect(text).toContain("- slug: probe-recognition");
     expect(text).toContain("- 游戏版本: 2");
-    expect(text).toContain("- 记忆主体: actor（角色）· 奥德里克");
+    expect(text).toContain("- 记忆主体: actor（角色）· 测试角色");
     expect(text).toContain("- 消息数: 5");
     expect(text).toContain("- 上下文占用: 42%");
     expect(text).toContain("## 记忆类别");
@@ -119,7 +119,7 @@ describe("memory dump render", () => {
     const text = renderMemoryMarkdown({ user: USER, game, memory: actorMemory });
 
     // 原文里有三个反引号，围栏必须更长。
-    expect(text).toContain("````text\n# 奥德里克");
+    expect(text).toContain("````text\n# 测试角色");
     // metadata 含反引号时退回 JSON 围栏，不塞进行内代码。
     expect(text).not.toContain('"dialogue":"台词里有反引号');
     expect(text).toContain("台词里有反引号 ` 与竖线 |");
@@ -127,15 +127,15 @@ describe("memory dump render", () => {
 
   it("names files by time, game version and owner", () => {
     expect(memoryDumpFileName(game, actorMemory, new Date("2026-11-03T12:34:56"))).toBe(
-      "20261103_123456-v2-actor-奥德里克.md",
+      "20261103_123456-v2-actor-测试角色.md",
     );
     expect(
       memoryDumpFileName(
         game,
-        { ownerType: "world", name: "枯钟修道院" },
+        { ownerType: "world", name: "测试世界" },
         new Date("2026-11-03T12:34:56"),
       ),
-    ).toBe("20261103_123456-v2-world-枯钟修道院.md");
+    ).toBe("20261103_123456-v2-world-测试世界.md");
   });
 });
 
@@ -156,9 +156,9 @@ describe("memory dump file", () => {
     const first = await dumpMemory({ user: USER, game, memory: actorMemory, now }, { root });
     const second = await dumpMemory({ user: USER, game, memory: actorMemory, now }, { root });
 
-    expect(first).toBe(join(root, USER, game.slug, "20261103_123456-v2-actor-奥德里克.md"));
-    expect(second).toBe(join(root, USER, game.slug, "20261103_123456-v2-actor-奥德里克_2.md"));
-    expect(await readFile(first, "utf8")).toContain("# 记忆快照 · 奥德里克");
+    expect(first).toBe(join(root, USER, game.slug, "20261103_123456-v2-actor-测试角色.md"));
+    expect(second).toBe(join(root, USER, game.slug, "20261103_123456-v2-actor-测试角色_2.md"));
+    expect(await readFile(first, "utf8")).toContain("# 记忆快照 · 测试角色");
   });
 
   it("writes to an explicit .md path and treats other paths as directories", async () => {
@@ -173,7 +173,7 @@ describe("memory dump file", () => {
       { user: USER, game, memory: actorMemory, now: new Date("2026-11-03T12:34:58") },
       { root, out: join(root, "by-hand") },
     );
-    expect(directory).toBe(join(root, "by-hand", "20261103_123458-v2-actor-奥德里克.md"));
+    expect(directory).toBe(join(root, "by-hand", "20261103_123458-v2-actor-测试角色.md"));
   });
 
   it("uses MEMORIES_DIR when no root is given", async () => {

@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BELL_MONASTERY_WORLD, CROW_GRAVE_WORLD } from "../seeds/dark-fantasy";
 import { ACTION_KINDS, allowedActionKinds, carriedActionsForKind } from "../src/game/actions";
 import { buildFitTool, parseFit } from "../src/game/actions/fit";
 import { itemChoiceOf } from "../src/game/item-state/choice";
@@ -85,8 +84,8 @@ describe("action sources", () => {
     const whistle = toItemState({
       id: "item-whistle",
       seq: 2,
-      key: "old-whistle",
-      name: "旧骨哨",
+      key: "test-whistle",
+      name: "测试骨哨",
       look: "一只磨得发亮的骨哨。",
       kind: "special",
       count: 1,
@@ -182,8 +181,8 @@ describe("action sources", () => {
     const key = toItemState({
       id: "item-key",
       seq: 3,
-      name: "闸门钥匙",
-      look: "铸铁的闸门钥匙。",
+      name: "测试钥匙",
+      look: "铸铁的测试钥匙。",
       kind: "special",
       count: 1,
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
@@ -223,8 +222,8 @@ describe("action sources", () => {
     const gateKey = toItemState({
       id: "item-key",
       seq: 2,
-      name: "闸门钥匙",
-      look: "铸铁的闸门钥匙。",
+      name: "测试钥匙",
+      look: "铸铁的测试钥匙。",
       kind: "special",
       count: 1,
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
@@ -305,14 +304,71 @@ describe.skipIf(!testDatabaseUrl)("unarmed action options", () => {
   });
 
   it("states that an actor with neither weapon nor brawl cannot use a weapon action", async () => {
-    const service = await promptFor(BELL_MONASTERY_WORLD, "小鼠“坏运气”", "无攻击手段提示测试局");
+    const weaponless = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              equipment: {},
+              actions: actor.actions.filter((action) => action !== "brawl"),
+              inventory: actor.inventory.filter((item) => item.kind !== "weapon"),
+            }
+          : actor,
+      ),
+    };
+    const service = await promptFor(weaponless, "守烬人", "无攻击手段提示测试局");
     // 引擎不会因为空手就授予 brawl：没有这一条固有动作就真的没有攻击方式。
     expect(service.input).toContain("本轮无法发起攻击");
     expect(service.tools.map((tool) => tool.function.name)).not.toContain("brawl");
   });
 
   it("shows the cleave cap of the carrier that grants it", async () => {
-    const service = await promptFor(CROW_GRAVE_WORLD, "收尸人卡尔", "横扫提示测试局");
+    const hammer = {
+      key: "test-hammer",
+      name: "测试重锤",
+      look: "一把沉甸甸的测试重锤。",
+      kind: "weapon" as const,
+      count: 1,
+      stats: { damage: 4, block: 0 },
+      actions: ["strike", "cleave"] as const,
+      maxTargets: 2,
+      affixes: {
+        strike: [
+          {
+            key: "test-hammer-hit",
+            name: "测试锤击",
+            content: "造成 {{actor.damage}} 点伤害",
+            ops: [
+              { kind: "damage" as const, plugin: "affix-actor-damage", version: 1, params: {} },
+            ],
+          },
+        ],
+        cleave: [
+          {
+            key: "test-hammer-sweep",
+            name: "测试横扫",
+            content: "造成 {{actor.damage}} 点伤害",
+            ops: [
+              { kind: "damage" as const, plugin: "affix-actor-damage", version: 1, params: {} },
+            ],
+          },
+        ],
+      },
+    };
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              equipment: { ...actor.equipment, weapon: "test-hammer" },
+              inventory: [...actor.inventory.filter((item) => item.kind !== "weapon"), hammer],
+            }
+          : actor,
+      ),
+    };
+    const service = await promptFor(world, "守烬人", "横扫提示测试局");
     const cleave = service.tools.find((tool) => tool.function.name === "cleave");
     expect(cleave).toBeDefined();
     expect(cleave?.function.parameters.properties).toMatchObject({

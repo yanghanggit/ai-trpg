@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
-import { BROKEN_BRIDGE_INN_WORLD, CROW_GRAVE_WORLD } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame } from "../src/game/create-game";
 import { readActorActions } from "../src/game-ops/view";
 import { DEVELOPER_USER } from "../src/identity";
+import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
@@ -40,8 +40,31 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
   }
 
   it("固有动作来自内容声明：没有武器就没有挥击", async () => {
-    // 断桥客栈的三个人都没有武器，旅人只有可换的衣物。
-    const slug = await newGame("动作清单·客栈", BROKEN_BRIDGE_INN_WORLD);
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              equipment: {},
+              proficiencies: [],
+              actions: [
+                "say",
+                "whisper",
+                "announce",
+                "move",
+                "wait",
+                "brawl",
+                "pickup",
+                "equip",
+                "unequip",
+              ] as const,
+              inventory: actor.inventory.filter((item) => item.kind === "armor"),
+            }
+          : actor,
+      ),
+    };
+    const slug = await newGame("动作清单·固有", world);
     const { actions } = await readActorActions(handle.db, slug);
 
     expect(actions.map((action) => action.kind)).toEqual([
@@ -51,7 +74,6 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
       "move",
       "wait",
       "brawl",
-      // 拾取是旅人一个人的能力：柜台上那只陶罐。
       "pickup",
       "equip",
       "unequip",
@@ -79,66 +101,156 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
   });
 
   it("目标是观察者称呼，不是真名", async () => {
-    const slug = await newGame("动作清单·称呼", BROKEN_BRIDGE_INN_WORLD);
+    const world = {
+      ...TEST_WORLD,
+      // 默认可控角色不认识同舞台的修士；换一个观察者就能叫出名字。
+      signatureNames: (TEST_WORLD.signatureNames ?? []).filter(
+        (row) => row.observer !== "ember-keeper",
+      ),
+    };
+    const slug = await newGame("动作清单·称呼", world);
 
-    // 旅人开局谁都不认识：目标给结构化序号，称呼回落为未命名者。
-    const asTraveler = await readActorActions(handle.db, slug);
-    const say = asTraveler.actions.find((action) => action.kind === "say");
-    expect(say?.targets).toHaveLength(2);
+    const asKeeper = await readActorActions(handle.db, slug);
+    const say = asKeeper.actions.find((action) => action.kind === "say");
+    expect(say?.targets).toHaveLength(1);
     for (const target of say?.targets ?? []) {
       expect(Number.isInteger(target.signatureSeq)).toBe(true);
       expect(target.label).toBe("未命名者");
     }
+    expect(JSON.stringify(asKeeper.actions)).not.toContain("提灯修士");
 
-    // 换一个观察者：同两个人，签名序号不变，展示称呼按观察者认知渲染。
-    const asWenna = await readActorActions(handle.db, slug, "温娜");
-    const herSay = asWenna.actions.find((action) => action.kind === "say");
-    expect(herSay?.targets?.map((target) => target.label)).toEqual(["戈特", "披斗篷的"]);
+    // 换一个观察者：同一个目标，签名序号不变，展示称呼按观察者认知渲染。
+    const asMonk = await readActorActions(handle.db, slug, "提灯修士");
+    const herSay = asMonk.actions.find((action) => action.kind === "say");
+    expect(herSay?.targets?.map((target) => target.label)).toEqual(["守烬人"]);
     expect(herSay?.targets?.every((target) => Number.isInteger(target.signatureSeq))).toBe(true);
-    expect(JSON.stringify(asWenna.actions)).not.toContain("无名旅人");
   });
 
   it("槽位携带：武器穿在身上，动作才借出来", async () => {
-    const slug = await newGame("动作清单·武器", CROW_GRAVE_WORLD);
+    const hammer = {
+      key: "test-hammer",
+      name: "测试重锤",
+      look: "一把沉甸甸的测试重锤。",
+      kind: "weapon" as const,
+      count: 1,
+      stats: { damage: 4, block: 0 },
+      actions: ["strike", "cleave"] as const,
+      maxTargets: 2,
+      affixes: {
+        strike: [
+          {
+            key: "test-hammer-hit",
+            name: "测试锤击",
+            content: "造成 {{actor.damage}} 点伤害",
+            ops: [
+              { kind: "damage" as const, plugin: "affix-actor-damage", version: 1, params: {} },
+            ],
+          },
+        ],
+        cleave: [
+          {
+            key: "test-hammer-sweep",
+            name: "测试横扫",
+            content: "造成 {{actor.damage}} 点伤害",
+            ops: [
+              { kind: "damage" as const, plugin: "affix-actor-damage", version: 1, params: {} },
+            ],
+          },
+        ],
+      },
+    };
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "提灯修士"
+          ? {
+              ...actor,
+              equipment: { ...actor.equipment, weapon: "test-hammer" },
+              inventory: [...actor.inventory, hammer],
+            }
+          : actor,
+      ),
+    };
+    const slug = await newGame("动作清单·武器", world);
 
-    // 收尸人卡尔扛着封尸锤：单手砸 + 半圈抡开，目标上限写在锤子上。
-    const { actions } = await readActorActions(handle.db, slug, "收尸人卡尔");
+    const { actions } = await readActorActions(handle.db, slug, "提灯修士");
     const strike = actions.find((action) => action.kind === "strike");
     expect(strike?.source).toEqual({
       kind: "slot",
       slot: "weapon",
       slotLabel: "武器",
-      item: "封尸锤",
+      item: "测试重锤",
     });
     const cleave = actions.find((action) => action.kind === "cleave");
     expect(cleave?.maxTargets).toBe(2);
 
-    // 默认可控角色手里是拾骨钩：只有挥击，没有横扫——上限仍是默认的 1。
+    // 默认可控角色手里是单目标短刃：只有挥击，没有横扫——上限仍是默认的 1。
     const asPlayer = await readActorActions(handle.db, slug);
     expect(asPlayer.actions.find((action) => action.kind === "strike")?.source).toEqual({
       kind: "slot",
       slot: "weapon",
       slotLabel: "武器",
-      item: "拾骨钩",
+      item: "裂齿短刃",
     });
     expect(asPlayer.actions.some((action) => action.kind === "cleave")).toBe(false);
   });
 
   it("持有携带：带使用词缀的道具不看是否穿戴", async () => {
-    const slug = await newGame("动作清单·持有", CROW_GRAVE_WORLD);
+    const whistle = {
+      key: "test-whistle",
+      name: "测试骨哨",
+      look: "一枚用来验证持有动作的骨哨。",
+      kind: "special" as const,
+      count: 1,
+      affixes: {
+        use: [
+          {
+            key: "test-blow",
+            name: "测试吹响",
+            mode: "static" as const,
+            content: "吹响骨哨",
+            ops: [
+              {
+                kind: "observe" as const,
+                visibility: "stage" as const,
+                template: [{ text: "哨声响了。" }],
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              inventory: [
+                ...actor.inventory.map((item) =>
+                  item.key === "cracked-blade"
+                    ? { ...item, affixes: { strike: item.affixes?.strike } }
+                    : item,
+                ),
+                whistle,
+              ],
+            }
+          : actor,
+      ),
+    };
+    const slug = await newGame("动作清单·持有", world);
 
-    // 鸦猎薇拉身上带着旧骨哨（special，不在任何槽里），照样借出 use。
-    const { actions } = await readActorActions(handle.db, slug, "鸦猎薇拉");
+    const { actions } = await readActorActions(handle.db, slug);
     const use = actions.find((action) => action.kind === "use");
-    expect(use?.source).toEqual({ kind: "held", item: "旧骨哨" });
+    expect(use?.source).toEqual({ kind: "held", item: "测试骨哨" });
     // 用哪件道具写在来源里，候选只剩「指向谁」——不再重复一遍道具名。
     expect(use).not.toHaveProperty("items");
-    // 她的鸦啄是短刃：只提供挥击，没有横扫。
+    // 短刃只提供挥击，没有横扫。
     expect(actions.find((action) => action.kind === "strike")?.source).toEqual({
       kind: "slot",
       slot: "weapon",
       slotLabel: "武器",
-      item: "鸦啄",
+      item: "裂齿短刃",
     });
     expect(actions.some((action) => action.kind === "cleave")).toBe(false);
   });

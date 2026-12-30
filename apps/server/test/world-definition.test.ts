@@ -399,7 +399,16 @@ describe("world content validation", () => {
     ).toThrow(/notify_stage|invalid_value/);
   });
 
-  it("rejects actor final values: damage / block are derived, not stored", () => {
+  it("allows actor innate block, rejects actor damage, and allows item finals", () => {
+    const withActorBlock = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人" ? { ...actor, stats: { ...actor.stats, block: 10 } } : actor,
+      ),
+    };
+    const tough = parseWorldContent(withActorBlock);
+    expect(tough.actors.find((actor) => actor.name === "守烬人")?.stats.block).toBe(10);
+
     const withActorDamage = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
@@ -408,7 +417,6 @@ describe("world content validation", () => {
     };
     expect(() => parseWorldContent(withActorDamage)).toThrow(/角色不能自带终值 damage/);
 
-    // 终值只属于道具：同一份数值写在道具上是合法的。
     const withItemBlock = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
@@ -467,7 +475,7 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(withEffect({ strength: -2 }, "hunger", -2))).toThrow();
     expect(() => parseWorldContent(withEffect({ strength: -2 }, "hunger", 1.5))).toThrow();
 
-    // 终值属于道具；智慧与生命上限目前没有读点——写下去就是静默错。
+    // 状态效果不调终值；智慧与生命上限目前没有读点——写下去就是静默错。
     for (const [key, value] of Object.entries({ damage: 1, block: 1, wisdom: 1, maxHp: 1 })) {
       expect(() => parseWorldContent(withEffect({ [key]: value }))).toThrow(
         new RegExp(`状态效果不能调整 ${key}`),

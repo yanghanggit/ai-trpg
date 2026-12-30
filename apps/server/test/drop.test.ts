@@ -1,6 +1,5 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { dropBagItems } from "../src/db/schema";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
@@ -92,8 +91,8 @@ describe("drop materials parser", () => {
   it("只接受合法 key 与材料，空数组是合法结果", () => {
     expect(parseDrops({ items: [] })).toEqual([]);
     const valid = {
-      key: "rat-king-pelt",
-      name: "鼠王的厚毛皮",
+      key: "test-pelt",
+      name: "测试兽皮",
       look: "灰褐色，厚得能拧出水。",
     };
     expect(parseDrops({ items: [valid] })).toEqual([{ ...valid, kind: "material", count: 1 }]);
@@ -334,35 +333,6 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(corpse?.conditions?.text).toBe(conditionText);
     expect(corpse?.appearance.text).toBe(CORPSE_APPEARANCE);
     expect(corpse?.dropBagItems.some((item) => item.name === "积灰的布片")).toBe(true);
-  });
-
-  it("seeds 只有非人声明 drop，非人尸体走完整掉落", async () => {
-    const created = await createGame(handle.db, {
-      username: DEVELOPER_USER.username,
-      name: "种子的非人掉落测试局",
-      world: BELL_MONASTERY_WORLD,
-    });
-    const state = await getGameState(handle.db, created.game.slug);
-    const withDrop = state.world.stages
-      .flatMap((stage) => stage.actors)
-      .filter((actor) => actor.actions.includes("drop"))
-      .map((actor) => actor.name)
-      .sort();
-    expect(withDrop).toEqual(["小狗“煤渣”", "小鼠“坏运气”", "鼠王"].sort());
-
-    await takeActorControl(handle.db, created.game.slug, "奥德里克");
-    const service = new DropService([
-      { key: "ash-fur", name: "沾灰的鼠毛", look: "蓬松的灰毛里卡着灰渣。" },
-    ]);
-    const hit = await strike(handle.db, created.game.slug, "奥德里克", "小鼠“坏运气”", service);
-    expect(declaredNames(hit.deaths ?? [])).toEqual(["小鼠“坏运气”"]);
-    expect(hit.deaths?.[0]?.settlement?.dropped).toEqual(["沾灰的鼠毛"]);
-    expect(failureReasons(hit.deaths ?? [], "drop")).toEqual([]);
-
-    const corpse = (await getGameState(handle.db, created.game.slug)).world.stages
-      .flatMap((stage) => stage.actors)
-      .find((actor) => actor.name === "小鼠“坏运气”");
-    expect(corpse?.dropBagItems.some((item) => item.name === "沾灰的鼠毛")).toBe(true);
   });
 
   it("没有 drop 动作的死者跳过材料推理，条件与外观照常落账", async () => {

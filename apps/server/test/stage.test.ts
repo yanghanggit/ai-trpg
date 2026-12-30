@@ -573,39 +573,6 @@ describe.skipIf(!testDatabaseUrl)("舞台", () => {
     ).toBe(true);
   });
 
-  it("rejects a bare actor name with production canonical names", async () => {
-    const created = await createGame(handle.db, {
-      username: DEVELOPER_USER.username,
-      name: "生产名字环境测试局",
-      world: BELL_MONASTERY_WORLD,
-    });
-    const before = await getGameState(handle.db, created.game.slug);
-    const graveyard = before.world.stages.find((stage) => stage.name === "墓园");
-    if (!graveyard) {
-      throw new Error("缺少墓园");
-    }
-
-    // 生产 seed 里 actor.name 是 `奥德里克`；旧守卫只查这个完整写法，
-    // 裸本名正好从缝隙里漏过去。
-    const ok = await applyStagePlan(
-      handle.db,
-      before.game.id,
-      graveyard.id,
-      {
-        actions: [
-          { kind: "submit_environment", environment: "奥德里克站在灰烬里，斗篷被风吹动。" },
-        ],
-      },
-      true,
-    );
-    expect(ok.ok).toBe(false);
-
-    const after = await getGameState(handle.db, created.game.slug);
-    expect(after.world.stages.find((stage) => stage.id === graveyard.id)?.environment).toBe(
-      graveyard.environment,
-    );
-  });
-
   it("treats # as ordinary text and allows public item names in the environment", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,

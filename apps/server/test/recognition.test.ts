@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
-import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
@@ -40,6 +39,50 @@ import { playerTurn } from "./player-turn";
 import { allowAllDialogue } from "./test-dialogue-judge";
 import { TEST_WORLD } from "./test-world";
 
+const RECOGNITION_WORLD = {
+  ...TEST_WORLD,
+  actors: [
+    ...TEST_WORLD.actors.map((actor) => {
+      if (actor.name === "守烬人") {
+        return { ...actor, isDefaultPlayerActor: false };
+      }
+      if (actor.name === "缄默抄经人") {
+        return { ...actor, stageKey: "gate" };
+      }
+      return actor;
+    }),
+    {
+      stageKey: "nave",
+      key: "newcomer",
+      name: "新来者",
+      profile: "一个刚走进修道院的陌生人。",
+      openingBriefing: "你在中殿醒来，准备去门廊。",
+      signature: {
+        form: formatForm("人类", "裹着半幅粗布，皮肤灰白。"),
+        appearance: "裹着半幅粗布，皮肤灰白。",
+      },
+      hp: 10,
+      stats: { maxHp: 10, strength: 3, wisdom: 1, agility: 3, damage: 0, block: 0 },
+      isDefaultPlayerActor: true,
+      actions: ["say", "whisper", "announce", "move", "wait", "give", "pickup"] as const,
+      inventory: [],
+    },
+    {
+      stageKey: "nave",
+      key: "away",
+      name: "远处的人",
+      profile: "一个远在中殿里的角色。",
+      signature: {
+        form: formatForm("人类", "披着深色长衣，站在暗处。"),
+      },
+      hp: 8,
+      stats: { maxHp: 8, strength: 2, wisdom: 2, agility: 2, damage: 0, block: 0 },
+      actions: ["say", "whisper", "announce", "move", "wait"] as const,
+      inventory: [],
+    },
+  ],
+};
+
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 function toolCall(name: string, args: Record<string, unknown>) {
@@ -55,7 +98,7 @@ class RecognizeService implements ChatCompletionService {
   calls = 0;
   constructor(
     private readonly targetSignatureSeq: number,
-    private readonly name = "无名者",
+    private readonly name = "新来者",
   ) {}
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
@@ -99,47 +142,47 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     await handle.pool.end();
   });
 
-  it("loads seed signature names per observer", async () => {
+  it("loads content signature names per observer", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "开局识别测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: TEST_WORLD,
     });
     const state = await getGameState(handle.db, created.game.slug);
-    expect(state.signatureNames).toHaveLength(6);
+    const declared = TEST_WORLD.signatureNames ?? [];
+    expect(state.signatureNames).toHaveLength(declared.length);
     expect(state.signatureNames.every((row) => row.source === "content")).toBe(true);
 
     const actors = state.world.stages.flatMap((stage) => stage.actors);
-    const badLuck = actors.find((actor) => actor.name === "小鼠“坏运气”");
-    const ratKing = actors.find((actor) => actor.name === "鼠王");
-    // 幼崽的这条开局绑定显式把鼠王记作「鼠王」；「父王」只是台词里的关系称谓。
-    expect(
-      state.signatureNames.find(
-        (row) => row.observerActorId === badLuck?.id && row.signatureId === ratKing?.signature.id,
-      ),
-    ).toMatchObject({ name: "鼠王", source: "content" });
-    // 幼崽是被奥德里克捡回来的：设定里的真名与这条称呼一致。
-    const odric = actors.find((actor) => actor.name === "奥德里克");
-    expect(
-      state.signatureNames.find(
-        (row) => row.observerActorId === badLuck?.id && row.signatureId === odric?.signature.id,
-      ),
-    ).toMatchObject({ name: "奥德里克", source: "content" });
+    for (const binding of declared) {
+      const observer = actors.find((actor) => actor.key === binding.observer);
+      const subject = actors.find((actor) => actor.key === binding.subject);
+      expect(
+        state.signatureNames.find(
+          (row) =>
+            row.observerActorId === observer?.id && row.signatureId === subject?.signature.id,
+        ),
+      ).toMatchObject({ name: binding.name, source: "content" });
+    }
   });
 
   it("writes the opening observation with the observer's own addresses", async () => {
+    const world = {
+      ...TEST_WORLD,
+      // 只有修士认得守烬人；守烬人不认得修士。
+      signatureNames: [{ observer: "lantern-monk", subject: "ember-keeper", name: "守烬人" }],
+    };
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "开局观察测试局",
-      world: BELL_MONASTERY_WORLD,
+      world,
     });
     const state = await getGameState(handle.db, created.game.slug);
     const actors = state.world.stages.flatMap((stage) => stage.actors);
-    const badLuck = actors.find((actor) => actor.name === "小鼠“坏运气”");
-    const odric = actors.find((actor) => actor.name === "奥德里克");
-    const cinder = actors.find((actor) => actor.name === "小狗“煤渣”");
-    const nameless = actors.find((actor) => actor.name === "无名者");
-    if (!badLuck || !odric || !cinder || !nameless) {
+    const keeper = actors.find((actor) => actor.name === "守烬人");
+    const monk = actors.find((actor) => actor.name === "提灯修士");
+    const scribe = actors.find((actor) => actor.name === "缄默抄经人");
+    if (!keeper || !monk || !scribe) {
       throw new Error("缺少开局观察夹具");
     }
 
@@ -155,17 +198,20 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     };
 
     // 有称呼写称呼；没称呼写未命名展示加外观。
-    const badLuckView = openingOf(badLuck.id);
-    expect(badLuckView).toContain("# 本局开局处境");
-    expect(badLuckView).toContain("你所在：墓园");
-    expect(badLuckView).toContain(`${odric.name}（`);
-    expect(badLuckView).toMatch(new RegExp(`${UNNAMED_ACTOR_LABEL}#\\d+ 外观：`));
-    expect(badLuckView).not.toContain("煤渣");
+    const monkView = openingOf(monk.id);
+    expect(monkView).toContain("# 本局开局处境");
+    expect(monkView).toContain("你所在：灰烬门廊");
+    expect(monkView).toContain(`${keeper.name}（`);
+    const keeperView = openingOf(keeper.id);
+    expect(keeperView).toContain("# 本局开局处境");
+    expect(keeperView).toContain("你所在：灰烬门廊");
+    expect(keeperView).toMatch(new RegExp(`${UNNAMED_ACTOR_LABEL}#\\d+ 外观：`));
+    expect(keeperView).not.toContain("提灯修士");
 
-    // 棺材里只有自己：名单为空，但处境照样落账。
-    const namelessView = openingOf(nameless.id);
-    expect(namelessView).toContain("你所在：棺材");
-    expect(namelessView).toContain("## 同舞台角色（只列你此刻看得见的角色）\n无");
+    // 中殿里只有自己：名单为空，但处境照样落账。
+    const scribeView = openingOf(scribe.id);
+    expect(scribeView).toContain("你所在：断钟中殿");
+    expect(scribeView).toContain("## 同舞台角色（只列你此刻看得见的角色）\n无");
   });
 
   it("uses a seed name as the observer's current name", async () => {
@@ -211,17 +257,17 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "双向寻址测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
+    await takeActorControl(handle.db, created.game.slug, "新来者");
+    await playerTurn(handle.db, created.game.slug, "新来者", { kind: "move", to: "灰烬门廊" });
 
-    const { state, actor } = await actorByName(created.game.slug, handle, "奥德里克");
+    const { state, actor } = await actorByName(created.game.slug, handle, "守烬人");
     const stage = state.world.stages.find((candidate) =>
       candidate.actors.some((other) => other.id === actor.id),
     );
     if (!stage) {
-      throw new Error("缺少墓园");
+      throw new Error("缺少灰烬门廊");
     }
     const address = addressLookupFor(state, actor, stage);
     const others = stage.actors.filter((other) => other.id !== actor.id);
@@ -246,24 +292,24 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "签名与真名入口测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
+    await takeActorControl(handle.db, created.game.slug, "新来者");
+    await playerTurn(handle.db, created.game.slug, "新来者", { kind: "move", to: "灰烬门廊" });
 
-    const { state, actor } = await actorByName(created.game.slug, handle, "奥德里克");
+    const { state, actor } = await actorByName(created.game.slug, handle, "守烬人");
     const stage = state.world.stages.find((candidate) =>
       candidate.actors.some((other) => other.id === actor.id),
     );
     if (!stage) {
-      throw new Error("缺少墓园");
+      throw new Error("缺少灰烬门廊");
     }
     const address = addressLookupFor(state, actor, stage);
     const others = stage.actors.filter((other) => other.id !== actor.id);
     const known = others.find((other) => address(other.id).name !== undefined);
     const unknown = others.find((other) => address(other.id).unnamedOrAmbiguous);
     if (!known || !unknown) {
-      throw new Error("墓园缺少已知 / 未知目标");
+      throw new Error("灰烬门廊缺少已知 / 未知目标");
     }
 
     const resolve = (signatureSeq: number) =>
@@ -289,14 +335,14 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
   it("keeps the observer's word as a label when two subjects share it", async () => {
     const world = {
-      ...BELL_MONASTERY_WORLD,
-      // 只覆盖奥德里克的两条称呼，其余种子绑定保留：设定里的真名必须仍有对应称呼。
+      ...RECOGNITION_WORLD,
+      // 只覆盖守烬人的两条称呼，其余绑定保留。
       signatureNames: [
-        ...(BELL_MONASTERY_WORLD.signatureNames ?? []).filter(
-          (binding) => binding.observer !== "odric",
+        ...(RECOGNITION_WORLD.signatureNames ?? []).filter(
+          (binding) => binding.observer !== "ember-keeper",
         ),
-        { observer: "odric", subject: "cinder", name: "伙伴" },
-        { observer: "odric", subject: "bad-luck", name: "伙伴" },
+        { observer: "ember-keeper", subject: "lantern-monk", name: "伙伴" },
+        { observer: "ember-keeper", subject: "silent-scribe", name: "伙伴" },
       ],
     };
     const created = await createGame(handle.db, {
@@ -306,9 +352,9 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     });
     const state = await getGameState(handle.db, created.game.slug);
     const actors = state.world.stages.flatMap((stage) => stage.actors);
-    const keeper = actors.find((actor) => actor.name === "奥德里克");
-    const monk = actors.find((actor) => actor.name === "小狗“煤渣”");
-    const scribe = actors.find((actor) => actor.name === "小鼠“坏运气”");
+    const keeper = actors.find((actor) => actor.name === "守烬人");
+    const monk = actors.find((actor) => actor.name === "提灯修士");
+    const scribe = actors.find((actor) => actor.name === "缄默抄经人");
     const stage = state.world.stages.find((candidate) =>
       candidate.actors.some((actor) => actor.id === keeper?.id),
     );
@@ -340,31 +386,31 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "名字隔离测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
+    await takeActorControl(handle.db, created.game.slug, "新来者");
+    await playerTurn(handle.db, created.game.slug, "新来者", { kind: "move", to: "灰烬门廊" });
 
-    const { state, actor } = await actorByName(created.game.slug, handle, "奥德里克");
+    const { state, actor } = await actorByName(created.game.slug, handle, "守烬人");
     const stage = state.world.stages.find((candidate) =>
       candidate.actors.some((other) => other.id === actor.id),
     );
     if (!stage) {
-      throw new Error("缺少墓园");
+      throw new Error("缺少灰烬门廊");
     }
     const observation = buildActorTurnInput(state, { actor, stage });
 
     // 已知的照常出现；没互相介绍过的只以外观出现。
-    expect(observation).toContain("煤渣");
-    expect(observation).toContain("坏运气");
-    expect(observation).not.toContain("无名者");
-    expect(observation).toContain("半幅发黄的裹尸布");
+    expect(observation).toContain("提灯修士");
+    expect(observation).toContain("缄默抄经人");
+    expect(observation).not.toContain("新来者");
+    expect(observation).toContain("半幅粗布");
     // 控制面给出目标序号；叙述里不把序号当成称呼。
     const unknown = state.world.stages
       .flatMap((candidate) => candidate.actors)
-      .find((candidate) => candidate.name === "无名者");
+      .find((candidate) => candidate.name === "新来者");
     if (!unknown) {
-      throw new Error("缺少无名者");
+      throw new Error("缺少新来者");
     }
     expect(observation).toContain(`目标序号 ${unknown.signature.seq}`);
     // 名单里还有未命名角色时，提示词提醒可以记名字。
@@ -375,78 +421,78 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "回合输入环境渲染测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
+    await takeActorControl(handle.db, created.game.slug, "新来者");
+    await playerTurn(handle.db, created.game.slug, "新来者", { kind: "move", to: "灰烬门廊" });
 
     const before = await getGameState(handle.db, created.game.slug);
-    const stage = before.world.stages.find((candidate) => candidate.name === "墓园");
-    const nameless = stage?.actors.find((actor) => actor.name === "无名者");
-    const odric = stage?.actors.find((actor) => actor.name === "奥德里克");
+    const stage = before.world.stages.find((candidate) => candidate.name === "灰烬门廊");
+    const nameless = stage?.actors.find((actor) => actor.name === "新来者");
+    const odric = stage?.actors.find((actor) => actor.name === "守烬人");
     if (!stage || !nameless || !odric) {
-      throw new Error("墓园缺少夹具");
+      throw new Error("灰烬门廊缺少夹具");
     }
     // 绕过写入守卫直写：模拟建局或历史数据里的裸名字与字面 # 文本。
     await handle.db
       .update(stages)
-      .set({ environment: "无名者把灯放在#12旁。" })
+      .set({ environment: "新来者把灯放在#12旁。" })
       .where(eq(stages.id, stage.id));
 
     const state = await getGameState(handle.db, created.game.slug);
     const current = state.world.stages.find((candidate) => candidate.id === stage.id);
     const observer = current?.actors.find((actor) => actor.id === odric.id);
     if (!current || !observer) {
-      throw new Error("墓园缺少夹具");
+      throw new Error("灰烬门廊缺少夹具");
     }
 
     // 回合输入与 look_stage 共用同一套观察者渲染：裸名字改写成未命名展示加外观。
     const input = buildActorTurnInput(state, { actor: observer, stage: current });
     expect(input).toMatch(/未命名者#\d+把灯放在#12旁。/);
     expect(input).toMatch(/未命名者#\d+ 外观：/);
-    expect(input).not.toContain("无名者");
+    expect(input).not.toContain("新来者");
   });
 
   it("lets an actor record a name in its plan without any action", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "记名字测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
-    const { actor } = await actorByName(created.game.slug, handle, "无名者");
+    await takeActorControl(handle.db, created.game.slug, "新来者");
+    await playerTurn(handle.db, created.game.slug, "新来者", { kind: "move", to: "灰烬门廊" });
+    const { actor } = await actorByName(created.game.slug, handle, "新来者");
 
-    const service = new RecognizeService(actor.signature.seq, "裹尸布人");
-    const turn = await runAgentTurn(handle.db, created.game.slug, "奥德里克", service);
+    const service = new RecognizeService(actor.signature.seq, "粗布人");
+    const turn = await runAgentTurn(handle.db, created.game.slug, "守烬人", service);
     expect(turn.ok).toBe(true);
     expect(turn.loopSuccess).toBe(true);
 
     const after = await getGameState(handle.db, created.game.slug);
     const odric = after.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "奥德里克");
+      .find((candidate) => candidate.name === "守烬人");
     const nameless = after.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "无名者");
+      .find((candidate) => candidate.name === "新来者");
     const name = after.signatureNames.find(
       (row) => row.observerActorId === odric?.id && row.signatureId === nameless?.signature.id,
     );
-    expect(name).toMatchObject({ name: "裹尸布人", source: "self" });
+    expect(name).toMatchObject({ name: "粗布人", source: "self" });
 
     // 记下之后，下一次观察里就会出现这个名字。
     const odricNow = after.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "奥德里克");
+      .find((candidate) => candidate.name === "守烬人");
     const stage = after.world.stages.find((candidate) =>
       candidate.actors.some((other) => other.id === odricNow?.id),
     );
     if (!odricNow || !stage) {
-      throw new Error("缺少墓园");
+      throw new Error("缺少灰烬门廊");
     }
     const promptAfter = buildActorTurnInput(after, { actor: odricNow, stage });
-    expect(promptAfter).toContain("裹尸布人");
-    expect(promptAfter).not.toContain("无名者");
+    expect(promptAfter).toContain("粗布人");
+    expect(promptAfter).not.toContain("新来者");
     // 没有未命名角色之后，起名提醒不再出现。
     expect(promptAfter).not.toContain("用 recognize_identity 把它记成");
   });
@@ -455,24 +501,24 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "场外起名测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
     const state = await getGameState(handle.db, created.game.slug);
     const odric = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "奥德里克");
+      .find((candidate) => candidate.name === "守烬人");
     const ratKing = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "鼠王");
+      .find((candidate) => candidate.name === "远处的人");
     if (!odric || !ratKing) {
       throw new Error("缺少测试角色");
     }
 
-    // 鼠王在地窖，奥德里克在墓园：名字是认知，不是视觉，所以照样能记。
+    // 远处的人在断钟中殿，守烬人在灰烬门廊：名字是认知，不是视觉，所以照样能记。
     const plan: ActorPlan = {
       actions: [],
       identities: [
-        { targetSignatureSeq: signatureSeqOf(ratKing.signature.seq), name: "地窖里的那个" },
+        { targetSignatureSeq: signatureSeqOf(ratKing.signature.seq), name: "远处来的那个" },
       ],
     };
     const result = await applyActorPlan(handle.db, created.game.id, odric.id, plan, true);
@@ -483,38 +529,38 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       after.signatureNames.find(
         (row) => row.observerActorId === odric.id && row.signatureId === ratKing.signature.id,
       ),
-    ).toMatchObject({ name: "地窖里的那个", source: "self" });
+    ).toMatchObject({ name: "远处来的那个", source: "self" });
   });
 
   it("moves and names someone in the destination stage in one plan", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "移动中起名测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
     const state = await getGameState(handle.db, created.game.slug);
     const cinder = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "小狗“煤渣”");
+      .find((candidate) => candidate.name === "提灯修士");
     const ratKing = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "鼠王");
+      .find((candidate) => candidate.name === "远处的人");
     if (!cinder || !ratKing) {
       throw new Error("缺少测试角色");
     }
 
-    // 走之前就知道地窖里有谁：位移与起名同在一份计划里，谁也不依赖谁。
+    // 走之前就知道断钟中殿里有谁：位移与起名同在一份计划里，谁也不依赖谁。
     const plan: ActorPlan = {
       actions: [
         {
           kind: "move",
           targetStageSeq: stageSeqOf(
-            state.world.stages.find((stage) => stage.name === "地窖")?.seq ?? 0,
+            state.world.stages.find((stage) => stage.name === "断钟中殿")?.seq ?? 0,
           ),
         },
       ],
       identities: [
-        { targetSignatureSeq: signatureSeqOf(ratKing.signature.seq), name: "地窖里的那个" },
+        { targetSignatureSeq: signatureSeqOf(ratKing.signature.seq), name: "远处来的那个" },
       ],
     };
     const result = await applyActorPlan(handle.db, created.game.id, cinder.id, plan, true);
@@ -525,22 +571,22 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       after.signatureNames.find(
         (row) => row.observerActorId === cinder.id && row.signatureId === ratKing.signature.id,
       ),
-    ).toMatchObject({ name: "地窖里的那个", source: "self" });
+    ).toMatchObject({ name: "远处来的那个", source: "self" });
   });
 
   it("names a concealed signature", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "隐匿者起名测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
     const state = await getGameState(handle.db, created.game.slug);
     const cinder = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "小狗“煤渣”");
+      .find((candidate) => candidate.name === "提灯修士");
     const badLuck = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "小鼠“坏运气”");
+      .find((candidate) => candidate.name === "缄默抄经人");
     if (!cinder || !badLuck) {
       throw new Error("缺少测试角色");
     }
@@ -567,12 +613,12 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "起名边界测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
     const state = await getGameState(handle.db, created.game.slug);
     const odric = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "奥德里克");
+      .find((candidate) => candidate.name === "守烬人");
     if (!odric) {
       throw new Error("缺少测试角色");
     }
@@ -598,28 +644,28 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "玩家命名测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
+    await takeActorControl(handle.db, created.game.slug, "新来者");
+    await playerTurn(handle.db, created.game.slug, "新来者", { kind: "move", to: "灰烬门廊" });
 
-    const first = await submitIdentityCognition(handle.db, created.game.slug, "无名者", {
-      identities: [{ target: "奥德里克", name: "守墓人" }],
+    const first = await submitIdentityCognition(handle.db, created.game.slug, "新来者", {
+      identities: [{ target: "守烬人", name: "守墓人" }],
     });
     expect(first.identities).toHaveLength(1);
 
-    const second = await submitIdentityCognition(handle.db, created.game.slug, "无名者", {
-      identities: [{ target: "奥德里克", name: "灰衣人" }],
+    const second = await submitIdentityCognition(handle.db, created.game.slug, "新来者", {
+      identities: [{ target: "守烬人", name: "灰衣人" }],
     });
     expect(second.identities).toHaveLength(1);
 
     const after = await getGameState(handle.db, created.game.slug);
     const nameless = after.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "无名者");
+      .find((candidate) => candidate.name === "新来者");
     const odric = after.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "奥德里克");
+      .find((candidate) => candidate.name === "守烬人");
     expect(
       after.signatureNames.find(
         (row) => row.observerActorId === nameless?.id && row.signatureId === odric?.signature.id,
@@ -631,7 +677,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       candidate.actors.some((actor) => actor.id === nameless?.id),
     );
     if (!nameless || !odric || !stage) {
-      throw new Error("缺少墓园夹具");
+      throw new Error("缺少灰烬门廊夹具");
     }
     const address = addressLookupFor(after, nameless, stage);
     expect(address(odric.id).name).toBe("灰衣人");
@@ -649,14 +695,14 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "认知版本测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
+    await takeActorControl(handle.db, created.game.slug, "新来者");
+    await playerTurn(handle.db, created.game.slug, "新来者", { kind: "move", to: "灰烬门廊" });
 
     const before = await getGameState(handle.db, created.game.slug);
-    const turn = await submitIdentityCognition(handle.db, created.game.slug, "无名者", {
-      identities: [{ target: "奥德里克", name: "灰衣人" }],
+    const turn = await submitIdentityCognition(handle.db, created.game.slug, "新来者", {
+      identities: [{ target: "守烬人", name: "灰衣人" }],
     });
     expect(turn.version).toBe(before.game.version + 1);
 
@@ -671,17 +717,17 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "认知与动作同轮测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
-    await takeActorControl(handle.db, created.game.slug, "无名者");
-    await playerTurn(handle.db, created.game.slug, "无名者", { kind: "move", to: "墓园" });
+    await takeActorControl(handle.db, created.game.slug, "新来者");
+    await playerTurn(handle.db, created.game.slug, "新来者", { kind: "move", to: "灰烬门廊" });
 
-    const { state, actor: nameless } = await actorByName(created.game.slug, handle, "无名者");
+    const { state, actor: nameless } = await actorByName(created.game.slug, handle, "新来者");
     const odric = state.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "奥德里克");
+      .find((candidate) => candidate.name === "守烬人");
     if (!odric) {
-      throw new Error("缺少奥德里克");
+      throw new Error("缺少守烬人");
     }
 
     const plan: ActorPlan = {
@@ -705,9 +751,9 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "签名切换识别测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
-    const { actor: odric } = await actorByName(created.game.slug, handle, "奥德里克");
+    const { actor: odric } = await actorByName(created.game.slug, handle, "守烬人");
 
     let maskedId = "";
     await handle.db.transaction(async (tx) => {
@@ -729,7 +775,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
           source: "seed",
           worldKey: "test",
           contentVersion: "test",
-          actorKey: "odric",
+          actorKey: "ember-keeper",
           form: formatForm("人类", "蒙着面，只露出眼睛"),
           fallback: false,
         },
@@ -740,15 +786,15 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const masked = await getGameState(handle.db, created.game.slug);
     const cinder = masked.world.stages
       .flatMap((stage) => stage.actors)
-      .find((candidate) => candidate.name === "小狗“煤渣”");
+      .find((candidate) => candidate.name === "提灯修士");
     const stage = masked.world.stages.find((candidate) =>
       candidate.actors.some((other) => other.id === cinder?.id),
     );
     if (!cinder || !stage) {
-      throw new Error("缺少煤渣");
+      throw new Error("缺少提灯修士");
     }
     const maskedView = buildActorTurnInput(masked, { actor: cinder, stage });
-    expect(maskedView).not.toContain("奥德里克");
+    expect(maskedView).not.toContain("守烬人");
     expect(maskedView).toContain("一个蒙面人");
 
     await handle.db.transaction(async (tx) => {
@@ -757,15 +803,15 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const restored = await getGameState(handle.db, created.game.slug);
     const cinderBack = restored.world.stages
       .flatMap((candidate) => candidate.actors)
-      .find((candidate) => candidate.name === "小狗“煤渣”");
+      .find((candidate) => candidate.name === "提灯修士");
     const stageBack = restored.world.stages.find((candidate) =>
       candidate.actors.some((other) => other.id === cinderBack?.id),
     );
     if (!cinderBack || !stageBack) {
-      throw new Error("缺少煤渣");
+      throw new Error("缺少提灯修士");
     }
     expect(buildActorTurnInput(restored, { actor: cinderBack, stage: stageBack })).toContain(
-      "奥德里克",
+      "守烬人",
     );
   });
 
@@ -823,18 +869,18 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "多名认知测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: RECOGNITION_WORLD,
     });
     const state = await getGameState(handle.db, created.game.slug);
     const actors = state.world.stages.flatMap((stage) => stage.actors);
-    const odric = actors.find((candidate) => candidate.name === "奥德里克");
-    const cinder = actors.find((candidate) => candidate.name === "小狗“煤渣”");
-    const badLuck = actors.find((candidate) => candidate.name === "小鼠“坏运气”");
+    const odric = actors.find((candidate) => candidate.name === "守烬人");
+    const cinder = actors.find((candidate) => candidate.name === "提灯修士");
+    const badLuck = actors.find((candidate) => candidate.name === "缄默抄经人");
     if (!odric || !cinder || !badLuck) {
       throw new Error("缺少开局角色");
     }
 
-    // 一份计划里给同舞台两个角色起名，且奥德里克出现两次：后一次覆盖前一次。
+    // 一份计划里给同舞台两个角色起名，且守烬人出现两次：后一次覆盖前一次。
     const plan: ActorPlan = {
       actions: [],
       identities: [

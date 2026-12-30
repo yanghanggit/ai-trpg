@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
-import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
@@ -20,14 +19,14 @@ import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
-/** 无名者开局在棺材：除了棺材，别的舞台名都要显式授予。 */
+/** 守烬人开局在灰烬门廊：未到访的舞台只给未探明展示占位。 */
 async function newGame(handle: DatabaseHandle, name: string) {
   const created = await createGame(handle.db, {
     username: DEVELOPER_USER.username,
     name,
-    world: BELL_MONASTERY_WORLD,
+    world: TEST_WORLD,
   });
-  await takeActorControl(handle.db, created.game.slug, "无名者");
+  await takeActorControl(handle.db, created.game.slug, "守烬人");
   return created.game.slug;
 }
 
@@ -129,8 +128,8 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
   it("routes through open edges between named stages", async () => {
     const slug = await newGame(handle, "回想路线测试局");
 
-    const result = await submitRouteCognition(handle.db, slug, "无名者", {
-      routes: [{ from: "墓园", to: "地窖" }],
+    const result = await submitRouteCognition(handle.db, slug, "守烬人", {
+      routes: [{ from: "灰烬门廊", to: "断钟中殿" }],
     });
     expect(result.routes[0]).toMatchObject({
       ok: true,
@@ -142,22 +141,22 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
   it("writes the route into the actor's own memory", async () => {
     const slug = await newGame(handle, "路线写记忆测试局");
 
-    await submitRouteCognition(handle.db, slug, "无名者", {
-      routes: [{ from: "棺材", to: "棺材" }],
+    await submitRouteCognition(handle.db, slug, "守烬人", {
+      routes: [{ from: "灰烬门廊", to: "灰烬门廊" }],
     });
 
-    const recall = await recallMemory(handle, slug, "无名者");
+    const recall = await recallMemory(handle, slug, "守烬人");
     expect(recall).toHaveLength(1);
-    expect(recall[0]).toContain("你就在棺材，不用走。");
+    expect(recall[0]).toContain("你就在灰烬门廊，不用走。");
   });
 
   it("keeps the game version and the public message stream untouched", async () => {
     const slug = await newGame(handle, "路线不改版本测试局");
-    await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
+    await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "断钟中殿" });
     const before = await getGameState(handle.db, slug);
 
-    await submitRouteCognition(handle.db, slug, "无名者", {
-      routes: [{ from: "墓园", to: "墓园" }],
+    await submitRouteCognition(handle.db, slug, "守烬人", {
+      routes: [{ from: "断钟中殿", to: "断钟中殿" }],
     });
 
     // 路线只写自己的记忆：状态没有变，公共事件流也没有新消息。
@@ -169,47 +168,58 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
   it("records a failure memory when the endpoint is not a stage name", async () => {
     const slug = await newGame(handle, "路线序号端点测试局");
     const state = await getGameState(handle.db, slug);
-    const crypt = state.world.stages.find((stage) => stage.name === "棺材");
-    if (!crypt) {
-      throw new Error("缺少棺材");
+    const stage = state.world.stages.find((candidate) => candidate.name === "灰烬门廊");
+    if (!stage) {
+      throw new Error("缺少测试舞台");
     }
 
     // 序号字符串不是舞台名：这次回忆的结论就是「无法寻路」，并写进自己的记忆。
-    const result = await submitRouteCognition(handle.db, slug, "无名者", {
-      routes: [{ to: `#${crypt.seq}` }],
+    const result = await submitRouteCognition(handle.db, slug, "守烬人", {
+      routes: [{ to: `#${stage.seq}` }],
     });
     expect(result.routes[0]?.ok).toBe(false);
 
-    const recall = await recallMemory(handle, slug, "无名者");
+    const recall = await recallMemory(handle, slug, "守烬人");
     expect(recall.at(-1)).toContain("无法寻路");
-    expect(recall.at(-1)).toContain(`没有叫「#${crypt.seq}」的舞台`);
+    expect(recall.at(-1)).toContain(`没有叫「#${stage.seq}」的舞台`);
   });
 
   it("records a failure memory when no stage has that name", async () => {
     const slug = await newGame(handle, "路线未知舞台测试局");
 
-    const result = await submitRouteCognition(handle.db, slug, "无名者", {
+    const result = await submitRouteCognition(handle.db, slug, "守烬人", {
       routes: [{ to: "根本没有这个地方" }],
     });
     expect(result.routes[0]?.ok).toBe(false);
 
-    const recall = await recallMemory(handle, slug, "无名者");
+    const recall = await recallMemory(handle, slug, "守烬人");
     expect(recall.at(-1)).toContain("无法寻路：没有叫「根本没有这个地方」的舞台");
   });
 
   it("writes walked waypoints by name and untouched ones by handle", async () => {
-    const slug = await newGame(handle, "路线未知中段测试局");
-    // 棺材 → 墓园 → 焚尸房 是通的；走过墓园之后，它才在链上有名字。
-    await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
+    const slug = await newGraphGame(
+      handle,
+      graphWorld(
+        "route-waypoints.v1",
+        ["甲地", "乙地", "丙地"],
+        [
+          { from: 0, to: 1 },
+          { from: 1, to: 2 },
+        ],
+        1,
+      ),
+    );
+    // 甲地 → 乙地 → 丙地 是通的；走过乙地之后，它才在链上有名字。
+    await playerTurn(handle.db, slug, "守烬人", { kind: "move", to: "乙地" });
 
-    const result = await submitRouteCognition(handle.db, slug, "无名者", {
-      routes: [{ from: "棺材", to: "焚尸房" }],
+    const result = await submitRouteCognition(handle.db, slug, "守烬人", {
+      routes: [{ from: "甲地", to: "丙地" }],
     });
     expect(result.routes[0]?.ok).toBe(true);
 
-    const recall = await recallMemory(handle, slug, "无名者");
+    const recall = await recallMemory(handle, slug, "守烬人");
     // 走过的中间站写名字；没到访的终点只有实体序号，真名只出现在标题里。
-    expect(recall.at(-1)).toMatch(/从棺材到焚尸房：\n棺材 → 墓园 → 未探明地点（2 步）/);
+    expect(recall.at(-1)).toMatch(/从甲地到丙地：\n甲地 → 乙地 → 未探明地点（2 步）/);
   });
 
   it("is a plan-level recall the model can trigger without spending its action", async () => {
@@ -217,19 +227,19 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "路线工具测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: TEST_WORLD,
     });
     const slug = created.game.slug;
-    await releaseActorControl(handle.db, slug, "无名者");
+    await releaseActorControl(handle.db, slug, "守烬人");
 
-    const turn = await runAgentTurn(handle.db, slug, "无名者", new RecallRouteService("墓园"));
+    const turn = await runAgentTurn(handle.db, slug, "守烬人", new RecallRouteService("断钟中殿"));
     expect(turn.ok).toBe(true);
     expect(turn.plan?.actions).toEqual([]);
     expect(turn.plan?.routes).toHaveLength(1);
 
-    const recall = await recallMemory(handle, slug, "无名者");
-    // 墓园没走过：标题回述问题里的名字，链上只有实体序号。
-    expect(recall.at(-1)).toMatch(/从棺材到墓园：\n棺材 → 未探明地点（1 步）/);
+    const recall = await recallMemory(handle, slug, "守烬人");
+    // 断钟中殿没走过：标题回述问题里的名字，链上只有实体序号。
+    expect(recall.at(-1)).toMatch(/从灰烬门廊到断钟中殿：\n灰烬门廊 → 未探明地点（1 步）/);
   });
 
   it("records a failed recall when the model asks for a name that resolves to nothing", async () => {
@@ -237,15 +247,15 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "路线工具失败测试局",
-      world: BELL_MONASTERY_WORLD,
+      world: TEST_WORLD,
     });
     const slug = created.game.slug;
-    await releaseActorControl(handle.db, slug, "无名者");
+    await releaseActorControl(handle.db, slug, "守烬人");
 
     const turn = await runAgentTurn(
       handle.db,
       slug,
-      "无名者",
+      "守烬人",
       new RecallRouteService("根本没有这个地方"),
     );
     expect(turn.ok).toBe(true);
@@ -259,7 +269,7 @@ describe.skipIf(!testDatabaseUrl)("route recall", () => {
       },
     ]);
 
-    const recall = await recallMemory(handle, slug, "无名者");
+    const recall = await recallMemory(handle, slug, "守烬人");
     expect(recall.at(-1)).toContain("无法寻路：没有叫「根本没有这个地方」的舞台");
   });
 

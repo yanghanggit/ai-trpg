@@ -46,8 +46,8 @@ export function effectiveSourcesOf(
   return sourcePoolOf(wearer, effectStats, undefined, rule).sources;
 }
 
-/** `instrument` 不在穿戴槽时补入一次；在穿道具不分类别。 */
-export function equipmentFinalsOf(
+/** 终值块：角色本体、在穿道具与本次动用道具相加；同一件道具不重复计入。 */
+export function effectiveFinalsOf(
   wearer: Wearer,
   instrument?: Wearable,
   rule: PluginRef = GAMEPLAY_RULES.sourcePool,

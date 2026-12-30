@@ -5,7 +5,7 @@ import { EMPTY_STATS, type Stats } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
 import { toStatusEffect } from "../src/game/kernel/status-effects";
 import { actorDamage, guardPower, sourceDamage } from "../src/game/values/combat";
-import { effectiveSourcesOf, equipmentFinalsOf } from "../src/game/values/effective";
+import { effectiveFinalsOf, effectiveSourcesOf } from "../src/game/values/effective";
 import { orderActors } from "../src/game/values/ordering";
 
 /** 只改一条开关，其余沿用默认；用来断言「关掉后会变成什么」。 */
@@ -57,7 +57,7 @@ describe("combat conversions", () => {
     expect(sourceDamage({ ...EMPTY_STATS, damage: 9 }, GAMEPLAY_RULES)).toBe(0);
   });
 
-  it("角色终值 damage = 源属性伤害 + 装备终值；角色自身带的 damage 不算数", () => {
+  it("角色终值 damage = 源属性伤害 + 传入的终值；不读 sources.damage", () => {
     expect(
       actorDamage("armed", { ...EMPTY_STATS, strength: 3 }, { ...EMPTY_STATS, damage: 2 }),
     ).toBe(5);
@@ -74,7 +74,7 @@ describe("combat conversions", () => {
     ).toBe(2);
   });
 
-  it("格挡只来自装备终值，角色自身的 block 不算数", () => {
+  it("格挡取传入的终值块", () => {
     expect(guardPower(EMPTY_STATS, { ...EMPTY_STATS, block: 5 })).toBe(5);
     expect(guardPower(EMPTY_STATS, EMPTY_STATS)).toBe(0);
   });
@@ -97,16 +97,18 @@ describe("source and final collection", () => {
     });
   });
 
-  it("装备终值只算穿戴中的 damage / block", () => {
-    expect(equipmentFinalsOf(wearer)).toEqual({ ...EMPTY_STATS, damage: 2, block: 3 });
+  it("终值块并进角色本体与穿戴中的 damage / block", () => {
+    expect(effectiveFinalsOf(wearer)).toEqual({ ...EMPTY_STATS, damage: 2, block: 3 });
+    const tough = { ...wearer, stats: { ...wearer.stats, block: 100 } };
+    expect(effectiveFinalsOf(tough)).toEqual({ ...EMPTY_STATS, damage: 2, block: 103 });
   });
 
   it("本次动用的道具只算一次：在槽里走装备，在背包里补进来", () => {
     const torch = item(3, { damage: 8 });
     // 背包里的道具被 `use`：补进终值。
-    expect(equipmentFinalsOf(wearer, torch)).toEqual({ ...EMPTY_STATS, damage: 10, block: 3 });
+    expect(effectiveFinalsOf(wearer, torch)).toEqual({ ...EMPTY_STATS, damage: 10, block: 3 });
     // 已经穿在身上的武器再传一次，不重复相加。
-    expect(equipmentFinalsOf(wearer, item(1, { damage: 2 }))).toEqual({
+    expect(effectiveFinalsOf(wearer, item(1, { damage: 2 }))).toEqual({
       ...EMPTY_STATS,
       damage: 2,
       block: 3,
@@ -121,7 +123,7 @@ describe("source and final collection", () => {
       items: [],
     };
     expect(effectiveSourcesOf(dangling)).toEqual({ ...EMPTY_STATS, strength: 1 });
-    expect(equipmentFinalsOf(dangling)).toEqual(EMPTY_STATS);
+    expect(effectiveFinalsOf(dangling)).toEqual(EMPTY_STATS);
   });
 
   it("来源归属由 source-pool 插件决定", () => {
@@ -133,6 +135,7 @@ describe("source and final collection", () => {
           actorSources: true,
           wornSources: false,
           effectSources: true,
+          actorFinals: true,
           wornFinals: false,
           instrumentFinals: false,
         },
@@ -144,7 +147,32 @@ describe("source and final collection", () => {
       strength: 3,
       agility: 4,
     });
-    expect(equipmentFinalsOf(wearer, undefined, noWorn.sourcePool)).toEqual(EMPTY_STATS);
+    expect(effectiveFinalsOf(wearer, undefined, noWorn.sourcePool)).toEqual(EMPTY_STATS);
+    const tough = { ...wearer, stats: { ...wearer.stats, block: 7 } };
+    expect(effectiveFinalsOf(tough, undefined, noWorn.sourcePool)).toEqual({
+      ...EMPTY_STATS,
+      block: 7,
+    });
+    expect(
+      effectiveFinalsOf(
+        tough,
+        undefined,
+        withRules({
+          sourcePool: {
+            plugin: "source-pool",
+            version: 1,
+            params: {
+              actorSources: true,
+              wornSources: false,
+              effectSources: true,
+              actorFinals: false,
+              wornFinals: false,
+              instrumentFinals: false,
+            },
+          },
+        }).sourcePool,
+      ),
+    ).toEqual(EMPTY_STATS);
   });
 
   it("状态效果是第四类来源：只并允许的源属性，终值不从这里流出", () => {
@@ -171,9 +199,9 @@ describe("source and final collection", () => {
       strength: 1,
       agility: 4,
     });
-    // 终值仍只来自穿戴：效果不参与格挡与伤害。
-    expect(equipmentFinalsOf(effected)).toEqual({ ...EMPTY_STATS, damage: 2, block: 3 });
-    expect(actorDamage("armed", effectiveSourcesOf(effected), equipmentFinalsOf(effected))).toBe(3);
+    // 终值仍只来自角色本体与穿戴：效果不参与格挡与伤害。
+    expect(effectiveFinalsOf(effected)).toEqual({ ...EMPTY_STATS, damage: 2, block: 3 });
+    expect(actorDamage("armed", effectiveSourcesOf(effected), effectiveFinalsOf(effected))).toBe(3);
   });
 });
 

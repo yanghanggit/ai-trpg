@@ -91,15 +91,15 @@ describe.skipIf(!testDatabaseUrl)("stage visits", () => {
         ...TEST_WORLD.stages,
         {
           key: "crypt",
-          name: "灰烬地窖",
+          name: "灰烬石室",
           profile: "中殿地下的石室，墙上刻满了谁都不再读的名单。",
           actions: ["submit_environment", "notify_world"],
           environment: "台阶上积着灰，墙角的旧蜡还在慢慢淌。",
-          gates: [{ key: "crypt-door", name: "地窖门" }],
+          gates: [{ key: "crypt-door", name: "石室门" }],
           zones: [
             {
               key: "crypt-door",
-              name: "地窖门",
+              name: "石室门",
               situation: "中殿地下的石室门。",
             },
           ],

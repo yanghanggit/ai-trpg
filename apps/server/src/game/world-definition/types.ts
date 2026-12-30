@@ -127,7 +127,7 @@ export type Actor = {
   };
   /** 初始穿戴：槽位 → 背包内道具 key；建局时物化为道具实例序号。 */
   equipment?: Partial<Record<EquipmentSlot, string>>;
-  /** 源属性；省略按 0 补齐。`damage` / `block` 是终值，写上会被校验拒绝。 */
+  /** 源属性与本体 `block`；省略按 0 补齐。`damage` 由源属性与武装现算，写上会被校验拒绝。 */
   stats: Stats;
   /** 初始当前生命；省略时等于 `stats.maxHp`。`hp` 为 0 就是尸体。 */
   hp?: number;

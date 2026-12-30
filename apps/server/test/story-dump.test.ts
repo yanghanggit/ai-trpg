@@ -21,11 +21,11 @@ describe("story dump", () => {
       gameName: "角色死亡故事 E2E",
       gameSlug: "player-death-story-e2e",
       gameStatus: "completed",
-      contentVersion: "bell-monastery.v16",
+      contentVersion: "test.v1",
       version: 4,
-      story: "奥德里克把无名者击倒在墓园里。",
+      story: "测试角色把测试对象击倒在测试舞台里。",
       rounds: 5,
-      memoriesRead: ["world:枯钟修道院", "actor:奥德里克"],
+      memoriesRead: ["world:测试世界", "actor:测试角色"],
       eventsRead: true,
       now: new Date("2026-01-02T03:04:05"),
     };
@@ -37,7 +37,7 @@ describe("story dump", () => {
     expect(content).toContain("- slug: player-death-story-e2e");
     expect(content).toContain("- 状态: completed");
     expect(content).toContain("读取记忆: 2");
-    expect(content).toContain("奥德里克把无名者击倒在墓园里。");
+    expect(content).toContain("测试角色把测试对象击倒在测试舞台里。");
 
     const second = await dumpStory(input, { root });
     expect(second).not.toBe(path);

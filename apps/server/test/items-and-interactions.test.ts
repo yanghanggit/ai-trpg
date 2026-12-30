@@ -48,7 +48,7 @@ class AffixDamageService implements ChatCompletionService {
         function: {
           name: "damage_target",
           arguments: JSON.stringify({
-            affixName: "松脂渗毛",
+            affixName: "测试灼烧",
             targetActorKey: "lantern-monk",
             // 减防前 45 点：目标格挡 3，引擎结算后实际追加 42 点。
             damageAmount: 45,
@@ -64,7 +64,7 @@ class AffixDamageService implements ChatCompletionService {
         function: {
           name: "record_observation",
           arguments: JSON.stringify({
-            affixName: "松脂渗毛",
+            affixName: "测试灼烧",
             targetActorKey: "lantern-monk",
             template: TORCH_OBSERVATION,
           }),
@@ -85,10 +85,7 @@ class AffixDamageService implements ChatCompletionService {
   }
 }
 
-const TORCH_OBSERVATION = [
-  { ref: "target" as const },
-  { text: "的毛皮被火燎得卷曲发黑，空气里浮着焦毛味。" },
-];
+const TORCH_OBSERVATION = [{ ref: "target" as const }, { text: "身上留下灼痕，空气里浮着焦味。" }];
 
 /** 只记录可见后果，不追加伤害：验证故事效果能独立于数值发生。 */
 class AffixObservationService implements ChatCompletionService {
@@ -97,7 +94,7 @@ class AffixObservationService implements ChatCompletionService {
       {
         name: "record_observation",
         args: {
-          affixName: "松脂渗毛",
+          affixName: "测试灼烧",
           targetActorKey: "lantern-monk",
           template: TORCH_OBSERVATION,
         },
@@ -119,7 +116,7 @@ class SceneryObservationAffixService implements ChatCompletionService {
       {
         name: "record_observation",
         args: {
-          affixName: "松脂渗毛",
+          affixName: "测试灼烧",
           targetItemSeq: this.targetItemSeq,
           template: [{ ref: "targetItem" }, { text: "上出现一圈焦痕。" }],
         },
@@ -136,7 +133,7 @@ class DisplayNameAffixService implements ChatCompletionService {
       {
         name: "damage_target",
         args: {
-          affixName: "松脂渗毛",
+          affixName: "测试灼烧",
           targetActorKey: "提灯修士",
           damageAmount: 45,
           reason: "错误地用显示名点名",
@@ -157,7 +154,7 @@ class MovingTargetAffixService implements ChatCompletionService {
       {
         name: "damage_target",
         args: {
-          affixName: "松脂渗毛",
+          affixName: "测试灼烧",
           targetActorKey: "lantern-monk",
           damageAmount: 45,
           reason: "目标刚离开舞台",
@@ -175,19 +172,19 @@ class ObservationOverwriteService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const recordActor = (text: string) => ({
       name: "record_observation",
-      args: { affixName: "松脂渗毛", targetActorKey: "lantern-monk", template: [{ text }] },
+      args: { affixName: "测试灼烧", targetActorKey: "lantern-monk", template: [{ text }] },
     });
     return toolCallResult(request, [
-      recordActor("灰毛上翻起一号焦痕。"),
+      recordActor("皮肤上翻起一号焦痕。"),
       {
         name: "record_observation",
         args: {
-          affixName: "松脂渗毛",
+          affixName: "测试灼烧",
           targetItemSeq: this.targetItemSeq,
           template: [{ ref: "targetItem" }, { text: "上留下一圈焦痕。" }],
         },
       },
-      recordActor("灰毛上翻起三号焦痕。"),
+      recordActor("皮肤上翻起三号焦痕。"),
       { name: "submit_affix", args: {} },
     ]);
   }
@@ -203,7 +200,7 @@ class CapturingDeathService implements ChatCompletionService {
     return toolCallResult(request, [
       tool === "drop_materials"
         ? { name: "drop_materials", args: { items: [] } }
-        : { name: "submit_appearance", args: { appearance: "被火燎过的尸体，毛皮焦黑卷曲。" } },
+        : { name: "submit_appearance", args: { appearance: "被灼烧过的尸体，皮肤焦黑。" } },
     ]);
   }
 }
@@ -458,7 +455,7 @@ const WEAPON_WORLD = {
       ? {
           ...actor,
           equipment: { armor: "lead-lantern" },
-          // 格挡全部来自装备：旧的角色 block 3 + 提灯 2 一起写在这件装备上。
+          // 目标只靠护甲格挡：把提灯的格挡设为 5，验证装备终值计入。
           inventory: actor.inventory.map((item) =>
             item.name === "铅封提灯" ? { ...item, stats: { ...item.stats, block: 5 } } : item,
           ),
@@ -504,11 +501,10 @@ const AFFIX_WORLD = {
                     strike: [
                       ...(item.affixes?.strike ?? []),
                       {
-                        key: "pitch-seep",
-                        name: "松脂渗毛",
+                        key: "test-sear",
+                        name: "测试灼烧",
                         mode: "agent" as const,
-                        content:
-                          "火焰顺着毛根渗进去：对多毛类生物额外造成这件道具伤害的一百倍，毛越厚烧得越透",
+                        content: "命中后追加一次额外伤害：对目标造成灼烧。",
                       },
                     ],
                   },
@@ -557,7 +553,7 @@ const SEALED_WORLD: World = {
     {
       key: "sealed-gate",
       name: SEALED_STAGE_NAME,
-      profile: "测试用铁闸门。",
+      profile: "测试用大门。",
       actions: ["submit_environment"] as const,
       environment: "门板上刻着鼠牙。",
       gates: [
@@ -596,7 +592,7 @@ const SEALED_WORLD: World = {
         {
           key: "sealed-key",
           name: SEALED_KEY_NAME,
-          look: "测试用闸门钥匙。",
+          look: "测试用钥匙。",
           kind: "accessory" as const,
           participatesInAppearance: false,
           affixes: {
@@ -1322,7 +1318,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const monk = state.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    // 同一个伤害公式：6 + 3 - 3（防御）- 2（提灯 block）= 4。
+    // 同一个伤害公式：6 + 3（武器）- 5（提灯格挡）= 4。
     expect(monk?.hp).toBe(6);
     expect(state.messages.at(-1)?.kind).toBe("use");
   });
@@ -1345,8 +1341,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     );
     expect(strikeResult.ok).toBe(true);
     expect(service.calls).toBe(1);
-    expect(service.input).toContain("[松脂渗毛]火焰顺着毛根渗进去");
-    expect(service.input).toContain("对多毛类生物额外造成这件道具伤害的一百倍");
+    expect(service.input).toContain("[测试灼烧]命中后追加一次额外伤害");
+    expect(service.input).toContain("对目标造成灼烧");
     expect(service.input).toContain("形态：人类:中等身量，右手虎口有一圈烫疤，指节被灯烟熏黄。");
     expect(service.input).toContain("外观：灰袍下摆浸着泥水，右手始终握着灯柄。");
     // 仲裁 agent 是控制面读者：目标用稳定角色 key 点名，显示名只用于展示与文本守卫。
@@ -1532,11 +1528,11 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     );
 
     // 目标收到第二人称观察；stage memory 是上帝视角，带真名。
-    expect(monkMemory?.messages.some((message) => message.content.includes("你的毛皮"))).toBe(true);
+    expect(monkMemory?.messages.some((message) => message.content.includes("你身上留下灼痕"))).toBe(
+      true,
+    );
     expect(
-      stageMemory?.messages.some((message) =>
-        message.content.includes("提灯修士的毛皮被火燎得卷曲发黑"),
-      ),
+      stageMemory?.messages.some((message) => message.content.includes("提灯修士身上留下灼痕")),
     ).toBe(true);
     // 只有后果、没有追加伤害：静态的 6 点照常成立。
     expect(monk?.hp).toBe(4);
@@ -1683,7 +1679,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const monk = state.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    expect(monk?.appearance.text).toBe("被火燎过的尸体，毛皮焦黑卷曲。");
+    expect(monk?.appearance.text).toBe("被灼烧过的尸体，皮肤焦黑。");
   });
 
   it("skips affix damage but still records the observation when the target already died", async () => {
@@ -1715,7 +1711,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     // 目标已倒下：追加伤害跳过，但可见观察仍然成立。
     expect(strikeMessages).toHaveLength(2);
     expect(strikeMessages[0]).toContain("造成6点伤害");
-    expect(strikeMessages[1]).toContain("毛皮被火燎得卷曲发黑");
+    expect(strikeMessages[1]).toContain("身上留下灼痕");
     expect(strikeMessages.some((content) => content.includes("词缀追加"))).toBe(false);
   });
 

@@ -15,8 +15,8 @@ import {
  * 状态效果带一份剩余时长：`-1` 是永久，非负整数按 actor 回合递减；到 `0` 的下一次
  * 结算清除。新增只在建局注入、舞台的 `apply_status_effect` 与开发期 CLI 三处。
  *
- * 效果只做加法、只调白名单里的源属性（`EFFECT_STAT_KEYS` 是默认白名单）。终值属于道具，
- * 写进来就是「写了却不生效」的静默错，内容校验直接拒绝。
+ * 效果只做加法、只调白名单里的源属性（`EFFECT_STAT_KEYS` 是默认白名单）。终值由角色本体
+ * 与道具提供，效果写终值会被内容校验拒绝。
  *
  * `mode` 与词缀同一分法：`static` 由引擎按 `ops` 纯计算，`agent` 由推理端按 `content`
  * 判定，能做什么由工具集决定；省略等于 `static`。`ops` 目前只有固定值的伤害/治疗（DOT/HOT），
@@ -116,7 +116,7 @@ export function statusEffectDuration(effect: StatusEffect): number {
  * 全部效果贡献的源属性：逐条只取 `EFFECT_STAT_KEYS`。
  *
  * 白名单而不是 `addStats` 的整块相加，是最后一道兜底：即使内容校验被绕过、终值或
- * 智慧混进了 `stats`，也不会从效果这里流出——角色不存终值这条口径不靠调用方自觉。
+ * 智慧混进了 `stats`，也不会从效果这里流出——状态效果只改源属性的口径不靠调用方自觉。
  */
 export function statusEffectSources(
   effects: readonly StatusEffect[],

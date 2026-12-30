@@ -50,18 +50,18 @@ describe("affix static injection", () => {
 
   it("无目标触发只给静态行与是否造成伤害，不编造目标事实", () => {
     const prompt = buildAffixPrompt({
-      actorName: "薇拉",
+      actorName: "测试角色",
       actorStats: STATS,
-      itemName: "旧骨哨",
+      itemName: "测试道具",
       itemLook: "一只骨制短哨。",
       itemStats: STATS,
       trigger: "use",
-      affixes: [{ key: "blow", name: "吹响", content: "吹响旧骨哨" }],
-      defaultFeedback: "你在旧骨哨耳边吹响。",
+      affixes: [{ key: "blow", name: "吹响", content: "吹响测试道具" }],
+      defaultFeedback: "你在测试道具耳边吹响。",
       staticResult: {
         entries: [
           {
-            lines: ["[吹响]吹响旧骨哨"],
+            lines: ["[吹响]吹响测试道具"],
             hasDamage: false,
             hit: false,
             intendedDamage: 0,
@@ -73,10 +73,10 @@ describe("affix static injection", () => {
         ],
       },
       terminalToolName: "submit_affix",
-      stageName: "鸦葬岗",
+      stageName: "测试舞台",
     });
 
-    expect(prompt).toContain("- [吹响]吹响旧骨哨");
+    expect(prompt).toContain("- [吹响]吹响测试道具");
     expect(prompt).toContain("静态词缀没有造成伤害");
     expect(prompt).toContain("## 目标\n无角色目标");
     expect(prompt).not.toContain("静态实际造成伤害");

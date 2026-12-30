@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
-import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
@@ -15,20 +14,33 @@ import { submitPlayerTurn } from "../src/game/player/turn";
 import { submitIdentityCognition, submitRouteCognition } from "../src/game-ops/cognition";
 import { DEVELOPER_USER } from "../src/identity";
 import { actorItemSeq } from "./item-seq";
+import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
+
+const SPARE_CLOAK = {
+  key: "spare-cloak",
+  name: "备用斗篷",
+  look: "一件用来验证换装动作的旧斗篷。",
+  kind: "armor" as const,
+  count: 1,
+  stats: { block: 1 },
+};
+
+const WORLD = {
+  ...TEST_WORLD,
+  actors: TEST_WORLD.actors.map((actor) =>
+    actor.name === "守烬人" ? { ...actor, inventory: [...actor.inventory, SPARE_CLOAK] } : actor,
+  ),
+};
 
 async function newGame(handle: DatabaseHandle, name: string): Promise<string> {
   const created = await createGame(handle.db, {
     username: DEVELOPER_USER.username,
     name,
-    world: BELL_MONASTERY_WORLD,
+    world: WORLD,
   });
-  await takeActorControl(handle.db, created.game.slug, "无名者");
-  // 认知的目标得在同一个舞台：先把无名者挪到墓园。
-  await submitPlayerTurn(handle.db, created.game.slug, "无名者", {
-    actions: [{ kind: "move", to: "墓园", fromGate: "棺盖" }],
-  });
+  await takeActorControl(handle.db, created.game.slug, "守烬人");
   return created.game.slug;
 }
 
@@ -61,21 +73,21 @@ describe("player turn request", () => {
     expect(playerTurnSchema.safeParse({}).success).toBe(false);
     expect(
       playerTurnSchema.safeParse({
-        actions: [{ kind: "say", target: "奥德里克", message: "是我" }],
+        actions: [{ kind: "say", target: "提灯修士", message: "是我" }],
       }).success,
     ).toBe(true);
     expect(
       playerTurnSchema.safeParse({
         actions: [
-          { kind: "say", target: "奥德里克", message: "是我", tags: [" 盘问 ", "戒备"] },
+          { kind: "say", target: "提灯修士", message: "是我", tags: [" 盘问 ", "戒备"] },
           { kind: "announce", message: "都别动", tags: [] },
         ],
       }).success,
     ).toBe(true);
     expect(
-      playerTurnSchema.safeParse({ identities: [{ target: "奥德里克", name: "掘墓人" }] }).success,
+      playerTurnSchema.safeParse({ identities: [{ target: "提灯修士", name: "灯下人" }] }).success,
     ).toBe(false);
-    expect(playerTurnSchema.safeParse({ routes: [{ to: "地窖" }] }).success).toBe(false);
+    expect(playerTurnSchema.safeParse({ routes: [{ to: "断钟中殿" }] }).success).toBe(false);
   });
 
   it("动作列表：对话段与动作段各自成立，动作只有列表一种写法", () => {
@@ -162,41 +174,41 @@ describe.skipIf(!testDatabaseUrl)("player cognition", () => {
     const slug = await newGame(handle, "直接认知测试局");
     const before = await clockOf(handle, slug);
 
-    const named = await submitIdentityCognition(handle.db, slug, "无名者", {
-      identities: [{ target: "奥德里克", name: "掘墓人" }],
+    const named = await submitIdentityCognition(handle.db, slug, "守烬人", {
+      identities: [{ target: "提灯修士", name: "灯下人" }],
     });
     expect(named.identities).toEqual([
-      { targetSignatureSeq: expect.any(Number), name: "掘墓人", text: expect.any(String) },
+      { targetSignatureSeq: expect.any(Number), name: "灯下人", text: expect.any(String) },
     ]);
-    expect(await remembered(handle, slug, "无名者", MEMORY_KINDS.identityUpdate)).toHaveLength(1);
+    expect(await remembered(handle, slug, "守烬人", MEMORY_KINDS.identityUpdate)).toHaveLength(1);
 
-    const recalled = await submitRouteCognition(handle.db, slug, "无名者", {
-      routes: [{ from: "墓园", to: "地窖" }],
+    const recalled = await submitRouteCognition(handle.db, slug, "守烬人", {
+      routes: [{ from: "灰烬门廊", to: "断钟中殿" }],
     });
     expect(recalled.routes).toEqual([
       {
         ok: true,
-        text: expect.stringContaining("从墓园到地窖"),
+        text: expect.stringContaining("从灰烬门廊到断钟中殿"),
         fromStageId: expect.any(String),
         toStageId: expect.any(String),
       },
     ]);
-    expect(await remembered(handle, slug, "无名者", MEMORY_KINDS.routeRecall)).toHaveLength(1);
+    expect(await remembered(handle, slug, "守烬人", MEMORY_KINDS.routeRecall)).toHaveLength(1);
     expect(await clockOf(handle, slug)).toBe(before);
   });
 
   it("一批改名与路线的结论一次返回", async () => {
     const slug = await newGame(handle, "批量认知测试局");
-    const named = await submitIdentityCognition(handle.db, slug, "无名者", {
+    const named = await submitIdentityCognition(handle.db, slug, "守烬人", {
       identities: [
-        { target: "奥德里克", name: "掘墓人" },
-        { target: "小狗“煤渣”", name: "黑狗" },
+        { target: "提灯修士", name: "灯下人" },
+        { target: "缄默抄经人", name: "抄经人" },
       ],
     });
     expect(named.identities).toHaveLength(2);
 
-    const recalled = await submitRouteCognition(handle.db, slug, "无名者", {
-      routes: [{ to: "地窖" }, { from: "棺材", to: "焚尸房" }],
+    const recalled = await submitRouteCognition(handle.db, slug, "守烬人", {
+      routes: [{ to: "断钟中殿" }, { from: "灰烬门廊", to: "断钟中殿" }],
     });
     expect(recalled.routes.every((route) => route.ok)).toBe(true);
     expect(recalled.routes).toHaveLength(2);
@@ -206,20 +218,20 @@ describe.skipIf(!testDatabaseUrl)("player cognition", () => {
     const slug = await newGame(handle, "寻路失败测试局");
     const before = await clockOf(handle, slug);
 
-    const recalled = await submitRouteCognition(handle.db, slug, "无名者", {
+    const recalled = await submitRouteCognition(handle.db, slug, "守烬人", {
       routes: [{ to: "根本没有这个地方" }],
     });
     expect(recalled.routes).toEqual([
       { ok: false, text: expect.stringContaining("无法寻路：没有叫「根本没有这个地方」的舞台") },
     ]);
-    expect(await remembered(handle, slug, "无名者", MEMORY_KINDS.routeFailed)).toHaveLength(1);
+    expect(await remembered(handle, slug, "守烬人", MEMORY_KINDS.routeFailed)).toHaveLength(1);
     expect(await clockOf(handle, slug)).toBe(before);
   });
 
   it("不存在的目标序号被拒：与模型计划入口同一句话", async () => {
     const slug = await newGame(handle, "序号不存在测试局");
     await expect(
-      submitIdentityCognition(handle.db, slug, "无名者", {
+      submitIdentityCognition(handle.db, slug, "守烬人", {
         identities: [{ targetSignatureSeq: 9999, name: "谁" }],
       }),
     ).rejects.toThrow("世界内没有这个目标序号: 9999");
@@ -231,11 +243,11 @@ describe.skipIf(!testDatabaseUrl)("player cognition", () => {
       to: `没有这个地方${index}`,
     }));
 
-    const full = await submitRouteCognition(handle.db, slug, "无名者", { routes: atLimit });
+    const full = await submitRouteCognition(handle.db, slug, "守烬人", { routes: atLimit });
     expect(full.routes).toHaveLength(TURN_LIMITS.cognition);
 
     await expect(
-      submitRouteCognition(handle.db, slug, "无名者", {
+      submitRouteCognition(handle.db, slug, "守烬人", {
         routes: [...atLimit, { to: "多出来的一条" }],
       }),
     ).rejects.toThrow(`一次最多 ${TURN_LIMITS.cognition} 条认知`);
@@ -243,11 +255,11 @@ describe.skipIf(!testDatabaseUrl)("player cognition", () => {
 
   it("动作回合照旧：换装走普通动作", async () => {
     const slug = await newGame(handle, "动作回合测试局");
-    const result = await submitPlayerTurn(handle.db, slug, "无名者", {
+    const result = await submitPlayerTurn(handle.db, slug, "守烬人", {
       actions: [
         {
           kind: "equip",
-          item: await actorItemSeq(handle.db, slug, "无名者", "撬弯的棺钉"),
+          item: await actorItemSeq(handle.db, slug, "守烬人", "备用斗篷"),
         },
       ],
     });
