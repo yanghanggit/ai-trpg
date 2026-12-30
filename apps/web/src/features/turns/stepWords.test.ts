@@ -8,15 +8,15 @@ const roster = [
 ];
 
 describe("describeStep", () => {
-  it("这一局还没有顺位", () => {
+  it("这一局还没有行动轮", () => {
     expect(describeStep(null, roster)).toEqual({
-      parts: ["顺位没跑起来"],
+      parts: ["行动轮没跑起来"],
       hint: "名单里没有人能动",
       idle: true,
     });
   });
 
-  it("顺位在、名单空：没人能行动", () => {
+  it("行动轮在、名单空：没人能行动", () => {
     expect(describeStep([], roster)).toEqual({
       parts: ["没人能行动"],
       hint: "名单里没有人能动",

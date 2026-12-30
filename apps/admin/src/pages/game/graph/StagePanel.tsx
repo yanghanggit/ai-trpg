@@ -84,11 +84,11 @@ type Props = {
 export default function StagePanel({ graph, view, onItemClick, onSelectStage }: Props) {
   const { stage, neighbours } = view;
   const people = graph.actors.filter((actor) => actor.stageId === stage.id);
-  const order = graph.order;
-  const stageActors = (order?.slots ?? [])
+  const round = graph.round;
+  const stageActors = (round?.slots ?? [])
     .filter((slot) => slot.acted && people.some((actor) => actor.id === slot.actorId))
     .map((slot) => ({ name: slot.actorName, empty: slot.empty }));
-  const stageTurns = (order?.stageTurns ?? []).find((row) => row.stageId === stage.id)?.turns ?? 0;
+  const stageTurns = (round?.stageTurns ?? []).find((row) => row.stageId === stage.id)?.turns ?? 0;
 
   return (
     <aside className="inspector">
@@ -101,8 +101,8 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
       </header>
 
       <h4>
-        本遍 · 这一条顺位
-        <Hint text="这一段来自回合账：本舞台的演员在这一遍落过账没有、本舞台自己推过几次、world 收尾回合推过没有。world 收尾只记一笔、不跑世界模型。账只记事实，不挡任何推进；没有账时说明这一遍还没开始。" />
+        本轮 · 回合顺位
+        <Hint text="这一段来自回合账：本舞台的演员在这一轮落过账没有、本舞台自己推过几次、world 占位回合推过没有。world 占位回合只记一笔、不跑世界模型。账只记事实，不挡任何推进；没有账时说明这一轮还没开始。" />
       </h4>
       <ul className="inspector__list">
         <li>
@@ -116,13 +116,13 @@ export default function StagePanel({ graph, view, onItemClick, onSelectStage }: 
         <li>
           <strong>本舞台</strong>
           <span className="muted">
-            {stageTurns === 0 ? "这一遍还没推过" : `这一遍推过 ${stageTurns} 次`}
+            {stageTurns === 0 ? "这一轮还没推过" : `这一轮推过 ${stageTurns} 次`}
           </span>
         </li>
         <li>
-          <strong>world 收尾回合</strong>
+          <strong>world 占位回合</strong>
           <span className="muted">
-            {order?.status === "completed" ? "这一遍已收尾" : "这一遍还没收尾"}
+            {round?.status === "completed" ? "这一轮已收轮" : "这一轮还没收轮"}
           </span>
         </li>
       </ul>

@@ -21,9 +21,9 @@ import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { setActorConcealed, setActorStatusEffects } from "../src/game/persistence/actors";
 import { listGameMessages } from "../src/game/persistence/game-messages";
-import { completeActionOrderOp, createActionOrderOp } from "../src/game-ops/action-order";
 import { advanceAppearance, rebuildAppearance, updateAppearance } from "../src/game-ops/appearance";
 import { emptyTurn, submitPlayerAction } from "../src/game-ops/play";
+import { completeRoundOp, createRoundOp } from "../src/game-ops/round";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
 import { actorItemSeq } from "./item-seq";
@@ -1076,7 +1076,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     expect(service.observation).toContain("淋湿");
 
     // 空回合把最后一格走完，效果到期：集合变了，重算一次并广播。
-    const firstOrder = await createActionOrderOp(handle.db, created.game.slug);
+    const firstOrder = await createRoundOp(handle.db, created.game.slug);
     const firstEmpty = await emptyTurn(
       handle.db,
       created.game.slug,
@@ -1096,9 +1096,9 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     const messages = await listGameMessages(handle.db, created.game.id);
     expect(messages.filter((message) => message.kind === "appearance")).toHaveLength(1);
 
-    // 集合没再变：新开一条顺位再记一次空回合，不重算、也不再广播。
-    await completeActionOrderOp(handle.db, created.game.slug, firstOrder.order.id);
-    await createActionOrderOp(handle.db, created.game.slug);
+    // 集合没再变：新开一轮再记一次空回合，不重算、也不再广播。
+    await completeRoundOp(handle.db, created.game.slug, firstOrder.round.id);
+    await createRoundOp(handle.db, created.game.slug);
     const secondEmpty = await emptyTurn(
       handle.db,
       created.game.slug,

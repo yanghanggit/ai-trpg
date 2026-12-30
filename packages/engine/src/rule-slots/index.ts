@@ -9,7 +9,7 @@ import type { SourcePool, SourcePoolContext } from "./plugins/source-pool";
 /** 槽位 → 插件 key：默认值与校验都从这一张表派生。 */
 export const RULE_SLOTS = {
   strengthDamage: "strength-damage",
-  actionOrder: "agility-order",
+  turnOrder: "agility-order",
   actorDamage: "actor-damage",
   block: "equipment-block",
   hpCap: "hp-cap",
@@ -22,7 +22,7 @@ export const RULE_SLOTS = {
 /** 默认规则表；版本由插件定义生成。 */
 export const GAMEPLAY_RULES = {
   strengthDamage: ruleEngine.defaultRef("strength-damage", { enabled: true }),
-  actionOrder: ruleEngine.defaultRef("agility-order", { enabled: true }),
+  turnOrder: ruleEngine.defaultRef("agility-order", { enabled: true }),
   actorDamage: ruleEngine.defaultRef("actor-damage", {}),
   block: ruleEngine.defaultRef("equipment-block", {}),
   hpCap: ruleEngine.defaultRef("hp-cap", { source: "effective" }),
@@ -113,7 +113,7 @@ export function resolveSourcePool(
 /** 按本局顺位口径排序。 */
 export function orderActorsWith(
   context: AgilityOrderContext,
-  rule: PluginRef = GAMEPLAY_RULES.actionOrder,
+  rule: PluginRef = GAMEPLAY_RULES.turnOrder,
 ): readonly OrderedActor[] {
   return ruleEngine.evaluate("agility-order", rule, context);
 }

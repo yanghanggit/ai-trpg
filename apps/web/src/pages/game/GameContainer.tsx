@@ -1,19 +1,19 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { type ApiFailure, describeApiError, describeApiFailure } from "../../api/describeApiError";
-import { useEnsureActionOrder } from "../../features/action-order/useActionOrder";
 import { submitIdentityCognition } from "../../features/cognition/api";
 import { useGameEventFeed } from "../../features/events/useGameEventFeed";
 import { useAvailableActions } from "../../features/games/useAvailableActions";
 import { useGameView } from "../../features/games/useGameView";
 import { useStageRoster } from "../../features/games/useStageRoster";
+import { useEnsureRound } from "../../features/round/useRound";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import { useActiveTurnJobs } from "../../features/turns/useTurnJob";
 import { useTurnPlay } from "../../features/turns/useTurnPlay";
 import { useNpcFullInfo } from "../../features/viewer/useNpcFullInfo";
-import { useOrderProjectionOnMap } from "../../features/viewer/useOrderProjectionOnMap";
 import { useRevealNames } from "../../features/viewer/useRevealNames";
 import { useRevealStageNames } from "../../features/viewer/useRevealStageNames";
+import { useTurnOrderProjectionOnMap } from "../../features/viewer/useTurnOrderProjectionOnMap";
 import { useWearDraft } from "../../features/wear/useWearDraft";
 import HistoryDialog from "./history/HistoryDialog";
 import SavesContainer from "./SavesContainer";
@@ -46,13 +46,13 @@ function describeProgress(job: {
 /** 取数；渲染交给 `StagePage`（mock 用的也是这个页面组件）。 */
 export default function GameContainer({ slug }: { slug: string }) {
   const game = useGameView(slug);
-  // 顺位由客户端要：没有就开一条，卡片上的「顺序」与「轮到」都读它。
-  const order = useEnsureActionOrder(slug, game.data?.game.status === "active");
+  // 行动轮由客户端要：没有就开一轮，卡片上的「顺序」与「轮到」都读它。
+  const round = useEnsureRound(slug, game.data?.game.status === "active");
   const roster = useStageRoster(slug);
   const revealNames = useRevealNames();
   const revealStageNames = useRevealStageNames();
   const npcFullInfo = useNpcFullInfo();
-  const orderProjectionOnMap = useOrderProjectionOnMap();
+  const turnOrderProjectionOnMap = useTurnOrderProjectionOnMap();
   const viewer = game.data?.viewer;
   const stage = game.data?.stage;
   /** 推进后的新事件：按游标增量补拉，弹窗与记录共用同一份事件流。 */
@@ -181,7 +181,7 @@ export default function GameContainer({ slug }: { slug: string }) {
     <>
       <StagePage
         view={view}
-        order={order.data ?? null}
+        round={round.data ?? null}
         play={{ pending: play.pending, onStep: play.step }}
         renderHistory={({ slug: gameSlug, onClose }) => (
           <HistoryDialog
@@ -234,7 +234,7 @@ export default function GameContainer({ slug }: { slug: string }) {
         revealNames={revealNames}
         revealStageNames={revealStageNames}
         npcFullInfo={npcFullInfo}
-        showOrderProjectionOnMap={orderProjectionOnMap}
+        showTurnOrderProjectionOnMap={turnOrderProjectionOnMap}
         events={eventFeed}
         eventsSuspended={turnRunning}
         discardDraft={() => {

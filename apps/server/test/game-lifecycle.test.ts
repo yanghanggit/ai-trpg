@@ -5,8 +5,6 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
-  actionOrders,
-  actionOrderTurns,
   actorControls,
   actors,
   agentMemories,
@@ -14,6 +12,8 @@ import {
   gameMessages,
   gamePlayers,
   games,
+  rounds,
+  roundTurns,
   worlds,
 } from "../src/db/schema";
 import { allActors } from "../src/game/actor-state/locate";
@@ -21,8 +21,8 @@ import { closeGame } from "../src/game/close-game";
 import { createGame } from "../src/game/create-game";
 import { getGameStateSlice } from "../src/game/game-state";
 import { listGameMessages } from "../src/game/persistence/game-messages";
-import { createActionOrderOp } from "../src/game-ops/action-order";
 import { abandonGameOp, closeGameOp, deleteGameOp } from "../src/game-ops/play";
+import { createRoundOp } from "../src/game-ops/round";
 import { ADMIN_USER, DEVELOPER_USER } from "../src/identity";
 import { JobStore } from "../src/jobs/store";
 import { TEST_WORLD } from "./test-world";
@@ -34,7 +34,7 @@ const GAME_SCOPED = [
   { table: worlds, column: worlds.gameId },
   { table: gamePlayers, column: gamePlayers.gameId },
   { table: gameMessages, column: gameMessages.gameId },
-  { table: actionOrders, column: actionOrders.gameId },
+  { table: rounds, column: rounds.gameId },
   { table: actorControls, column: actorControls.gameId },
   { table: agentMemories, column: agentMemories.gameId },
   { table: dialogueBlocks, column: dialogueBlocks.gameId },
@@ -152,8 +152,8 @@ describe.skipIf(!testDatabaseUrl)("game lifecycle", () => {
       ({ actor }) => actor.id,
     );
     expect(actorIds.length).toBeGreaterThan(0);
-    const { order } = await createActionOrderOp(handle.db, game.slug);
-    expect(order.slots.length).toBeGreaterThan(0);
+    const { round } = await createRoundOp(handle.db, game.slug);
+    expect(round.slots.length).toBeGreaterThan(0);
     await closeGameOp(handle.db, game.slug, {
       reason: "删掉了",
       closedBy: ADMIN_USER.username,
@@ -173,7 +173,7 @@ describe.skipIf(!testDatabaseUrl)("game lifecycle", () => {
     }
     // 顺位条目随顺位一起没，不需要单独删。
     expect(
-      await handle.db.select().from(actionOrderTurns).where(eq(actionOrderTurns.orderId, order.id)),
+      await handle.db.select().from(roundTurns).where(eq(roundTurns.roundId, round.id)),
     ).toEqual([]);
 
     await expect(deleteGameOp(handle.db, game.slug)).rejects.toThrow("游戏不存在");

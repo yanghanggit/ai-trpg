@@ -357,7 +357,7 @@ const SECOND_BLADE = {
   },
 };
 
-/** 只改一个角色的敏捷：行动顺位拿它排序。 */
+/** 只改一个角色的敏捷：行动轮拿它排序。 */
 const withAgility = (world: World, name: string, agility: number): World => ({
   ...world,
   actors: world.actors.map((actor) =>

@@ -1,9 +1,9 @@
-import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import { selfLabelOf } from "../../features/games/actorName";
 import { stageContainerLabel } from "../../features/games/stageContainer";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
+import type { Round } from "../../features/round/useRound";
 import type { DraftPickup } from "../../features/turns/turnDraft";
 
 /**
@@ -24,10 +24,10 @@ type ViewerFinals = GameView["viewer"]["finals"];
 /** 走一趟之后的落点：mock 只有「一屏 × 状态」，所以这一步要由页面显式给出。 */
 export type MockMoveResolver = (stageId: string) => MockGameData | null;
 
-/** 一局的全部数据：投影、顺位、事件流，换装与播放都只换这一份。 */
+/** 一局的全部数据：投影、回合顺位、事件流，换装与播放都只换这一份。 */
 export type MockGameData = {
   view: GameView;
-  order: ActionOrder | null;
+  round: Round | null;
   history: GameMessage[];
 };
 
@@ -92,9 +92,9 @@ export function actionsOf(items: readonly Item[], actions: MockActionLists): Vie
   return !armed && actions.bare !== undefined ? actions.bare : actions.armed;
 }
 
-/** 顺位口径照服务端：名单 = 每条车道第一个还没走过账的槽位；mock 只有一条线。 */
-function nextOf(order: ActionOrder): ActionOrder["nextActors"] {
-  const at = order.slots.find((slot) => !slot.acted);
+/** 回合顺位口径照服务端：名单 = 每条车道第一个还没走过账的槽位；mock 只有一条线。 */
+function nextOf(round: Round): Round["nextActors"] {
+  const at = round.slots.find((slot) => !slot.acted);
   return at === undefined
     ? []
     : [
@@ -111,21 +111,21 @@ function nextOf(order: ActionOrder): ActionOrder["nextActors"] {
 /**
  * 把一个人的那一格勾掉，再折一次读数。
  *
- * 每个槽位都走过 = 这一遍走完，world 也收过了。真实客户端接下来会删掉这一条、开下一条；
- * mock 没有服务端，就地重开一遍（故事是连续演下去的，不是演到收工就停）。
+ * 每个槽位都走过 = 这一轮走完，world 也收过轮了。真实客户端接下来会删掉这一条、开下一轮；
+ * mock 没有服务端，就地重开一轮（故事是连续演下去的，不是演到收轮就停）。
  */
-function advance(order: ActionOrder, actorId: string): ActionOrder {
-  const marked = order.slots.map((slot) =>
+function advance(round: Round, actorId: string): Round {
+  const marked = round.slots.map((slot) =>
     slot.actorId === actorId ? { ...slot, acted: true, empty: false } : slot,
   );
   const rolled =
     marked.length > 0 && marked.every((slot) => slot.acted)
       ? {
-          ...order,
+          ...round,
           slots: marked.map((slot) => ({ ...slot, acted: false, empty: false })),
-          gameClock: order.gameClock + 1,
+          gameClock: round.gameClock + 1,
         }
-      : { ...order, slots: marked, gameClock: order.gameClock + 1 };
+      : { ...round, slots: marked, gameClock: round.gameClock + 1 };
   return {
     ...rolled,
     nextActors: nextOf(rolled),
@@ -143,7 +143,7 @@ export type MockEventInput = {
 };
 
 export type MockEventOptions = {
-  /** 缺省为当前顺位的下一刻。 */
+  /** 缺省为当前行动轮的下一刻。 */
   clock?: number;
   sourceActorId?: string | null;
   stageId?: string | null;
@@ -156,7 +156,7 @@ export function localMessages(
   options: MockEventOptions = {},
 ): GameMessage[] {
   const first = (data.history.at(-1)?.sequence ?? 0) + 1;
-  const clock = options.clock ?? (data.order?.gameClock ?? 0) + 1;
+  const clock = options.clock ?? (data.round?.gameClock ?? 0) + 1;
   const defaultSource =
     options.sourceActorId === undefined ? data.view.viewer.actorId : options.sourceActorId;
   const defaultStage = options.stageId === undefined ? data.view.stage.id : options.stageId;
@@ -241,17 +241,17 @@ export function moveTargetOf(
   return way === undefined ? null : way.stageId;
 }
 
-/** 走一步：落进攒下的计划并推进顺位。 */
+/** 走一步：落进攒下的计划并推进行动轮。 */
 export function advanceTurn(data: MockGameData, arrived: MockGameData | null = null): MockGameData {
-  const order = data.order;
-  const next = order?.nextActors[0] ?? null;
-  if (order === null || next === null) {
+  const round = data.round;
+  const next = round?.nextActors[0] ?? null;
+  if (round === null || next === null) {
     return data;
   }
   if (arrived !== null) {
     return arrived;
   }
-  return { ...data, order: advance(order, next.actorId) };
+  return { ...data, round: advance(round, next.actorId) };
 }
 
 /** 确认换装：净差量的穿脱事件（先穿后脱）、属性与新外观一次对齐。 */
@@ -330,7 +330,7 @@ export function commitWear(
 /**
  * 拾起：容器里少一件，背包里多一件，事件流记一条。
  *
- * 与引擎同一步（服务端 `actions/pickup.ts`）：只落拾取，不推进顺位、不动外观——回合由播放键推。
+ * 与引擎同一步（服务端 `actions/pickup.ts`）：只落拾取，不推进行动轮、不动外观——回合由播放键推。
  */
 export function pickupItem(data: MockGameData, pickup: DraftPickup): MockGameData {
   const { view } = data;

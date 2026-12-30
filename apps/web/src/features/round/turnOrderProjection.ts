@@ -3,18 +3,18 @@ import { displayStageName, labeledStageName, stageTargetLabel } from "../games/s
 import type { GameView } from "../games/useGameView";
 import type { StageTrueNameOf, TrueNames } from "../games/useStageRoster";
 import { nameIn } from "../turns/stepWords";
-import type { ActionOrder } from "./useActionOrder";
+import type { Round } from "./useRound";
 
 /**
- * 把顺位投影到当前观看面：舞台展开本舞台，世界展开整条线或整棵树。
+ * 把回合顺位投影到当前观看面：舞台展开本舞台，世界展开整条线或整棵树。
  * `line` 在舞台视图给别处节点保留占位；角色名走 `nameIn` 与 `trueNames`，舞台名走 `trueStageNameOf`。
  */
 
-export type OrderSurface = "stage" | "world";
+export type TurnOrderSurface = "stage" | "world";
 
-export type OrderEntryState = "acted" | "empty" | "next" | "waiting" | "dead";
+export type TurnOrderEntryState = "acted" | "empty" | "next" | "waiting" | "dead";
 
-export const ORDER_STATE_LABELS: Record<OrderEntryState, string> = {
+export const TURN_ORDER_STATE_LABELS: Record<TurnOrderEntryState, string> = {
   acted: "已走",
   empty: "空过",
   next: "轮到",
@@ -23,12 +23,12 @@ export const ORDER_STATE_LABELS: Record<OrderEntryState, string> = {
 };
 
 /** 直线或车道上的一个节点；`placeholder` 为真时没有名字。 */
-export type OrderEntry = {
+export type TurnOrderEntry = {
   actorId: string;
   /** `line` 是全场名次；`lanes` 是这条车道里的次序。 */
   position: number;
   name: string | null;
-  state: OrderEntryState;
+  state: TurnOrderEntryState;
   /** 在 `nextActors` 里。 */
   next: boolean;
   /** 此刻在本舞台。 */
@@ -37,32 +37,32 @@ export type OrderEntry = {
   placeholder: boolean;
 };
 
-export type OrderLineProjection = {
+export type TurnOrderLineProjection = {
   layout: "line";
-  surface: OrderSurface;
+  surface: TurnOrderSurface;
   total: number;
   hereCount: number;
-  entries: OrderEntry[];
+  entries: TurnOrderEntry[];
 };
 
-export type OrderLaneBranch = {
+export type TurnOrderLaneBranch = {
   laneId: string;
   name: string;
   current: boolean;
-  entries: OrderEntry[];
+  entries: TurnOrderEntry[];
 };
 
-export type OrderLanesProjection = {
+export type TurnOrderLanesProjection = {
   layout: "lanes";
-  surface: OrderSurface;
-  branches: OrderLaneBranch[];
+  surface: TurnOrderSurface;
+  branches: TurnOrderLaneBranch[];
 };
 
-export type OrderProjection = OrderLineProjection | OrderLanesProjection;
+export type TurnOrderProjection = TurnOrderLineProjection | TurnOrderLanesProjection;
 
-type Slot = ActionOrder["slots"][number];
+type Slot = Round["slots"][number];
 
-function stateOf(slot: Slot, nextIds: ReadonlySet<string>): Pick<OrderEntry, "state" | "next"> {
+function stateOf(slot: Slot, nextIds: ReadonlySet<string>): Pick<TurnOrderEntry, "state" | "next"> {
   const next = nextIds.has(slot.actorId);
   if (!slot.alive) {
     return { state: "dead", next };
@@ -90,7 +90,7 @@ function entriesOf(
   trueNames: TrueNames | null,
   /** 舞台视图的直线不露别处名字。 */
   hideElsewhere: boolean,
-): OrderEntry[] {
+): TurnOrderEntry[] {
   const hereIds = new Set(view.stage.actors.map((actor) => actor.actorId));
   return slots.map((slot, index) => {
     const here = hereIds.has(slot.actorId);
@@ -122,9 +122,9 @@ function stageLabelOf(
   return place === undefined ? "别处" : stageTargetLabel(place);
 }
 
-function lanesOf(order: ActionOrder): { laneId: string; slots: Slot[] }[] {
+function lanesOf(round: Round): { laneId: string; slots: Slot[] }[] {
   const lanes = new Map<string, Slot[]>();
-  for (const slot of order.slots) {
+  for (const slot of round.slots) {
     // 缺失的 laneId 归到 `?`，不丢节点。
     const laneId = slot.laneId ?? "?";
     const lane = lanes.get(laneId);
@@ -137,21 +137,21 @@ function lanesOf(order: ActionOrder): { laneId: string; slots: Slot[] }[] {
   return [...lanes].map(([laneId, slots]) => ({ laneId, slots }));
 }
 
-export function projectOrder(
-  order: ActionOrder,
+export function projectTurnOrder(
+  round: Round,
   view: GameView,
-  surface: OrderSurface,
+  surface: TurnOrderSurface,
   trueNames: TrueNames | null = null,
   trueStageNameOf: StageTrueNameOf | null = null,
-): OrderProjection {
-  const nextIds = new Set(order.nextActors.map((next) => next.actorId));
+): TurnOrderProjection {
+  const nextIds = new Set(round.nextActors.map((next) => next.actorId));
 
-  if (order.layout === "line") {
-    const entries = entriesOf(order.slots, view, nextIds, trueNames, surface === "stage");
+  if (round.layout === "line") {
+    const entries = entriesOf(round.slots, view, nextIds, trueNames, surface === "stage");
     return {
       layout: "line",
       surface,
-      total: order.slots.length,
+      total: round.slots.length,
       hereCount: entries.filter((entry) => entry.here).length,
       entries,
     };
@@ -159,8 +159,8 @@ export function projectOrder(
 
   const lanes =
     surface === "stage"
-      ? lanesOf(order).filter((lane) => lane.laneId === view.stage.id)
-      : lanesOf(order);
+      ? lanesOf(round).filter((lane) => lane.laneId === view.stage.id)
+      : lanesOf(round);
 
   return {
     layout: "lanes",

@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { planPickup } from "../../features/turns/turnDraft";
 import { requireActions } from "../../mock/fixtures/actions";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
-import { equipmentFor, handCard, orderOnMe } from "../../test/stagePage";
+import { equipmentFor, handCard, roundOnMe } from "../../test/stagePage";
 import { draftWith } from "../../test/turnDrafts";
 import StagePage from "./StagePage";
 
@@ -30,7 +30,7 @@ describe("StagePage：拾取做成叠放", () => {
         renderActions={() => null}
         renderHistory={() => null}
         equipment={equipmentFor()}
-        order={orderOnMe()}
+        round={roundOnMe()}
         play={{ pending: false, onStep: vi.fn() }}
         actions={actions}
         draft={planned === null ? draftWith() : planPickup(draftWith(), planned)}
@@ -156,7 +156,7 @@ describe("StagePage：拾取做成叠放", () => {
         renderActions={() => null}
         renderHistory={() => null}
         equipment={equipmentFor()}
-        order={orderOnMe()}
+        round={roundOnMe()}
         play={{ pending: false, onStep: vi.fn() }}
         actions={requireActions("dark-fantasy:broken-bridge-inn", "active")}
         draft={draftWith()}

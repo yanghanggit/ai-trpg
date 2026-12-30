@@ -23,12 +23,6 @@ import {
   requireTurnContent,
 } from "../game/player/request";
 import { parseWorldContent } from "../game/world-definition";
-import {
-  completeActionOrderOp,
-  createActionOrderOp,
-  readActionOrderOp,
-  removeActionOrderOp,
-} from "../game-ops/action-order";
 import { enqueueAppearanceJobs } from "../game-ops/appearance-jobs";
 import { buildDataOp } from "../game-ops/build";
 import { submitIdentityCognition, submitRouteCognition } from "../game-ops/cognition";
@@ -64,6 +58,7 @@ import {
 } from "../game-ops/play";
 import { listPromptBundlesOp, readPromptBundleOp } from "../game-ops/prompts";
 import { restoreSnapshotOp } from "../game-ops/restore";
+import { completeRoundOp, createRoundOp, readRoundOp, removeRoundOp } from "../game-ops/round";
 import { enqueueStoryJob } from "../game-ops/story-jobs";
 import {
   enqueueActorTurn,
@@ -81,7 +76,6 @@ import {
 } from "../game-ops/wear-draft";
 import { isAdmin } from "../identity";
 import { HttpError } from "./errors";
-import { actionOrderSchema } from "./schemas/action-order";
 import {
   actorLogSchema,
   actorViewSchema,
@@ -95,13 +89,14 @@ import { corpseTaskListSchema, deathReportSchema } from "./schemas/corpse-tasks"
 import { gameGraphSchema } from "./schemas/graph";
 import { jobSchema, jobsOverviewSchema } from "./schemas/jobs";
 import { gameMemorySchema } from "./schemas/memory";
+import { roundSchema } from "./schemas/round";
 import { gameStageMapSchema } from "./schemas/stage-map";
 import { type AuthUser, requireAdmin, requireUser } from "./session";
 
 const gameParams = z.object({ game: z.string().trim().min(1) });
 const actorParams = gameParams.extend({ actor: z.string().trim().min(1) });
 const messageParams = gameParams.extend({ sequence: z.coerce.number().int().min(1) });
-const actionOrderParams = gameParams.extend({ order: z.string().trim().min(1) });
+const roundParams = gameParams.extend({ round: z.string().trim().min(1) });
 const jobParams = gameParams.extend({ job: z.string().trim().min(1) });
 const snapshotParams = gameParams.extend({ snapshot: z.string().trim().min(1) });
 const promptBundleParams = gameParams.extend({ bundle: z.string().trim().min(1) });
@@ -195,7 +190,7 @@ const turnVersionBody = {
 /** agent 回合：body 只有版本，actor 在路径上。 */
 const agentTurnBody = z.object({ ...turnVersionBody });
 
-/** 空回合：在顺位上记一笔「轮到过他」，不产生动作。 */
+/** 空回合：在回合顺位里记一笔「轮到过他」，不产生动作。 */
 const emptyTurnBody = z.object({
   actors: z.array(z.string().trim().min(1)).min(1, "需要至少一个 actor 名"),
   ...turnVersionBody,
@@ -814,8 +809,8 @@ export function createGameRoutes(
           tags: ["games"],
           summary: "列出尸体任务",
           description:
-            "宣布与尸体外观/掉落的控制面投影；不参与行动顺位，也不表示谁该行动。" +
-            "同一条任务记录触发它的 actor、顺位与收尾状态。",
+            "宣布与尸体外观/掉落的控制面投影；不属于行动轮的进度，也不表示谁该行动。" +
+            "同一条任务记录触发它的 actor、回合顺位与收尾状态。",
           params: gameParams,
           response: { 200: corpseTaskListSchema },
         },
@@ -832,9 +827,9 @@ export function createGameRoutes(
       {
         schema: {
           tags: ["games"],
-          summary: "上帝视角的实体索引：舞台图、actor 与当前顺位",
+          summary: "上帝视角的实体索引：舞台图、actor 与当前回合顺位",
           description:
-            "舞台与 actor 摊平成两张表，靠 `stageId` 相连；顺位是另一张快照，没有进行中的就是 `null`。" +
+            "舞台与 actor 摊平成两张表，靠 `stageId` 相连；回合顺位是另一张快照，没有进行中的行动轮就是 `null`。" +
             "不带公共事件流与世界级提示词——它随长局无界增长，不该混进一屏能读完的图谱。" +
             "叶子实体（道具、装备、属性）原样透传。",
           params: gameParams,
@@ -974,7 +969,7 @@ export function createGameRoutes(
           summary: "从一份快照分叉出一局新游戏（源局自动放弃隐藏）",
           description:
             "源局自动标记放弃，从局主的局列表与访问中隐藏，数据保留；新局继承快照那一刻的世界、" +
-            "事件、记忆、顺位与回合账，保留角色控制绑定，实体 id 全部换新；作业不还原。" +
+            "事件、记忆、行动轮与回合账，保留角色控制绑定，实体 id 全部换新；作业不还原。" +
             "新局的局主跟着源局走——归属不由请求参数决定。",
           params: snapshotParams,
           body: snapshotRestoreBody,
@@ -1544,7 +1539,7 @@ export function createGameRoutes(
           summary: "入队空回合：按舞台拆成作业，立刻返回",
           description:
             "替没有动作可落的格子收账（死者、回合被拒的兜底）；活人主动跳过走 `wait` 动作。" +
-            "只允许当前顺位里尚未走过的 actor；不在快照或已收尾顺位直接拒绝。" +
+            "只允许当前回合顺位里尚未走过的 actor；不在回合顺位或行动轮已收轮直接拒绝。" +
             "不产生动作与事件，只推进时刻并记一笔；空回合也要模型（到期效果结算、外观重算），所以走作业。",
           params: gameParams,
           body: emptyTurnBody,
@@ -1587,7 +1582,7 @@ export function createGameRoutes(
           tags: ["turns"],
           summary: "入队一个 world 占位回合：立刻返回作业，只收轮与记账",
           description:
-            "游戏编排用它给一条顺位收尾。当前不运行世界模型，也不写记忆或公共事件；" +
+            "游戏编排用它给行动轮收轮。当前不运行世界模型，也不写记忆或公共事件；" +
             "真实 world 仲裁仍走开发期 `agent-game turn world`。",
           params: gameParams,
           body: z.object(turnVersionBody),
@@ -1684,92 +1679,92 @@ export function createGameRoutes(
       },
     );
 
-    // ------------------------------------------------------------ 行动顺位
+    // ------------------------------------------------------------ 行动轮
 
     app.post(
-      "/games/:game/action-orders",
+      "/games/:game/rounds",
       {
         schema: {
-          tags: ["action-orders"],
-          summary: "开一条行动顺位：写下此刻按敏捷排好的快照",
+          tags: ["rounds"],
+          summary: "开一轮：写下此刻按敏捷排好的回合顺位",
           params: gameParams,
           // 布局在开的时候选：`line` 一条线，`lanes` 每个舞台一条。不传就是 `line`。
           body: z.object({ layout: z.enum(["line", "lanes"]).nullish() }).nullish(),
-          response: { 200: z.object({ order: actionOrderSchema }) },
+          response: { 200: z.object({ round: roundSchema }) },
         },
       },
       async (request) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        return createActionOrderOp(db(), request.params.game, request.body?.layout ?? undefined);
+        return createRoundOp(db(), request.params.game, request.body?.layout ?? undefined);
       },
     );
 
     app.get(
-      "/games/:game/action-orders/current",
+      "/games/:game/rounds/current",
       {
         schema: {
-          tags: ["action-orders"],
-          summary: "读当前进行中的行动顺位（快照 + 折出来的读数）",
+          tags: ["rounds"],
+          summary: "读当前进行中的行动轮（回合顺位 + 折出来的读数）",
           params: gameParams,
-          response: { 200: z.object({ order: actionOrderSchema.nullable() }) },
+          response: { 200: z.object({ round: roundSchema.nullable() }) },
         },
       },
       async (request) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        return readActionOrderOp(db(), request.params.game);
+        return readRoundOp(db(), request.params.game);
       },
     );
 
     app.get(
-      "/games/:game/action-orders/:order",
+      "/games/:game/rounds/:round",
       {
         schema: {
-          tags: ["action-orders"],
-          summary: "按 id 读一条行动顺位（含已完成的）",
-          params: actionOrderParams,
-          response: { 200: z.object({ order: actionOrderSchema.nullable() }) },
+          tags: ["rounds"],
+          summary: "按 id 读一个行动轮（含已收轮的）",
+          params: roundParams,
+          response: { 200: z.object({ round: roundSchema.nullable() }) },
         },
       },
       async (request) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        return readActionOrderOp(db(), request.params.game, request.params.order);
+        return readRoundOp(db(), request.params.game, request.params.round);
       },
     );
 
     app.post(
-      "/games/:game/action-orders/:order/complete",
+      "/games/:game/rounds/:round/complete",
       {
         schema: {
-          tags: ["action-orders"],
-          summary: "完成一条行动顺位",
-          params: actionOrderParams,
-          response: { 200: z.object({ order: actionOrderSchema }) },
+          tags: ["rounds"],
+          summary: "收轮：标记行动轮完成",
+          params: roundParams,
+          response: { 200: z.object({ round: roundSchema }) },
         },
       },
       async (request) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        return completeActionOrderOp(db(), request.params.game, request.params.order);
+        return completeRoundOp(db(), request.params.game, request.params.round);
       },
     );
 
     app.delete(
-      "/games/:game/action-orders/:order",
+      "/games/:game/rounds/:round",
       {
         schema: {
-          tags: ["action-orders"],
-          summary: "移除一条行动顺位",
-          params: actionOrderParams,
+          tags: ["rounds"],
+          summary: "移除一个行动轮",
+          params: roundParams,
           response: { 200: z.object({ removed: z.string() }) },
         },
       },
       async (request) => {
         const user = await requireUser(db(), request);
         await requireGameAccess(db(), request.params.game, user);
-        return removeActionOrderOp(db(), request.params.game, request.params.order);
+        return removeRoundOp(db(), request.params.game, request.params.round);
       },
     );
 

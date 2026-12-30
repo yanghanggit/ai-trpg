@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { gameViewFixtures } from "../../test/gameViews";
-import { orderOnMeInView } from "../../test/stagePage";
+import { roundOnMeInView } from "../../test/stagePage";
 import StagePage from "./StagePage";
 
 /** 手牌里那张「宣告」：点开是只读详情，写那一句在桌上那张牌上（见 `AnnounceDialog`）。 */
@@ -30,7 +30,7 @@ describe("StagePage：手牌里的宣告", () => {
         view={gameViewFixtures.active}
         renderActions={() => null}
         renderHistory={() => null}
-        order={orderOnMeInView()}
+        round={roundOnMeInView()}
         play={{ pending: false, onStep: vi.fn() }}
         actions={announceActions}
         planAnnounce={vi.fn()}

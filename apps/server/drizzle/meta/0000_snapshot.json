@@ -4,8 +4,8 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.action_order_turns": {
-      "name": "action_order_turns",
+    "public.round_turns": {
+      "name": "round_turns",
       "schema": "",
       "columns": {
         "id": {
@@ -14,8 +14,8 @@
           "primaryKey": true,
           "notNull": true
         },
-        "order_id": {
-          "name": "order_id",
+        "round_id": {
+          "name": "round_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -65,11 +65,11 @@
         }
       },
       "indexes": {
-        "action_order_turns_order_seq_idx": {
-          "name": "action_order_turns_order_seq_idx",
+        "round_turns_round_seq_idx": {
+          "name": "round_turns_round_seq_idx",
           "columns": [
             {
-              "expression": "order_id",
+              "expression": "round_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -88,12 +88,12 @@
         }
       },
       "foreignKeys": {
-        "action_order_turns_order_id_action_orders_id_fk": {
-          "name": "action_order_turns_order_id_action_orders_id_fk",
-          "tableFrom": "action_order_turns",
-          "tableTo": "action_orders",
+        "round_turns_round_id_rounds_id_fk": {
+          "name": "round_turns_round_id_rounds_id_fk",
+          "tableFrom": "round_turns",
+          "tableTo": "rounds",
           "columnsFrom": [
-            "order_id"
+            "round_id"
           ],
           "columnsTo": [
             "id"
@@ -108,8 +108,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.action_orders": {
-      "name": "action_orders",
+    "public.rounds": {
+      "name": "rounds",
       "schema": "",
       "columns": {
         "id": {
@@ -158,8 +158,8 @@
         }
       },
       "indexes": {
-        "action_orders_game_active_unique": {
-          "name": "action_orders_game_active_unique",
+        "rounds_game_active_unique": {
+          "name": "rounds_game_active_unique",
           "columns": [
             {
               "expression": "game_id",
@@ -169,16 +169,16 @@
             }
           ],
           "isUnique": true,
-          "where": "\"action_orders\".\"status\" = 'active'",
+          "where": "\"rounds\".\"status\" = 'active'",
           "concurrently": false,
           "method": "btree",
           "with": {}
         }
       },
       "foreignKeys": {
-        "action_orders_game_id_games_id_fk": {
-          "name": "action_orders_game_id_games_id_fk",
-          "tableFrom": "action_orders",
+        "rounds_game_id_games_id_fk": {
+          "name": "rounds_game_id_games_id_fk",
+          "tableFrom": "rounds",
           "tableTo": "games",
           "columnsFrom": [
             "game_id"
@@ -1620,8 +1620,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "trigger_order_id": {
-          "name": "trigger_order_id",
+        "trigger_round_id": {
+          "name": "trigger_round_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -1776,12 +1776,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "corpse_tasks_trigger_order_id_action_orders_id_fk": {
-          "name": "corpse_tasks_trigger_order_id_action_orders_id_fk",
+        "corpse_tasks_trigger_round_id_rounds_id_fk": {
+          "name": "corpse_tasks_trigger_round_id_rounds_id_fk",
           "tableFrom": "corpse_tasks",
-          "tableTo": "action_orders",
+          "tableTo": "rounds",
           "columnsFrom": [
-            "trigger_order_id"
+            "trigger_round_id"
           ],
           "columnsTo": [
             "id"

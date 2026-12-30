@@ -76,15 +76,15 @@ export async function fetchTurnJob(game: string, jobId: string): Promise<Job> {
 }
 
 /**
- * 删除一条已收尾的顺位：五步循环的最后一步，删掉即不留档。
+ * 删除一个已收轮的行动轮：五步循环的最后一步，删掉即不留档。
  *
- * 只有这一条路能拿到它的 id——`/current` 只回进行中的那条，收尾之后就读不到了，
- * 所以由编排在收尾时把它带出来。
+ * 只有这一条路能拿到它的 id——`/current` 只回进行中的那一轮，收轮之后就读不到了，
+ * 所以由编排在收轮时把它带出来。
  */
-export async function removeActionOrder(game: string, orderId: string): Promise<void> {
+export async function removeRound(game: string, roundId: string): Promise<void> {
   unwrap(
-    await api.DELETE("/api/v1/games/{game}/action-orders/{order}", {
-      params: { path: { game, order: orderId } },
+    await api.DELETE("/api/v1/games/{game}/rounds/{round}", {
+      params: { path: { game, round: roundId } },
     }),
   );
 }

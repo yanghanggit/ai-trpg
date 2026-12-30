@@ -15,7 +15,7 @@ type Props = {
  * 控制台顶部的「世界图谱」：一眼看清有几处、谁在哪、下一个轮到谁。
  *
  * 它只读，不再是操作面板：推进由玩家端或 CLI 发起，这里只管看。点舞台进第二层——
- * 舞台为根、actor 按顺位排；再点人看它身上带着什么。
+ * 舞台为根、actor 按回合顺位排；再点人看它身上带着什么。
  */
 export default function WorldCard({ graph, error, onOpen }: Props) {
   const flow = useMemo(
@@ -27,7 +27,7 @@ export default function WorldCard({ graph, error, onOpen }: Props) {
     <section className="panel panel--graph">
       <h2>
         世界图谱
-        <Hint text="一条线连两个舞台：箭头数=方向数，实线=至少一个方向能走，虚线=两个方向都封着，灰箭头=那个方向封着（sealed）。带「轮到」标记的舞台里站着顺位上的下一个人。点舞台看里面的人。页头「第 N 刻」是本局已落账的回合数：舞台回合与世界回合也推进它，所以它通常大于顺位上各人的回合数。" />
+        <Hint text="一条线连两个舞台：箭头数=方向数，实线=至少一个方向能走，虚线=两个方向都封着，灰箭头=那个方向封着（sealed）。带「轮到」标记的舞台里站着回合顺位上的下一个人。点舞台看里面的人。页头「第 N 刻」是本局已落账的回合数：舞台回合与世界回合也推进它，所以它通常大于回合顺位上各人的回合数。" />
       </h2>
 
       {error === undefined ? null : <p className="form-error">{error}</p>}

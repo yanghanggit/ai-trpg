@@ -1,6 +1,6 @@
-import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
+import type { Round } from "../../features/round/useRound";
 import { bellMonasteryFixtures, bellMonasteryHistory } from "./bellMonastery";
 import { innFixtures, innHistory } from "./brokenBridgeInn";
 import { crowGraveFixtures, crowGraveHistory } from "./crowGrave";
@@ -44,24 +44,24 @@ export const gameHistories: Record<string, Record<string, GameMessage[]>> = {
 };
 
 /**
- * 一条顺位：计划由服务端算，这里只抄结果。
+ * 一轮的回合顺位：计划由服务端算，这里只抄结果。
  *
- * `nextActors` / `worldTurnPending` 按「第一个还没走过账的槽位」折出来（`docs/action-order.md`），
+ * `nextActors` / `worldTurnPending` 按「第一个还没走过账的槽位」折出来（`docs/round.md`），
  * 不手写，否则会与账自相矛盾。
  */
-function orderFixture(
+function roundFixture(
   id: string,
   entries: {
     actorId: string;
     actorName: string;
     agility?: number;
     control?: "agent" | "player";
-    /** 这一遍走过了。 */
+    /** 这一轮走过了。 */
     acted?: boolean;
     /** 走过但没动手。 */
     empty?: boolean;
   }[],
-): ActionOrder {
+): Round {
   const slots = entries.map((entry) => ({
     actorId: entry.actorId,
     actorName: entry.actorName,
@@ -100,17 +100,17 @@ function orderFixture(
 }
 
 /**
- * 一条 `lanes` 顺位：一车道一舞台，每条车道取第一个还没走过的人。
+ * 一份 `lanes` 回合顺位：一车道一舞台，每条车道取第一个还没走过的人。
  *
- * 与 `orderFixture` 同一套折法，只是车道由 `stageId` 决定（`docs/action-order.md`）。
+ * 与 `roundFixture` 同一套折法，只是车道由 `stageId` 决定（`docs/round.md`）。
  */
-function laneOrder(
+function laneRound(
   id: string,
   lanes: readonly {
     stageId: string;
     entries: readonly { actorId: string; actorName: string; acted?: boolean }[];
   }[],
-): ActionOrder {
+): Round {
   const slots = lanes.flatMap((lane) =>
     lane.entries.map((entry) => ({
       actorId: entry.actorId,
@@ -152,54 +152,54 @@ function laneOrder(
   };
 }
 
-export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
+export const gameRounds: Record<string, Record<string, Round | null>> = {
   "dark-fantasy:broken-bridge-inn": {
     // 玩家已经走过，所以轮到温娜。
-    active: orderFixture("o-inn", [
+    active: roundFixture("o-inn", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
-    // 轮到旅人：开局同一条顺位，第一格还没勾。
-    ready: orderFixture("o-inn-ready", [
+    // 轮到旅人：开局同一轮，第一格还没勾。
+    ready: roundFixture("o-inn-ready", [
       { actorId: "t1", actorName: "无名旅人", control: "player" },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
-    changed: orderFixture("o-inn-changed", [
+    changed: roundFixture("o-inn-changed", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜", acted: true },
       { actorId: "g1", actorName: "戈特" },
     ]),
-    // 行囊塞满沿用同一条顺位：手牌多，回合与播放键不变。
-    packed: orderFixture("o-inn-packed", [
+    // 行囊塞满沿用同一轮：手牌多，回合与播放键不变。
+    packed: roundFixture("o-inn-packed", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
-    named: orderFixture("o-inn-named", [
+    named: roundFixture("o-inn-named", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
-    sameName: orderFixture("o-inn-same-name", [
+    sameName: roundFixture("o-inn-same-name", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
     // 灶房与后院：走路用掉了旅人的一步，下一位不在本舞台。
-    kitchen: orderFixture("o-inn-kitchen", [
+    kitchen: roundFixture("o-inn-kitchen", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
-    yard: orderFixture("o-inn-yard", [
+    yard: roundFixture("o-inn-yard", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },
       { actorId: "g1", actorName: "戈特" },
     ]),
     // 三个舞台各推一个人：本舞台那位是我叫得出名字的，另外两处只报 `??`。
-    lanes: laneOrder("o-inn-lanes", [
+    lanes: laneRound("o-inn-lanes", [
       {
         stageId: "st1",
         entries: [
@@ -213,8 +213,8 @@ export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
   },
   "dark-fantasy:bell-monastery": {
     // 只有自己一个人：轮到谁都是自己。
-    coffin: orderFixture("o-bell", [{ actorId: "n1", actorName: "无名者", control: "player" }]),
-    graveyard: orderFixture("o-bell-grave", [
+    coffin: roundFixture("o-bell", [{ actorId: "n1", actorName: "无名者", control: "player" }]),
+    graveyard: roundFixture("o-bell-grave", [
       { actorId: "n1", actorName: "无名者", control: "player", acted: true },
       { actorId: "o1", actorName: "未命名者", acted: true },
       { actorId: "c1", actorName: "未命名者" },
@@ -222,16 +222,16 @@ export const gameOrders: Record<string, Record<string, ActionOrder | null>> = {
     ]),
   },
   "dark-fantasy:crow-grave": {
-    // 顺位表按卡面写：卡尔还是未命名展示，且还没走过。
-    graveyard: orderFixture("o-crow", [
+    // 回合顺位表按卡面写：卡尔还是未命名展示，且还没走过。
+    graveyard: roundFixture("o-crow", [
       { actorId: "a1", actorName: "拾骨人伊莱", control: "player", acted: true },
       { actorId: "a2", actorName: "未命名者" },
     ]),
-    watchtower: orderFixture("o-crow-tower", [
+    watchtower: roundFixture("o-crow-tower", [
       { actorId: "a1", actorName: "拾骨人伊莱", control: "player" },
     ]),
     // 收束：只剩自己那一格。
-    cellar: orderFixture("o-crow-cellar", [
+    cellar: roundFixture("o-crow-cellar", [
       { actorId: "a1", actorName: "拾骨人伊莱", control: "player" },
     ]),
   },

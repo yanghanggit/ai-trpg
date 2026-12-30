@@ -197,19 +197,19 @@ describe("agent-game CLI", () => {
     expect(jsonOf(appearance).error).toContain("--actor");
   });
 
-  it("action-order 的完成 / 移除必须给 --order，读取可以不给", async () => {
-    const missing = await run(["action-order-complete", "--game", "g"]);
+  it("行动轮的收轮 / 移除必须给 --round，读取可以不给", async () => {
+    const missing = await run(["round-complete", "--game", "g"]);
     expect(missing.code).toBe(2);
-    expect(jsonOf(missing).error).toContain("--order");
+    expect(jsonOf(missing).error).toContain("--round");
 
-    const removed = await run(["action-order-remove", "--game", "g"]);
+    const removed = await run(["round-remove", "--game", "g"]);
     expect(removed.code).toBe(2);
-    expect(jsonOf(removed).error).toContain("--order");
+    expect(jsonOf(removed).error).toContain("--round");
 
-    // show 的 --order 是可选的：省略就读进行中的那张。
-    const help = await run(["action-order-show", "--help"]);
+    // show 的 --round 是可选的：省略就读进行中的那一轮。
+    const help = await run(["round-show", "--help"]);
     expect(help.code).toBe(0);
-    expect(help.stdout).toContain("--order");
+    expect(help.stdout).toContain("--round");
   });
 
   it("tick 的用法守卫：缺 --game 退出码 2，-h 列出四个开关", async () => {

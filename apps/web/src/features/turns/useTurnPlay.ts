@@ -17,7 +17,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { describeApiFailure } from "../../api/describeApiError";
 import { createAdvancePort } from "./advance";
-import { fetchActiveTurnJobs, removeActionOrder } from "./api";
+import { fetchActiveTurnJobs, removeRound } from "./api";
 import { EMPTY_DRAFT, type TurnDraft } from "./turnDraft";
 import { type DraftRequest, toRequest } from "./turnPlan";
 import { useSubmitAction } from "./useSubmitAction";
@@ -100,11 +100,11 @@ export function useTurnPlay(
   // 连点守卫放在 ref 里：state 要等下一次渲染才看得见。
   const running = useRef(false);
   const { mutateAsync: submit } = useSubmitAction(game, controlled.actorName);
-  /** 这一下把这一遍收尾了：按五步循环的最后一步把它删掉，下一遍重新开。 */
+  /** 这一下把这一轮收轮了：按五步循环的最后一步把它删掉，下一轮重新开。 */
   const closeIfDone = useCallback(
     async (result: AdvanceResult) => {
-      if (result.kind === "advanced" && result.closedOrderId !== undefined) {
-        await removeActionOrder(game, result.closedOrderId);
+      if (result.kind === "advanced" && result.closedRoundId !== undefined) {
+        await removeRound(game, result.closedRoundId);
       }
     },
     [game],
@@ -172,8 +172,8 @@ export function useTurnPlay(
         }
         if (result.kind === "idle") {
           collected.push(infoNotice(result.reason));
-        } else if (result.kind === "no-order") {
-          collected.push(infoNotice("这一局还没有顺位"));
+        } else if (result.kind === "no-round") {
+          collected.push(infoNotice("这一局还没有行动轮"));
         }
         await waitForActiveJobs(game);
         // 这一步改过世界：别人的动作会改我的候选，所以整片重读。

@@ -4,10 +4,10 @@ import type { Stats } from "@ai-trpg/engine/stats";
 import { sourcePoolOf, type Wearer } from "./effective";
 
 /**
- * 行动顺位排序：只算次序，不落库；快照与推进归 `../action-order`。
+ * 回合顺位排序：只算次序，不落库；回合顺位与推进归 `../round`。
  */
 
-export type ActionOrderCandidate = Wearer & {
+export type TurnOrderCandidate = Wearer & {
   readonly id: string;
   /** 本局内唯一的实体序号；并列兜底，关掉敏捷口径后也是唯一先后。 */
   readonly seq: number;
@@ -22,7 +22,7 @@ export type OrderedActor = {
 };
 
 export function orderActors(
-  actors: readonly ActionOrderCandidate[],
+  actors: readonly TurnOrderCandidate[],
   rules: GameplayRules = GAMEPLAY_RULES,
 ): OrderedActor[] {
   return orderActorsWith(
@@ -35,6 +35,6 @@ export function orderActors(
           .sources,
       })),
     },
-    rules.actionOrder,
+    rules.turnOrder,
   ).map(({ actorId, stats }) => ({ actorId, stats }));
 }

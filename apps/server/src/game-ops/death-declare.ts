@@ -1,6 +1,5 @@
 import type { Database } from "../db/pool";
 import { type TraceContext, traceEvent } from "../debug/trace";
-import { readActionOrder } from "../game/action-order/read";
 import { declareDeath } from "../game/deaths";
 import type { CorpseTaskState } from "../game/kernel/corpse-task";
 import type { DeathDeclaration, DeathReport, DeathTrigger } from "../game/kernel/death";
@@ -16,6 +15,7 @@ import {
   reconcileRevivedActors,
 } from "../game/persistence/death-declarations";
 import { getGameMeta } from "../game/persistence/games";
+import { readRound } from "../game/round/read";
 import type { Logger } from "../logging";
 import type { DeclaredDeath } from "./death-report";
 
@@ -95,8 +95,8 @@ export async function declareDeathsAfterAction(
     return { deaths: [] };
   }
 
-  // 触发它的那条顺位在宣布之前读：之后世界版本/时刻可能变化，但任务属于当时那一条。
-  const order = trigger === null ? null : await readActionOrder(db, gameId);
+  // 触发它的行动轮在宣布之前读：之后世界版本/时刻可能变化，但任务属于当时那一轮。
+  const round = trigger === null ? null : await readRound(db, gameId);
   const killed = trigger?.killed ?? [];
   const actionIndex = new Map(killed.map((item) => [item.actorId, item.actionIndex]));
   const causeByActor = new Map(killed.map((item) => [item.actorId, item.kind]));
@@ -111,7 +111,7 @@ export async function declareDeathsAfterAction(
       stageId: actor.stageId,
       triggerActorId: trigger?.actorId ?? null,
       triggerActorName: trigger?.actorName ?? null,
-      triggerOrderId: order?.id ?? null,
+      triggerRoundId: round?.id ?? null,
       triggerActionIndex: actionIndex.get(actor.id) ?? null,
       cause,
     };

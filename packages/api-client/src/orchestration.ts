@@ -1,14 +1,14 @@
 /**
  * 编排：一次推进要走哪几步。
  *
- * 次序归客户端（`docs/action-order.md`）；服务器只给快照与读数。两条约束：
+ * 次序归客户端（`docs/round.md`）；服务器只给快照与读数。两条约束：
  * 「该谁了」是名单——`line` 恒不超过一项，`lanes` 每条车道一项，推进只有一条路；
  * 舞台只在回合结果要求时推：推结果指定的那一处，没指定就是动手的那一处。
  *
- * 一轮的格式固定成一次请求一件事，客户端在两发之间重读：GET 拿快照与折出来的读数，
+ * 一个回合层动作固定成一次请求一件事，客户端在两发之间重读：GET 拿回合顺位与折出来的读数，
  * POST 做一件事。所以这里不需要在本地记任何进度——进度就是那份读数。
  *
- * 本模块不认识网络：读顺位、读舞台名单、跑一个回合由调用方以 `AdvancePort` 注入，
+ * 本模块不认识网络：读行动轮、读舞台名单、跑一个回合由调用方以 `AdvancePort` 注入，
  * 玩家端与开发期 CLI 各给自己的实现，规则只有这一份。
  */
 
@@ -22,7 +22,7 @@ import {
 } from "./job";
 import type { components, paths } from "./schema";
 
-export type ActionOrder = components["schemas"]["ActionOrder"];
+export type Round = components["schemas"]["Round"];
 
 /** 一个舞台的在场名单：定位用 id，名字只用来显示。 */
 export type StageRoster = components["schemas"]["GameStageMap"]["stages"][number];
@@ -59,9 +59,9 @@ export type EmptyOutcome = {
   stage?: { id: string; name: string };
 };
 
-/** 一次编排要用到的三件事：读当前顺位、读舞台名单、跑一个回合。 */
+/** 一次编排要用到的三件事：读当前行动轮、读舞台名单、跑一个回合。 */
 export type AdvancePort = {
-  readState: Reader<ActionOrder | null>;
+  readState: Reader<Round | null>;
   readStageMap: () => Promise<StageRoster[]>;
   runTurn: (request: TurnRequest) => Promise<Job>;
   /**
@@ -75,16 +75,16 @@ export type AdvancePort = {
 export type AdvanceStepKind = "empty" | "agent" | "stage" | "world";
 
 export type AdvanceResult =
-  | { kind: "no-order" }
+  | { kind: "no-round" }
   | { kind: "idle"; reason: string }
   | { kind: "player"; actorId: string; actorName: string }
   | {
       kind: "advanced";
       steps: AdvanceStepKind[];
       /**
-       * 这一下收尾了的话，收起的是哪一条：删除要 id，而收尾之后 `/current` 就读不到它。
+       * 这一下收轮的话，收起的是哪个行动轮：删除要 id，而收轮之后 `/current` 就读不到它。
        */
-      closedOrderId?: string;
+      closedRoundId?: string;
       /** 名单上轮到、但由人拿主意的人：批量推进跳过他们，不算失败。 */
       waiting?: { actorId: string; actorName: string }[];
       /** 推过的作业留下的落账后缺口。 */
@@ -123,22 +123,22 @@ function isStaleView(error: unknown): boolean {
 /**
  * 每个槽位都走过、world 还没收时，补一次 world 占位回合。
  *
- * 返回是否真的推了。占位回合不改世界内容，只把这一遍收掉；重复调用不会发生，
+ * 返回是否真的推了。占位回合不改世界内容，只收轮；重复调用不会发生，
  * 因为调用前先看读数上的 `worldTurnPending`。
  */
 async function runWorldIfPending(
   port: AdvancePort,
-  order: ActionOrder | null,
-): Promise<{ closedOrderId: string; notices: JobNotice[] } | null> {
-  if (order === null || order.status !== "active" || !order.worldTurnPending) {
+  round: Round | null,
+): Promise<{ closedRoundId: string; notices: JobNotice[] } | null> {
+  if (round === null || round.status !== "active" || !round.worldTurnPending) {
     return null;
   }
-  const job = await port.runTurn({ kind: "world", expectedVersion: order.gameVersion });
-  return { closedOrderId: order.id, notices: jobNoticesOf(job) };
+  const job = await port.runTurn({ kind: "world", expectedVersion: round.gameVersion });
+  return { closedRoundId: round.id, notices: jobNoticesOf(job) };
 }
 
 /** 名单上的一个人：`control` 与生死都是读出时补的当下事实。 */
-type NextActor = ActionOrder["nextActors"][number];
+type NextActor = Round["nextActors"][number];
 
 /** 舞台回合的请求：推进前重读，带最新视图版本（上一回合已改过世界）。 */
 async function stageTurnOf(
@@ -157,11 +157,11 @@ async function stageTurnOf(
 /** 推一个人：死者记空回合，其余交给 agent 决定，再按结果推他动手时所在的舞台。 */
 async function pushOne(
   port: AdvancePort,
-  order: ActionOrder,
+  round: Round,
   next: NextActor,
 ): Promise<{ steps: AdvanceStepKind[]; notices: JobNotice[] }> {
   if (!next.alive) {
-    const outcome = await port.runEmptyTurn([next.actorName], order.gameVersion);
+    const outcome = await port.runEmptyTurn([next.actorName], round.gameVersion);
     const steps: AdvanceStepKind[] = ["empty"];
     const notices: JobNotice[] = [];
     if (outcome.needsStage === true) {
@@ -181,7 +181,7 @@ async function pushOne(
   const agentJob = await port.runTurn({
     kind: "agent",
     actor: next.actorName,
-    expectedVersion: order.gameVersion,
+    expectedVersion: round.gameVersion,
   });
   const steps: AdvanceStepKind[] = ["agent"];
   const notices = jobNoticesOf(agentJob);
@@ -204,7 +204,7 @@ function settled(
   return {
     kind: "advanced",
     steps,
-    ...(closed === null ? {} : { closedOrderId: closed }),
+    ...(closed === null ? {} : { closedRoundId: closed }),
     ...(waiting === undefined || waiting.length === 0 ? {} : { waiting }),
     ...(notices.length === 0 ? {} : { notices: [...notices] }),
   };
@@ -231,18 +231,18 @@ export async function advanceEach(
 }
 
 async function advanceAllLanes(port: AdvancePort): Promise<AdvanceResult> {
-  const order = await port.readState();
-  if (order === null) {
-    return { kind: "no-order" };
+  const round = await port.readState();
+  if (round === null) {
+    return { kind: "no-round" };
   }
-  const closedFirst = await runWorldIfPending(port, order);
+  const closedFirst = await runWorldIfPending(port, round);
   if (closedFirst !== null) {
-    return settled(["world"], closedFirst.closedOrderId, undefined, closedFirst.notices);
+    return settled(["world"], closedFirst.closedRoundId, undefined, closedFirst.notices);
   }
-  if (order.status === "completed") {
-    return { kind: "idle", reason: "这一遍已收尾，开一条新的顺位" };
+  if (round.status === "completed") {
+    return { kind: "idle", reason: "这一轮已收轮，可以开下一轮" };
   }
-  if (order.nextActors.length === 0) {
+  if (round.nextActors.length === 0) {
     return { kind: "idle", reason: "名单上已经没人了" };
   }
 
@@ -250,7 +250,7 @@ async function advanceAllLanes(port: AdvancePort): Promise<AdvanceResult> {
   const waiting: { actorId: string; actorName: string }[] = [];
   const notices: JobNotice[] = [];
   // 每人之前重读：前面的人可能已经改过世界。这份名单只用来知道该问哪些车道。
-  for (const head of order.nextActors) {
+  for (const head of round.nextActors) {
     const current = await port.readState();
     if (current === null || current.status !== "active" || current.worldTurnPending) {
       break;
@@ -275,7 +275,7 @@ async function advanceAllLanes(port: AdvancePort): Promise<AdvanceResult> {
     steps.push("world");
     notices.push(...closed.notices);
   }
-  return settled(steps, closed?.closedOrderId ?? null, waiting, notices);
+  return settled(steps, closed?.closedRoundId ?? null, waiting, notices);
 }
 
 /**
@@ -302,7 +302,7 @@ export async function advanceAfterPlayer(
     steps.push("world");
     notices.push(...closed.notices);
   }
-  return settled(steps, closed?.closedOrderId ?? null, undefined, notices);
+  return settled(steps, closed?.closedRoundId ?? null, undefined, notices);
 }
 
 /**

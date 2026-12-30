@@ -111,7 +111,7 @@ export function stageTurnSerializationKey(gameId: string, stageId: string): stri
   return `${turnSerializationKeyPrefix(gameId)}stage:${stageId}`;
 }
 
-/** world 收尾单独一条车道；它是否该跑仍由编排的读数决定，键只防重复。 */
+/** world 占位回合单独一条车道；它是否该跑仍由编排的读数决定，键只防重复。 */
 export function worldTurnSerializationKey(gameId: string): string {
   return `${turnSerializationKeyPrefix(gameId)}world`;
 }

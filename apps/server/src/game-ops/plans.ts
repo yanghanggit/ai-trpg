@@ -8,7 +8,6 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
-import { readActionOrder } from "../game/action-order/read";
 import { applyActorPlan } from "../game/actor-plan";
 import type { ApplyActorPlanResult } from "../game/actor-plan/types";
 import { findActorByName } from "../game/actor-state/locate";
@@ -38,6 +37,7 @@ import {
 } from "../game/persistence/plans";
 import type { PlayerTurnRequest } from "../game/player/request";
 import { buildPlayerActorPlan } from "../game/player/turn";
+import { readRound } from "../game/round/read";
 import { findStage } from "../game/stage-state/locate";
 import { refreshAppearanceForStageEffects } from "./appearance";
 import { settleTurnDeaths } from "./death-after-turn";
@@ -375,7 +375,7 @@ async function executeActorPlanRecord(
 ): Promise<ActorTurnOutput> {
   const state = await getGameStateSlice(db, gameRef);
   const { actor } = actorOf(state, record.subjectId);
-  const order = await readActionOrder(db, state.game.id);
+  const round = await readRound(db, state.game.id);
   const claims = claimAdvances(state.game.id, [actor]);
   const trace = traceOf(state.game, "actor", record.meta);
   const auditSince = nameAuditSince();
@@ -408,8 +408,8 @@ async function executeActorPlanRecord(
     });
     const delivery = await readTurnDelivery(db, state.game.id);
     if (!applied.ok) {
-      if (order !== null) {
-        await recordDispatch({ trace, order, actorId: actor.id, actorName: actor.name });
+      if (round !== null) {
+        await recordDispatch({ trace, round, actorId: actor.id, actorName: actor.name });
       }
       return {
         ...delivery,
@@ -435,8 +435,8 @@ async function executeActorPlanRecord(
       applied.appearanceDue === true || settled.effectsChangedAppearance,
       services,
     );
-    if (order !== null) {
-      await recordDispatch({ trace, order, actorId: actor.id, actorName: actor.name });
+    if (round !== null) {
+      await recordDispatch({ trace, round, actorId: actor.id, actorName: actor.name });
     }
     return {
       ok: true,

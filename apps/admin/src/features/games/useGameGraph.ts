@@ -8,7 +8,7 @@ export type GameGraph = components["schemas"]["GameGraph"];
 export type GraphStage = GameGraph["stages"][number];
 export type GraphActor = GameGraph["actors"][number];
 export type GraphConnection = GameGraph["connections"][number];
-export type GraphOrder = GameGraph["order"];
+export type GraphRound = GameGraph["round"];
 
 /**
  * 图谱：上帝视角的实体索引。

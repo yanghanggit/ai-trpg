@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import type { GameView } from "../../features/games/useGameView";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
 import { gameViewFixtures } from "../../test/gameViews";
-import { equipmentFor, orderOnMe } from "../../test/stagePage";
+import { equipmentFor, roundOnMe } from "../../test/stagePage";
 import { draftWith } from "../../test/turnDrafts";
 import StagePage from "./StagePage";
 
@@ -16,7 +16,7 @@ describe("StagePage：换装与提示", () => {
         renderActions={() => null}
         renderHistory={() => null}
         equipment={equipment}
-        order={orderOnMe()}
+        round={roundOnMe()}
         play={{ pending: false, onStep: vi.fn() }}
       />,
     );
@@ -51,7 +51,7 @@ describe("StagePage：换装与提示", () => {
         renderActions={() => null}
         renderHistory={() => null}
         equipment={equipment}
-        order={orderOnMe()}
+        round={roundOnMe()}
         play={{ pending: false, onStep: vi.fn() }}
       />,
     );
@@ -77,7 +77,7 @@ describe("StagePage：换装与提示", () => {
         renderActions={() => null}
         renderHistory={() => null}
         equipment={equipment}
-        order={orderOnMe()}
+        round={roundOnMe()}
         play={{ pending: false, onStep: vi.fn() }}
         draft={draftWith({
           move: {
@@ -112,7 +112,7 @@ describe("StagePage：换装与提示", () => {
         renderActions={() => null}
         renderHistory={() => null}
         equipment={{ ...equipmentFor(), changed: true }}
-        order={orderOnMe()}
+        round={roundOnMe()}
         play={{ pending: false, onStep: vi.fn() }}
         draft={{
           actions: [
@@ -140,7 +140,7 @@ describe("StagePage：换装与提示", () => {
           ...equipment,
           error: { message: "这个角色不会换装：内容里没声明这个动作", kind: "rejected" },
         }}
-        order={orderOnMe()}
+        round={roundOnMe()}
       />,
     );
 
@@ -168,7 +168,7 @@ describe("StagePage：换装与提示", () => {
           ...equipmentFor(),
           error: { message: "无法连接服务端，请确认服务已启动且地址正确", kind: "unavailable" },
         }}
-        order={orderOnMe()}
+        round={roundOnMe()}
       />,
     );
 
@@ -186,7 +186,7 @@ describe("StagePage：换装与提示", () => {
         renderActions={() => null}
         renderHistory={() => null}
         equipment={equipment}
-        order={orderOnMe()}
+        round={roundOnMe()}
         play={{ pending: false, onStep }}
       />,
     );
@@ -201,7 +201,7 @@ describe("StagePage：换装与提示", () => {
         renderActions={() => null}
         renderHistory={() => null}
         equipment={{ ...equipmentFor(), changed: true }}
-        order={orderOnMe()}
+        round={roundOnMe()}
         play={{ pending: false, onStep }}
       />,
     );
@@ -216,7 +216,7 @@ describe("StagePage：换装与提示", () => {
         renderActions={() => null}
         renderHistory={() => null}
         equipment={equipmentFor()}
-        order={orderOnMe()}
+        round={roundOnMe()}
       />,
     );
 
@@ -236,7 +236,7 @@ describe("StagePage：换装与提示", () => {
         renderActions: () => null,
         renderHistory: () => null,
         equipment: equipmentFor(),
-        order: orderOnMe(),
+        round: roundOnMe(),
       };
       const { rerender } = render(<StagePage view={innFixtures.active} {...props} />);
 
@@ -272,7 +272,7 @@ describe("StagePage：换装与提示", () => {
           </button>
         )}
         equipment={equipmentFor()}
-        order={orderOnMe()}
+        round={roundOnMe()}
       />,
     );
 
@@ -296,7 +296,7 @@ describe("StagePage：换装与提示", () => {
           </button>
         )}
         equipment={equipmentFor()}
-        order={orderOnMe()}
+        round={roundOnMe()}
       />,
     );
 
@@ -343,7 +343,7 @@ describe("StagePage：换装与提示", () => {
           renderActions={() => null}
           renderHistory={() => null}
           equipment={equipment}
-          order={orderOnMe()}
+          round={roundOnMe()}
           play={{ pending: false, onStep: vi.fn() }}
         />,
       );

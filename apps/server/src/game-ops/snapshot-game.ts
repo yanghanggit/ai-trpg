@@ -9,10 +9,10 @@ import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
 import { messageAudienceOf } from "../game/kernel/audience";
 import { getGameMemories } from "../game/memory/store";
-import { listActionOrders, listActionOrderTurns } from "../game/persistence/action-orders";
 import { listActorControls } from "../game/persistence/actor-controls";
 import { listCorpseTasks } from "../game/persistence/corpse-tasks";
 import { listGameMessages } from "../game/persistence/game-messages";
+import { listRounds, listRoundTurns } from "../game/persistence/rounds";
 import { JobStore } from "../jobs/store";
 import { ACTIVE_JOB_STATUSES } from "../jobs/types";
 
@@ -67,13 +67,11 @@ export async function snapshotGame(
   const messages = await listGameMessages(db, slice.game.id);
   const state = { ...slice, messages };
   const memories = await getGameMemories(db, state.game.id);
-  const [actionOrders, actorControls] = await Promise.all([
-    listActionOrders(db, state.game.id),
+  const [rounds, actorControls] = await Promise.all([
+    listRounds(db, state.game.id),
     listActorControls(db, state.game.id),
   ]);
-  const actionOrderTurns = await Promise.all(
-    actionOrders.map((order) => listActionOrderTurns(db, order.id)),
-  );
+  const roundTurns = await Promise.all(rounds.map((round) => listRoundTurns(db, round.id)));
   const now = options.now ?? new Date();
   const session: SessionEvent[] = messages.map((message) => ({
     sequence: message.sequence,
@@ -106,12 +104,12 @@ export async function snapshotGame(
     ]),
   );
 
-  const actionOrderParts = actionOrders.map((order, index) => ({
-    status: order.status,
-    snapshot: order.snapshot,
-    createdAt: order.createdAt.toISOString(),
-    completedAt: order.completedAt === null ? null : order.completedAt.toISOString(),
-    turns: (actionOrderTurns[index] ?? []).map((turn) => ({
+  const roundParts = rounds.map((round, index) => ({
+    status: round.status,
+    snapshot: round.snapshot,
+    createdAt: round.createdAt.toISOString(),
+    completedAt: round.completedAt === null ? null : round.completedAt.toISOString(),
+    turns: (roundTurns[index] ?? []).map((turn) => ({
       kind: turn.kind,
       subjectId: turn.subjectId,
       subjectName: turn.subjectName,
@@ -131,7 +129,7 @@ export async function snapshotGame(
     parts: {
       "game.json": state.game as unknown as JsonValue,
       "messages.json": state.messages as unknown as JsonValue,
-      "action-orders.json": { orders: actionOrderParts } as unknown as JsonValue,
+      "rounds.json": { rounds: roundParts } as unknown as JsonValue,
       "actor-controls.json": {
         controls: actorControls.map((control) => ({
           actorId: control.actorId,

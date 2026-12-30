@@ -3,9 +3,6 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { openActionOrder } from "../src/game/action-order/open";
-import { readActionOrder } from "../src/game/action-order/read";
-import { recordEmptyTurn } from "../src/game/action-order/turns";
 import { applyActorPlan } from "../src/game/actor-plan";
 import { findActorByName } from "../src/game/actor-state/locate";
 import { actorTurnContext } from "../src/game/agents/actor-turn/context";
@@ -19,6 +16,9 @@ import { getGameState } from "../src/game/game-state";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";
 import { getGameMemories } from "../src/game/memory/store";
 import { appendStageMemory } from "../src/game/observations/direct";
+import { openRound } from "../src/game/round/open";
+import { readRound } from "../src/game/round/read";
+import { recordEmptyTurn } from "../src/game/round/turns";
 import { emptyTurn } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
@@ -67,7 +67,7 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     const state = await getGameState(handle.db, game);
     expect(state.game.clock).toBe(0);
 
-    const order = await openActionOrder(handle.db, state);
+    const order = await openRound(handle.db, state);
     expect(order.gameClock).toBe(0);
     const keeper = await actorOf(game, "守烬人");
 
@@ -103,7 +103,7 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     });
 
     // 勾格与落账在同一次提交里：落账那次已经把这一格勾掉，被拒的那次没有再添一笔。
-    const orderAfter = await readActionOrder(handle.db, state.game.id);
+    const orderAfter = await readRound(handle.db, state.game.id);
     expect(orderAfter?.slots[0]?.acted).toBe(true);
     expect(orderAfter?.gameClock).toBe(1);
   });
@@ -133,7 +133,7 @@ describe.skipIf(!testDatabaseUrl)("game clock", () => {
     expect(await clockOf(game)).toBe(1);
 
     await expect(emptyTurn(handle.db, game, { actors: [keeper.name] })).rejects.toThrow(
-      "没有进行中的行动顺位",
+      "没有进行中的行动轮",
     );
     expect(await clockOf(game)).toBe(1);
   });

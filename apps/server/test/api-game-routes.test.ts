@@ -480,11 +480,11 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(created.statusCode).toBe(200);
     const opened = await app.inject({
       method: "POST",
-      url: `/api/v1/games/${slug}/action-orders`,
+      url: `/api/v1/games/${slug}/rounds`,
       headers: auth,
     });
     expect(opened.statusCode).toBe(200);
-    const order = (opened.json() as { order: { slots: { actorName: string }[] } }).order;
+    const order = (opened.json() as { round: { slots: { actorName: string }[] } }).round;
     const firstActor = order.slots[0]?.actorName ?? "温娜";
 
     const turnRequests = [
@@ -538,10 +538,10 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
     const opened = await app.inject({
       method: "POST",
-      url: `/api/v1/games/${slug}/action-orders`,
+      url: `/api/v1/games/${slug}/rounds`,
       headers: auth,
     });
-    const order = (opened.json() as { order: { slots: { actorName: string }[] } }).order;
+    const order = (opened.json() as { round: { slots: { actorName: string }[] } }).round;
     const names = order.slots.map((entry) => entry.actorName);
     const emptyResponse = await app.inject({
       method: "POST",
@@ -586,13 +586,13 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       job: { kind: "turn.world", status: "succeeded", result: { ok: true } },
     });
 
-    // world 落账 = 这一遍收尾：current 不再有进行中的那一条，而按 id 读它已完成。
+    // world 落账 = 这一轮收轮：current 不再有进行中的那一个，而按 id 读它已收轮。
     const current = await app.inject({
       method: "GET",
-      url: `/api/v1/games/${slug}/action-orders/current`,
+      url: `/api/v1/games/${slug}/rounds/current`,
       headers: auth,
     });
-    expect(current.json()).toMatchObject({ order: null });
+    expect(current.json()).toMatchObject({ round: null });
 
     const state = await app.inject({
       method: "GET",
@@ -739,7 +739,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       }[];
       connections: { fromStageId: string; toStageId: string; passage: string }[];
       actors: { id: string; stageId: string; hp: number; maxHp: number }[];
-      order: unknown;
+      round: unknown;
       messages?: unknown;
       visits?: unknown;
       player?: unknown;
@@ -770,8 +770,8 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     ).toBe(true);
     expect(before.actors.every((actor) => actor.hp <= actor.maxHp)).toBe(true);
 
-    // 没有进行中的顺位就是 null，不是空对象或空数组。
-    expect(before.order).toBeNull();
+    // 没有进行中的行动轮就是 null，不是空对象或空数组。
+    expect(before.round).toBeNull();
     // 无界的运行时集合不进来：事件流随长局增长，player 与世界级提示词不是图谱要的。
     expect(before).not.toHaveProperty("messages");
     expect(before).not.toHaveProperty("visits");
@@ -779,21 +779,21 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
     const opened = await app.inject({
       method: "POST",
-      url: `/api/v1/games/${SLUG}/action-orders`,
+      url: `/api/v1/games/${SLUG}/rounds`,
       headers: auth,
     });
     expect(opened.statusCode).toBe(200);
-    const orderId = (opened.json() as { order: { id: string } }).order.id;
+    const roundId = (opened.json() as { round: { id: string } }).round.id;
 
-    const withOrder = await app.inject({
+    const withRound = await app.inject({
       method: "GET",
       url: `/api/v1/games/${SLUG}/graph`,
       headers: auth,
     });
-    expect(withOrder.statusCode).toBe(200);
-    expect(withOrder.json()).toMatchObject({
-      order: {
-        id: orderId,
+    expect(withRound.statusCode).toBe(200);
+    expect(withRound.json()).toMatchObject({
+      round: {
+        id: roundId,
         status: "active",
         layout: "line",
         nextActors: expect.arrayContaining([
@@ -805,7 +805,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
 
     await app.inject({
       method: "DELETE",
-      url: `/api/v1/games/${SLUG}/action-orders/${orderId}`,
+      url: `/api/v1/games/${SLUG}/rounds/${roundId}`,
       headers: auth,
     });
   });
@@ -1666,7 +1666,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(canceled.json()).toMatchObject({ outcome: "canceled", job: { status: "canceled" } });
   });
 
-  it("OpenAPI 收录动作、顺位与轨迹端点", async () => {
+  it("OpenAPI 收录动作、行动轮与轨迹端点", async () => {
     const response = await app.inject({ method: "GET", url: "/openapi.json" });
     const paths = response.json().paths as Record<string, unknown>;
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/actors/{actor}/actions");
@@ -1677,8 +1677,8 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/appearance/jobs");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/turns/deaths/jobs");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/corpse-tasks");
-    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders");
-    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/action-orders/{order}/complete");
+    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/rounds");
+    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/rounds/{round}/complete");
     expect(Object.keys(paths)).toContain("/api/v1/traces");
     expect(Object.keys(paths)).toContain("/api/v1/jobs");
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/story");

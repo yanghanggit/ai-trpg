@@ -23,8 +23,8 @@ export type Sheet =
   | { kind: "settings" }
   | { kind: "menu" }
   | { kind: "deck" }
-  // 顺位投影：打开时的画布决定 `surface`。
-  | { kind: "orderProjection"; surface: "stage" | "world" }
+  // 回合顺位投影：打开时的画布决定 `surface`。
+  | { kind: "turnOrderProjection"; surface: "stage" | "world" }
   | { kind: "exit"; node: MapNode }
   | { kind: "zone"; zone: GameView["stage"]["zones"][number] }
   | { kind: "gate"; gate: GameView["stage"]["gates"][number] }

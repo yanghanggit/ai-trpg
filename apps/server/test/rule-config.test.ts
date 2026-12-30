@@ -58,7 +58,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
       ...TEST_WORLD,
       gameplayRules: {
         strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: false } },
-        actionOrder: { plugin: "agility-order", version: 1, params: { enabled: false } },
+        turnOrder: { plugin: "agility-order", version: 1, params: { enabled: false } },
       },
     };
     const created = await createGame(handle.db, {
@@ -69,7 +69,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
     expect(await rulesOf(created.game.id)).toEqual({
       ...GAMEPLAY_RULES,
       strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: false } },
-      actionOrder: { plugin: "agility-order", version: 1, params: { enabled: false } },
+      turnOrder: { plugin: "agility-order", version: 1, params: { enabled: false } },
     });
   });
 

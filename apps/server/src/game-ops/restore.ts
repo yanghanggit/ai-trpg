@@ -1,8 +1,8 @@
 /**
  * 从快照读档：源局自动放弃隐藏，另建一局可继续推进的游戏。
  *
- * 还原世界状态、事件流、记忆、行动顺位与回合账、角色控制绑定；作业不还原。
- * 旧快照缺顺位或绑定 parts 时按原口径：无顺位、绑回默认可控角色。
+ * 还原世界状态、事件流、记忆、行动轮与回合账、角色控制绑定；作业不还原。
+ * 旧快照缺行动轮或绑定 parts 时按原口径：没有行动轮、绑回默认可控角色。
  */
 
 import { randomUUID } from "node:crypto";
@@ -13,8 +13,6 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "../db/pool";
 import {
-  actionOrders,
-  actionOrderTurns,
   actorControls,
   actorItems,
   actors,
@@ -24,6 +22,8 @@ import {
   gameMessages,
   gamePlayers,
   games,
+  rounds,
+  roundTurns,
   stageItems,
   stagePassages,
   stages,
@@ -35,7 +35,6 @@ import { type JsonValue, listSnapshots, loadSnapshot, type Snapshot } from "../d
 import { resolveSlug } from "../game/create-game/slug";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
-import type { ActionOrderSnapshot } from "../game/kernel/action-order";
 import type {
   CarriedActionKind,
   DeclaredActionKind,
@@ -48,6 +47,7 @@ import { type EquipmentSlots, ITEM_KINDS } from "../game/kernel/item-kinds";
 import type { Item } from "../game/kernel/item-state";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { WorldActionKind } from "../game/kernel/plan/world";
+import type { TurnOrderSnapshot } from "../game/kernel/round";
 import type { StatusEffect } from "../game/kernel/status-effects";
 import type { FunctionPrompts } from "../game/kernel/world-function";
 import type { AgentMemoryState } from "../game/memory/types";
@@ -222,16 +222,16 @@ const stateSchema = z.object({
 type SnapshotState = z.infer<typeof stateSchema>;
 type SnapshotItem = z.infer<typeof itemSchema>;
 
-const actionOrderSlotSchema = z.object({
+const roundSlotSchema = z.object({
   actorId: uuid,
   actorName: z.string().min(1),
   stats: statsSchema,
 });
 
-const actionOrderSnapshotSchema = z.discriminatedUnion("layout", [
+const turnOrderSnapshotSchema = z.discriminatedUnion("layout", [
   z.object({
     layout: z.literal("line"),
-    slots: z.array(actionOrderSlotSchema),
+    slots: z.array(roundSlotSchema),
   }),
   z.object({
     layout: z.literal("lanes"),
@@ -239,13 +239,13 @@ const actionOrderSnapshotSchema = z.discriminatedUnion("layout", [
       z.object({
         stageId: uuid,
         stageName: z.string().min(1),
-        slots: z.array(actionOrderSlotSchema),
+        slots: z.array(roundSlotSchema),
       }),
     ),
   }),
 ]);
 
-const actionOrderTurnSchema = z.object({
+const roundTurnSchema = z.object({
   kind: z.enum(["actor", "empty", "stage", "world"]),
   subjectId: z.string().min(1),
   subjectName: z.string().min(1),
@@ -254,15 +254,15 @@ const actionOrderTurnSchema = z.object({
   at: moment,
 });
 
-const actionOrderSchema = z.object({
+const roundSchema = z.object({
   status: z.enum(["active", "completed"]),
-  snapshot: actionOrderSnapshotSchema,
+  snapshot: turnOrderSnapshotSchema,
   createdAt: moment,
   completedAt: moment.nullable(),
-  turns: z.array(actionOrderTurnSchema),
+  turns: z.array(roundTurnSchema),
 });
 
-const actionOrdersPartSchema = z.object({ orders: z.array(actionOrderSchema) });
+const roundsPartSchema = z.object({ rounds: z.array(roundSchema) });
 
 const actorControlSchema = z.object({
   actorId: uuid,
@@ -272,7 +272,7 @@ const actorControlSchema = z.object({
 
 const actorControlsPartSchema = z.object({ controls: z.array(actorControlSchema) });
 
-type SnapshotActionOrder = z.infer<typeof actionOrderSchema>;
+type SnapshotRound = z.infer<typeof roundSchema>;
 type SnapshotActorControl = z.infer<typeof actorControlSchema>;
 
 const memorySchema = z.object({
@@ -356,7 +356,7 @@ export async function restoreSnapshotOp(
   const snapshot = await loadSnapshot(found.path);
   const state = parseState(snapshot);
   const memories = parseMemories(snapshot);
-  const snapshotOrders = parseActionOrders(snapshot);
+  const snapshotRounds = parseRounds(snapshot);
   const snapshotControls = parseActorControls(snapshot);
   const now = options.now ?? new Date();
 
@@ -656,20 +656,20 @@ export async function restoreSnapshotOp(
       }
     }
 
-    for (const order of snapshotOrders) {
-      const orderId = randomUUID();
-      await tx.insert(actionOrders).values({
-        id: orderId,
+    for (const round of snapshotRounds) {
+      const roundId = randomUUID();
+      await tx.insert(rounds).values({
+        id: roundId,
         gameId,
-        layout: order.snapshot.layout,
-        status: order.status,
-        snapshot: remapActionOrderSnapshot(order.snapshot, remap),
-        createdAt: new Date(order.createdAt),
-        completedAt: order.completedAt === null ? null : new Date(order.completedAt),
+        layout: round.snapshot.layout,
+        status: round.status,
+        snapshot: remapTurnOrderSnapshot(round.snapshot, remap),
+        createdAt: new Date(round.createdAt),
+        completedAt: round.completedAt === null ? null : new Date(round.completedAt),
       });
-      const turnRows = order.turns.map((turn) => ({
+      const turnRows = round.turns.map((turn) => ({
         id: randomUUID(),
-        orderId,
+        roundId,
         kind: turn.kind,
         subjectId: turn.kind === "world" ? turn.subjectId : remap(turn.subjectId),
         subjectName: turn.subjectName,
@@ -678,7 +678,7 @@ export async function restoreSnapshotOp(
         at: new Date(turn.at),
       }));
       for (const chunk of chunked(turnRows, 200)) {
-        await tx.insert(actionOrderTurns).values(chunk);
+        await tx.insert(roundTurns).values(chunk);
       }
     }
 
@@ -771,17 +771,17 @@ function parseFailure(prefix: string, error: z.ZodError): string {
   return `${prefix}${where}`;
 }
 
-/** 缺这份 part 时视为无顺位（旧快照兼容）。 */
-function parseActionOrders(snapshot: Snapshot): SnapshotActionOrder[] {
-  const raw = snapshot.parts["action-orders.json"];
+/** 缺这份 part 时视为没有行动轮。 */
+function parseRounds(snapshot: Snapshot): SnapshotRound[] {
+  const raw = snapshot.parts["rounds.json"];
   if (raw === undefined) {
     return [];
   }
-  const parsed = actionOrdersPartSchema.safeParse(raw);
+  const parsed = roundsPartSchema.safeParse(raw);
   if (!parsed.success) {
-    throw new GameError("invalid_state", parseFailure("快照里的行动顺位不合法", parsed.error));
+    throw new GameError("invalid_state", parseFailure("快照里的行动轮不合法", parsed.error));
   }
-  return parsed.data.orders;
+  return parsed.data.rounds;
 }
 
 /** 缺这份 part 时返回 null，恢复时绑回默认可控角色（旧快照兼容）。 */
@@ -797,10 +797,10 @@ function parseActorControls(snapshot: Snapshot): SnapshotActorControl[] | null {
   return parsed.data.controls;
 }
 
-function remapActionOrderSnapshot(
-  snapshot: SnapshotActionOrder["snapshot"],
+function remapTurnOrderSnapshot(
+  snapshot: SnapshotRound["snapshot"],
   remap: (old: string) => string,
-): ActionOrderSnapshot {
+): TurnOrderSnapshot {
   if (snapshot.layout === "line") {
     return {
       layout: "line",
@@ -809,7 +809,7 @@ function remapActionOrderSnapshot(
         actorName: slot.actorName,
         stats: slot.stats,
       })),
-    } as ActionOrderSnapshot;
+    } as TurnOrderSnapshot;
   }
   return {
     layout: "lanes",
@@ -822,7 +822,7 @@ function remapActionOrderSnapshot(
         stats: slot.stats,
       })),
     })),
-  } as ActionOrderSnapshot;
+  } as TurnOrderSnapshot;
 }
 
 /** 分叉不沿用任何 id：两局的实体引用不能混。 */

@@ -1,19 +1,19 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
-import { gameOrders } from "../../mock/fixtures/game";
+import { gameRounds } from "../../mock/fixtures/game";
 import { gameViewFixtures } from "../../test/gameViews";
-import { chooseFromMenu, equipmentFor, orderAt, orderOnMe, renderGame } from "../../test/stagePage";
+import { chooseFromMenu, equipmentFor, renderGame, roundAt, roundOnMe } from "../../test/stagePage";
 import StagePage from "./StagePage";
 
 describe("StagePage：回合与按键", () => {
   it("运行键的字永远是「谁 + 做什么」：名字取自本舞台，取不到写 ??", () => {
     const play = { pending: false, onStep: vi.fn() };
-    const crow = gameOrders["dark-fantasy:crow-grave"]?.graveyard;
+    const crow = gameRounds["dark-fantasy:crow-grave"]?.graveyard;
     const { rerender } = render(
       <StagePage
         view={gameViewFixtures.active}
-        order={orderAt(crow, "a2")}
+        round={roundAt(crow, "a2")}
         play={play}
         renderActions={() => null}
         renderHistory={() => null}
@@ -26,7 +26,7 @@ describe("StagePage：回合与按键", () => {
     rerender(
       <StagePage
         view={gameViewFixtures.active}
-        order={orderAt(crow, "a1")}
+        round={roundAt(crow, "a1")}
         play={play}
         renderActions={() => null}
         renderHistory={() => null}
@@ -40,14 +40,14 @@ describe("StagePage：回合与按键", () => {
     rerender(
       <StagePage
         view={gameViewFixtures.active}
-        order={null}
+        round={null}
         play={play}
         renderActions={() => null}
         renderHistory={() => null}
       />,
     );
-    // 顺位还没跑起来：实话实说，用中性灰。
-    expect(screen.getByRole("button", { name: "顺位没跑起来" })).toHaveClass("play-fab--idle");
+    // 行动轮还没跑起来：实话实说，用中性灰。
+    expect(screen.getByRole("button", { name: "行动轮没跑起来" })).toHaveClass("play-fab--idle");
   });
 
   it("一次按下就是一步：轮到我自己时写「我 + 要做什么」", () => {
@@ -57,7 +57,7 @@ describe("StagePage：回合与按键", () => {
         view={innFixtures.active}
         renderActions={() => null}
         renderHistory={() => null}
-        order={orderOnMe()}
+        round={roundOnMe()}
         play={{ pending: false, onStep }}
       />,
     );
@@ -78,7 +78,7 @@ describe("StagePage：回合与按键", () => {
       />,
     );
 
-    const key = screen.getByRole("button", { name: "顺位没跑起来" });
+    const key = screen.getByRole("button", { name: "行动轮没跑起来" });
     expect(document.querySelector(".play-fab__ripple")).toBeNull();
     fireEvent.click(key);
     expect(document.querySelector(".play-fab__ripple")).not.toBeNull();
@@ -90,7 +90,7 @@ describe("StagePage：回合与按键", () => {
     render(
       <StagePage
         view={innFixtures.active}
-        order={orderAt(gameOrders["dark-fantasy:broken-bridge-inn"]?.active, "w1")}
+        round={roundAt(gameRounds["dark-fantasy:broken-bridge-inn"]?.active, "w1")}
         equipment={equipment}
         play={{ pending: false, onStep: vi.fn() }}
         renderActions={() => null}
@@ -114,7 +114,7 @@ describe("StagePage：回合与按键", () => {
     render(
       <StagePage
         view={innFixtures.active}
-        order={orderOnMe()}
+        round={roundOnMe()}
         equipment={equipment}
         play={{ pending: false, onStep: vi.fn() }}
         renderActions={() => null}

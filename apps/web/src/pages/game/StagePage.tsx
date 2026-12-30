@@ -75,7 +75,7 @@ export default function StagePage({
   renderActions,
   renderSaves,
   notice,
-  order,
+  round,
   play,
   equipment,
   actions,
@@ -90,7 +90,7 @@ export default function StagePage({
   revealNames = false,
   revealStageNames = false,
   npcFullInfo = false,
-  showOrderProjectionOnMap = false,
+  showTurnOrderProjectionOnMap = false,
   events,
   eventsSuspended = false,
 }: StagePageProps) {
@@ -159,14 +159,14 @@ export default function StagePage({
   const wornSlots = wornSlotsOf(viewer);
   /** 这一按会推谁：`lanes` 下可能好几个，名字按我的视角写在 `describeStep` 里。 */
   const stepView = describeStep(
-    order?.nextActors,
+    round?.nextActors,
     stage.actors,
     trueNames?.ofAnyActorLabel ?? null,
   );
   const selfActor = stage.actors.find((actor) => actor.self);
   const selfLabel = selfLabelOf(view);
   /** 现在是不是我的回合：换装草稿也只在轮到自己时才动。 */
-  const myTurn = order?.nextActors.some((next) => next.actorId === viewer.actorId) ?? false;
+  const myTurn = round?.nextActors.some((next) => next.actorId === viewer.actorId) ?? false;
   /** 换装草稿有净变化：占唯一的非对话名额，与走/拾取互斥。 */
   const wearChanged = equipment?.changed === true;
   /** 卡与牌的定位：放在这一层是因为画布会随「舞台 ⇄ 世界地图」卸载。 */
@@ -278,7 +278,7 @@ export default function StagePage({
    */
   const playParts = myTurn ? [selfLabel, ...plan.parts] : stepView.parts;
   const playHint = myTurn ? plan.hint : stepView.hint;
-  /** 圆键的颜色：我的回合 / 推动下一位 / 顺位没跑起来。 */
+  /** 圆键的颜色：我的回合 / 推动下一位 / 行动轮没跑起来。 */
   const playTone = myTurn ? "mine" : stepView.idle ? "idle" : "next";
 
   const { unread, markRead } = useUnreadMessages(view.messageCursor);
@@ -583,20 +583,20 @@ export default function StagePage({
             </button>
           )}
 
-          {/* 右上角：顺位投影 + 舞台 ⇄ 世界地图。钉在画布上，不随世界平移。 */}
+          {/* 右上角：回合顺位投影 + 舞台 ⇄ 世界地图。钉在画布上，不随世界平移。 */}
           <div className="canvas-tools">
-            {canvasView === "stage" || showOrderProjectionOnMap ? (
+            {canvasView === "stage" || showTurnOrderProjectionOnMap ? (
               <button
                 type="button"
                 className="canvas-switch"
                 onClick={() =>
                   open({
-                    kind: "orderProjection",
+                    kind: "turnOrderProjection",
                     surface: canvasView === "map" ? "world" : "stage",
                   })
                 }
               >
-                行动顺位
+                回合顺位
               </button>
             ) : null}
             <button
@@ -650,7 +650,7 @@ export default function StagePage({
           <StageSheets
             sheets={sheets}
             view={view}
-            order={order}
+            round={round}
             equipment={equipment}
             deck={deck}
             cards={cards.byId}

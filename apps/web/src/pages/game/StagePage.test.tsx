@@ -4,15 +4,15 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { EMPTY_DRAFT } from "../../features/turns/turnDraft";
 import { innFixtures } from "../../mock/fixtures/brokenBridgeInn";
-import { gameOrders } from "../../mock/fixtures/game";
+import { gameRounds } from "../../mock/fixtures/game";
 import { gameViewFixtures } from "../../test/gameViews";
 import {
   handCard,
   openMap,
-  orderAt,
-  orderOnMeInView,
-  orderWithLanes,
   renderGame,
+  roundAt,
+  roundOnMeInView,
+  roundWithLanes,
 } from "../../test/stagePage";
 import { draftWith } from "../../test/turnDrafts";
 import StagePage from "./StagePage";
@@ -67,8 +67,8 @@ describe("StagePage", () => {
       />,
     );
 
-    // 顶部让出来之后，播放只留右下角这一颗；没有顺位时一下直推。
-    const key = screen.getByRole("button", { name: "顺位没跑起来" });
+    // 顶部让出来之后，播放只留右下角这一颗；没有行动轮时一下直推。
+    const key = screen.getByRole("button", { name: "行动轮没跑起来" });
     fireEvent.click(key);
     expect(onStep).toHaveBeenCalledTimes(1);
 
@@ -81,7 +81,7 @@ describe("StagePage", () => {
         renderHistory={() => null}
       />,
     );
-    expect(screen.getByRole("button", { name: "顺位没跑起来" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "行动轮没跑起来" })).toBeDisabled();
   });
 
   it("地图只画已知的地方：没走过、也没有路的地方不出现", () => {
@@ -168,7 +168,7 @@ describe("StagePage", () => {
 
   it("改名：记下直接写自己的认知，提交的是目标序号，这一层随即关掉", () => {
     const add = vi.fn();
-    renderGame("active", { addIdentity: add, order: orderOnMeInView() });
+    renderGame("active", { addIdentity: add, round: roundOnMeInView() });
 
     fireEvent.click(screen.getByRole("button", { name: /NPC\s*收尸人卡尔/ }));
     fireEvent.click(
@@ -198,7 +198,7 @@ describe("StagePage", () => {
           displayLabel: "未探明地点",
         },
       }),
-      order: orderAt(gameOrders["dark-fantasy:crow-grave"]?.graveyard, "a2"),
+      round: roundAt(gameRounds["dark-fantasy:crow-grave"]?.graveyard, "a2"),
       play: { pending: false, onStep: vi.fn() },
     });
 
@@ -209,7 +209,7 @@ describe("StagePage", () => {
 
   it("不是一个角色在推：几个车道各写一个人，名字按我的视角给", () => {
     renderGame("active", {
-      order: orderWithLanes(gameOrders["dark-fantasy:crow-grave"]?.graveyard, [
+      round: roundWithLanes(gameRounds["dark-fantasy:crow-grave"]?.graveyard, [
         { actorId: "a2", laneId: "st1" },
         { actorId: "x9", laneId: "st2" },
         { actorId: "y8", laneId: "st3" },
@@ -224,7 +224,7 @@ describe("StagePage", () => {
 
   it("我在名单里：键上只有我的这一回合，不带别人的车道", () => {
     renderGame("active", {
-      order: orderWithLanes(gameOrders["dark-fantasy:crow-grave"]?.graveyard, [
+      round: roundWithLanes(gameRounds["dark-fantasy:crow-grave"]?.graveyard, [
         { actorId: "a1", laneId: "st1" },
         { actorId: "x9", laneId: "st2" },
       ]),

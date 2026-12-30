@@ -126,7 +126,7 @@ export const TEST_WORLD: World = {
       hp: 12,
       // 默认可控角色：测试世界恰好一个，建局时玩家端的绑定落到他身上。
       isDefaultPlayerActor: true,
-      // 伤害由源属性换算；敏捷用于行动顺位排序。
+      // 伤害由源属性换算；敏捷用于行动轮排序。
       // 格挡来自装备终值：斗篷的 2 点。
       stats: { maxHp: 12, strength: 6, wisdom: 2, agility: 4, damage: 0, block: 0 },
       equipment: { weapon: "cracked-blade", armor: "burnt-wool-cloak" },

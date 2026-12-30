@@ -4,15 +4,15 @@ import type { QueueRow, StageExit, StageView } from "./types";
 /**
  * 图谱的读法：把契约里的两张平表拼成「世界 → 舞台 → actor」三层。
  *
- * 只做投影，不做判定：次序只读 `order.slots` 的下标，不自己按敏捷重排；谁在场只看 `stageId`。
+ * 只做投影，不做判定：次序只读 `round.slots` 的下标，不自己按敏捷重排；谁在场只看 `stageId`。
  * 这些函数都是纯的，所以能在 node 环境里直接断言（后台的页面测试不引 jsdom）。
  */
 
-/** 顺位：名次、走过没有、控制方、是否已死都在服务端算好了。 */
+/** 回合顺位：名次、走过没有、控制方、是否已死都在服务端算好了。 */
 export function queueRows(graph: GameGraph): QueueRow[] {
   // 「下一个」是名单：图上标出名单上的所有人。
-  const nextActorIds = new Set(graph.order?.nextActors.map((next) => next.actorId) ?? []);
-  return (graph.order?.slots ?? []).map((slot, index) => ({
+  const nextActorIds = new Set(graph.round?.nextActors.map((next) => next.actorId) ?? []);
+  return (graph.round?.slots ?? []).map((slot, index) => ({
     actorId: slot.actorId,
     name: slot.actorName,
     position: index + 1,
@@ -64,11 +64,11 @@ export function connectionPairs(graph: GameGraph): ConnectionPair[] {
 /**
  * 这个 actor 还活着吗。
  *
- * 顺位上有权威答案（服务端判的 `alive`），顺位外的人只能看血——两处口径都写在这一个函数里，
+ * 回合顺位上有权威答案（服务端判的 `alive`），回合顺位外的人只能看血——两处口径都写在这一个函数里，
  * 免得多一个地方自己判一遍，日后分叉。
  */
 export function actorIsAlive(graph: GameGraph, actor: GameGraph["actors"][number]): boolean {
-  const slot = graph.order?.slots.find((item) => item.actorId === actor.id);
+  const slot = graph.round?.slots.find((item) => item.actorId === actor.id);
   return slot?.alive ?? actor.hp > 0;
 }
 
@@ -113,9 +113,9 @@ export function describeCensus(census: StageCensus): string {
   return census.dead === 0 ? `活 ${census.alive}` : `活 ${census.alive} / 死 ${census.dead}`;
 }
 
-/** 顺位上的下一个人站在哪个舞台：世界图上高亮它，回答「轮到谁、在哪儿」。 */
+/** 回合顺位上的下一个人站在哪个舞台：世界图上高亮它，回答「轮到谁、在哪儿」。 */
 export function nextStageId(graph: GameGraph): string | undefined {
-  const actorId = graph.order?.nextActors[0]?.actorId;
+  const actorId = graph.round?.nextActors[0]?.actorId;
   if (actorId === undefined) {
     return undefined;
   }
@@ -123,7 +123,7 @@ export function nextStageId(graph: GameGraph): string | undefined {
 }
 
 /**
- * 舞台第二层：根是舞台，actor 按顺位名次排；不在顺位上的人（顺位没开、或顺位开出后才到场）
+ * 舞台第二层：根是舞台，actor 按回合顺位名次排；不在回合顺位上的人（回合顺位没开、或回合顺位开出后才到场）
  * 按实体序号接在后面——顺序必须确定，否则每次刷新节点会跳。
  */
 export function stageView(graph: GameGraph, stageId: string): StageView | undefined {
@@ -183,7 +183,7 @@ export function describePassage(exit: StageExit): string {
   return `与${exit.stage.name}：去${label(exit.out)}，来${label(exit.in)}`;
 }
 
-/** 一个 actor 在顺位上的位置；不在顺位上就是 `undefined`。 */
+/** 一个 actor 在回合顺位上的位置；不在回合顺位上就是 `undefined`。 */
 export function actorInQueue(graph: GameGraph, actorId: string): QueueRow | undefined {
   return queueRows(graph).find((row) => row.actorId === actorId);
 }

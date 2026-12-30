@@ -1,14 +1,14 @@
 import { setDebugDetails, useDebugDetails } from "../../../features/viewer/useDebugDetails";
 import { setNpcFullInfo, useNpcFullInfo } from "../../../features/viewer/useNpcFullInfo";
-import {
-  setOrderProjectionOnMap,
-  useOrderProjectionOnMap,
-} from "../../../features/viewer/useOrderProjectionOnMap";
 import { setRevealNames, useRevealNames } from "../../../features/viewer/useRevealNames";
 import {
   setRevealStageNames,
   useRevealStageNames,
 } from "../../../features/viewer/useRevealStageNames";
+import {
+  setTurnOrderProjectionOnMap,
+  useTurnOrderProjectionOnMap,
+} from "../../../features/viewer/useTurnOrderProjectionOnMap";
 import Dialog from "./Dialog";
 
 /**
@@ -18,7 +18,7 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
   const debugDetails = useDebugDetails();
   const revealNames = useRevealNames();
   const revealStageNames = useRevealStageNames();
-  const orderProjectionOnMap = useOrderProjectionOnMap();
+  const turnOrderProjectionOnMap = useTurnOrderProjectionOnMap();
   const npcFullInfo = useNpcFullInfo();
 
   return (
@@ -40,13 +40,13 @@ export default function SettingsDialog({ onClose }: { onClose: () => void }) {
           checked={revealStageNames}
           onChange={setRevealStageNames}
           label="显示没去过的舞台真名"
-          note="通路、移动计划、世界地图、行动顺位、记录与事件弹窗改用世界里的舞台名；没去过的也写真名，关着只写「未探明地点」或「别处」。"
+          note="通路、移动计划、世界地图、回合顺位、记录与事件弹窗改用世界里的舞台名；没去过的也写真名，关着只写「未探明地点」或「别处」。"
         />
         <Toggle
-          checked={orderProjectionOnMap}
-          onChange={setOrderProjectionOnMap}
-          label="在世界地图显示行动顺位"
-          note="世界地图画布右上角多一颗「行动顺位」：line 看全场一条线，lanes 看整棵树。"
+          checked={turnOrderProjectionOnMap}
+          onChange={setTurnOrderProjectionOnMap}
+          label="在世界地图显示回合顺位"
+          note="世界地图画布右上角多一颗「回合顺位」：line 看全场一条线，lanes 看整棵树。"
         />
         <Toggle
           checked={npcFullInfo}

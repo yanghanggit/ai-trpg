@@ -102,7 +102,7 @@ export function createJobRegistry(deps: GameJobDeps): JobRegistry {
 /**
  * 一条作业的对外视图：状态、失败原因与结果摘要；不暴露 payload 与租约字段。
  *
- * 时间在这一层就转成 ISO 字符串，与其它投影（行动顺位、事件流）同一口径：
+ * 时间在这一层就转成 ISO 字符串，与其它投影（行动轮、事件流）同一口径：
  * 客户端拿到的 JSON 不该出现只在服务端成立的 `Date`。
  */
 export type JobView = {

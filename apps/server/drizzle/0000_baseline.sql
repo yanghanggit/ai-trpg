@@ -1,6 +1,6 @@
-CREATE TABLE "action_order_turns" (
+CREATE TABLE "round_turns" (
 	"id" uuid PRIMARY KEY NOT NULL,
-	"order_id" uuid NOT NULL,
+	"round_id" uuid NOT NULL,
 	"seq" bigserial NOT NULL,
 	"kind" text NOT NULL,
 	"subject_id" text NOT NULL,
@@ -10,7 +10,7 @@ CREATE TABLE "action_order_turns" (
 	"at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "action_orders" (
+CREATE TABLE "rounds" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"game_id" uuid NOT NULL,
 	"layout" text NOT NULL,
@@ -169,7 +169,7 @@ CREATE TABLE "corpse_tasks" (
 	"stage_id" uuid NOT NULL,
 	"trigger_actor_id" uuid,
 	"trigger_actor_name" text,
-	"trigger_order_id" uuid,
+	"trigger_round_id" uuid,
 	"trigger_action_index" integer,
 	"cause" text,
 	"status" text DEFAULT 'pending' NOT NULL,
@@ -472,8 +472,8 @@ CREATE TABLE "zone_identities" (
 	CONSTRAINT "zone_identities_game_id_key_pk" PRIMARY KEY("game_id","key")
 );
 --> statement-breakpoint
-ALTER TABLE "action_order_turns" ADD CONSTRAINT "action_order_turns_order_id_action_orders_id_fk" FOREIGN KEY ("order_id") REFERENCES "public"."action_orders"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "action_orders" ADD CONSTRAINT "action_orders_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "round_turns" ADD CONSTRAINT "round_turns_round_id_rounds_id_fk" FOREIGN KEY ("round_id") REFERENCES "public"."rounds"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "rounds" ADD CONSTRAINT "rounds_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "actor_conditions" ADD CONSTRAINT "actor_conditions_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "actor_conditions" ADD CONSTRAINT "actor_conditions_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "actor_controls" ADD CONSTRAINT "actor_controls_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -496,7 +496,7 @@ ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_game_id_games_id_fk" FOR
 ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_stage_id_stages_id_fk" FOREIGN KEY ("stage_id") REFERENCES "public"."stages"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_trigger_actor_id_actors_id_fk" FOREIGN KEY ("trigger_actor_id") REFERENCES "public"."actors"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_trigger_order_id_action_orders_id_fk" FOREIGN KEY ("trigger_order_id") REFERENCES "public"."action_orders"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "corpse_tasks" ADD CONSTRAINT "corpse_tasks_trigger_round_id_rounds_id_fk" FOREIGN KEY ("trigger_round_id") REFERENCES "public"."rounds"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "dialogue_blocks" ADD CONSTRAINT "dialogue_blocks_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "dialogue_blocks" ADD CONSTRAINT "dialogue_blocks_actor_id_actors_id_fk" FOREIGN KEY ("actor_id") REFERENCES "public"."actors"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "dialogue_blocks" ADD CONSTRAINT "dialogue_blocks_player_id_game_players_id_fk" FOREIGN KEY ("player_id") REFERENCES "public"."game_players"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -526,8 +526,8 @@ ALTER TABLE "vector_document_terms" ADD CONSTRAINT "vector_document_terms_docume
 ALTER TABLE "world_identities" ADD CONSTRAINT "world_identities_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "worlds" ADD CONSTRAINT "worlds_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "zone_identities" ADD CONSTRAINT "zone_identities_game_id_games_id_fk" FOREIGN KEY ("game_id") REFERENCES "public"."games"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "action_order_turns_order_seq_idx" ON "action_order_turns" USING btree ("order_id","seq");--> statement-breakpoint
-CREATE UNIQUE INDEX "action_orders_game_active_unique" ON "action_orders" USING btree ("game_id") WHERE "action_orders"."status" = 'active';--> statement-breakpoint
+CREATE INDEX "round_turns_round_seq_idx" ON "round_turns" USING btree ("round_id","seq");--> statement-breakpoint
+CREATE UNIQUE INDEX "rounds_game_active_unique" ON "rounds" USING btree ("game_id") WHERE "rounds"."status" = 'active';--> statement-breakpoint
 CREATE UNIQUE INDEX "actor_conditions_current_unique" ON "actor_conditions" USING btree ("actor_id") WHERE "actor_conditions"."superseded_at" is null;--> statement-breakpoint
 CREATE INDEX "actor_conditions_game_created_idx" ON "actor_conditions" USING btree ("game_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "actor_controls_player_unique" ON "actor_controls" USING btree ("game_id","player_id");--> statement-breakpoint

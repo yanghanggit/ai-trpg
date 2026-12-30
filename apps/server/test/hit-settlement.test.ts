@@ -317,7 +317,7 @@ describe("resolveRuleSnapshot", () => {
       }).switches,
     ).toMatchObject({
       strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: false } },
-      actionOrder: { plugin: "agility-order", version: 1, params: { enabled: true } },
+      turnOrder: { plugin: "agility-order", version: 1, params: { enabled: true } },
     });
     expect(() =>
       resolveRuleSnapshot({

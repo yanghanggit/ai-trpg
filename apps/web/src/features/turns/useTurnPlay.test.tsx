@@ -18,7 +18,7 @@ vi.mock("@ai-trpg/api-client/orchestration", async (importOriginal) => {
   return { ...actual, advanceEach: vi.fn(), advanceAfterPlayer: vi.fn() };
 });
 vi.mock("./advance", () => ({ createAdvancePort: vi.fn(() => ({ readStageMap })) }));
-vi.mock("./api", () => ({ fetchActiveTurnJobs, removeActionOrder: vi.fn() }));
+vi.mock("./api", () => ({ fetchActiveTurnJobs, removeRound: vi.fn() }));
 vi.mock("./useSubmitAction", () => ({ useSubmitAction: () => ({ mutateAsync: submit }) }));
 
 const controlled = { actorId: "a1", actorName: "拾骨人伊莱", stage: { id: "st1", name: "鸦葬岗" } };
@@ -192,15 +192,17 @@ describe("useTurnPlay", () => {
   });
 
   it("推不动的两种情形都要说话", async () => {
-    vi.mocked(advanceEach).mockResolvedValue({ kind: "no-order" });
+    vi.mocked(advanceEach).mockResolvedValue({ kind: "no-round" });
     const first = harness();
     act(() => first.result.current.step());
-    await waitFor(() => expect(first.result.current.notices[0]?.message).toBe("这一局还没有顺位"));
+    await waitFor(() =>
+      expect(first.result.current.notices[0]?.message).toBe("这一局还没有行动轮"),
+    );
 
-    vi.mocked(advanceEach).mockResolvedValue({ kind: "idle", reason: "顺位没有下一位" });
+    vi.mocked(advanceEach).mockResolvedValue({ kind: "idle", reason: "行动轮没有下一位" });
     const second = harness();
     act(() => second.result.current.step());
-    await waitFor(() => expect(second.result.current.notices[0]?.message).toBe("顺位没有下一位"));
+    await waitFor(() => expect(second.result.current.notices[0]?.message).toBe("行动轮没有下一位"));
   });
 
   it("附带作业还在跑时等它们结束再收尾", async () => {

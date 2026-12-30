@@ -7,7 +7,7 @@ import { actorStageId } from "./graph/flow";
 import StageExplorer, { type ExplorerTarget } from "./graph/StageExplorer";
 import WorldCard from "./graph/WorldCard";
 import LeaksDialog from "./LeaksDialog";
-import { orderReadings } from "./orderReadings";
+import { roundReadings } from "./roundReadings";
 import type { GamePageActions, GamePageData } from "./types";
 
 type Props = {
@@ -54,7 +54,7 @@ export default function GamePanels({ data, actions }: Props) {
 
       {data.actionError === undefined ? null : <p className="form-error">{data.actionError}</p>}
 
-      {/* 图谱在左、顺位在右：图谱要的是面积，顺位要的是一直在视野里。 */}
+      {/* 图谱在左、行动轮在右：图谱要的是面积，行动轮要的是一直在视野里。 */}
       <div className="console-grid">
         <WorldCard
           {...(data.graph === undefined ? {} : { graph: data.graph })}
@@ -63,7 +63,7 @@ export default function GamePanels({ data, actions }: Props) {
             setExplorer(actorId === undefined ? { stageId } : { stageId, actorId })
           }
         />
-        <OrderSection
+        <RoundSection
           graph={data.graph}
           onOpenActor={(actorId) => {
             const stageId =
@@ -97,54 +97,53 @@ export default function GamePanels({ data, actions }: Props) {
   );
 }
 
-type OrderSectionProps = {
+type RoundSectionProps = {
   graph?: GamePageData["graph"];
   /** 点表里的角色：落到他的舞台页，看这个人现在的样子。 */
   onOpenActor: (actorId: string) => void;
 };
 
-/** 在跑的那条顺位用的是哪种布局：显示用，不提供切换。 */
+/** 在跑的行动轮用的是哪种布局：显示用，不提供切换。 */
 const LAYOUT_LABEL = {
   line: "直线",
   lanes: "分车道",
 } as const;
 
-/** 收尾待办在编排表里的短标签。 */
 /**
- * 顺位：只读的编排表。
+ * 行动轮：只读的编排表。
  *
- * 次序与「这一遍走到哪」都在顺位与回合账里，这里只把它们摆成一张表：
- * 名次、角色、他所在的舞台、这一遍过了没有；布局跟着在跑的那条顺位走——
+ * 次序与「这一轮走到哪」都在回合顺位与回合账里，这里只把它们摆成一张表：
+ * 名次、角色、他所在的舞台、这一轮过了没有；布局跟着在跑的行动轮走——
  * 直线是一列，分车道按车道分段。这一页不提供推进。
  */
-function OrderSection({ graph, onOpenActor }: OrderSectionProps) {
-  const readings = orderReadings(graph);
-  const { hasOrder, layout, rows, worldPushed, allActed, blocked, state, worldName } = readings;
+function RoundSection({ graph, onOpenActor }: RoundSectionProps) {
+  const readings = roundReadings(graph);
+  const { hasRound, layout, rows, worldPushed, allActed, blocked, state, worldName } = readings;
   const lanes = layout === "lanes";
 
   return (
     <section className="panel panel--order">
       <h2>
-        顺位
+        行动轮
         {layout === undefined ? null : <span className="badge">{LAYOUT_LABEL[layout]}</span>}
-        <Hint text="只读：这里摆的是在跑的那条顺位，以及回合账上折出来的「这一遍谁走过了、world 收没收尾」。布局跟着顺位走——直线是一列，分车道按车道分段。轮到死者不跳过：记一个空回合，时间照走一格。world 收尾回合只记一笔、不跑世界模型。玩家控制的角色不代交，等玩家自己动手。推进由玩家端或 CLI 发起，后台不替谁按下去。" />
+        <Hint text="只读：这里摆的是在跑的行动轮，以及回合账上折出来的「这一轮谁走过了、world 占位回合记了没有」。布局跟着行动轮走——直线是一列，分车道按车道分段。轮到死者不跳过：记一个空回合，时间照走一格。world 占位回合只收轮记账、不跑世界模型。玩家控制的角色不代交，等玩家自己动手。推进由玩家端或 CLI 发起，后台不替谁按下去。" />
       </h2>
 
-      {hasOrder ? null : (
+      {hasRound ? null : (
         <p className="muted">
-          这一局没有进行中的顺位。推进由玩家端或 CLI
-          发起，这里只观察；开起来的顺位会出现在这张表里。
+          这一局没有进行中的行动轮。推进由玩家端或 CLI
+          发起，这里只观察；开起来的行动轮会出现在这张表里。
         </p>
       )}
 
-      {hasOrder ? (
+      {hasRound ? (
         <table className="orchestration">
           <thead>
             <tr>
               <th>#</th>
               <th>角色</th>
               <th>舞台</th>
-              <th>本遍</th>
+              <th>本轮</th>
             </tr>
           </thead>
           <tbody>
@@ -193,7 +192,7 @@ function OrderSection({ graph, onOpenActor }: OrderSectionProps) {
             <tr className={allActed && !worldPushed ? "orchestration__row--next" : undefined}>
               <td className="orchestration__pos">—</td>
               <td colSpan={2}>
-                world 收尾回合
+                world 占位回合
                 {worldName === undefined ? null : <span className="muted"> · {worldName}</span>}
               </td>
               <td>

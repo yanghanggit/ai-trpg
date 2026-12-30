@@ -20,7 +20,7 @@ export type CorpseTaskDraft = {
   stageId: string;
   triggerActorId?: string | null;
   triggerActorName?: string | null;
-  triggerOrderId?: string | null;
+  triggerRoundId?: string | null;
   triggerActionIndex?: number | null;
   /** 致死动作种类；情景条件按它还原死因。 */
   cause?: string | null;
@@ -35,7 +35,7 @@ export function corpseTaskState(row: CorpseTaskRow): CorpseTaskState {
     stageId: row.stageId,
     triggerActorId: row.triggerActorId,
     triggerActorName: row.triggerActorName,
-    triggerOrderId: row.triggerOrderId,
+    triggerRoundId: row.triggerRoundId,
     triggerActionIndex: row.triggerActionIndex,
     cause: row.cause,
     status: row.status,
@@ -117,7 +117,7 @@ export async function ensureCorpseTask(
         stageId: draft.stageId,
         triggerActorId: draft.triggerActorId ?? null,
         triggerActorName: draft.triggerActorName ?? null,
-        triggerOrderId: draft.triggerOrderId ?? null,
+        triggerRoundId: draft.triggerRoundId ?? null,
         triggerActionIndex: draft.triggerActionIndex ?? null,
         cause: draft.cause ?? null,
         status: "pending",

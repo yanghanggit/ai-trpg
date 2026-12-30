@@ -11,10 +11,10 @@ import { emptyTurn, enqueueTurn, fetchTurnJob } from "./api";
  */
 async function readState(game: string) {
   return unwrap(
-    await api.GET("/api/v1/games/{game}/action-orders/current", {
+    await api.GET("/api/v1/games/{game}/rounds/current", {
       params: { path: { game } },
     }),
-  ).order;
+  ).round;
 }
 
 async function readStageMap(game: string): Promise<StageRoster[]> {

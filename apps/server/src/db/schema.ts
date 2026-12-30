@@ -19,12 +19,6 @@ import {
   vector,
 } from "drizzle-orm/pg-core";
 import type {
-  ActionOrderLayout,
-  ActionOrderSnapshot,
-  ActionOrderStatus,
-  ActionOrderTurnKind,
-} from "../game/kernel/action-order";
-import type {
   CarriedActionKind,
   DeclaredActionKind,
   StageActionKind,
@@ -37,6 +31,12 @@ import type { EquipmentSlots, ItemKind } from "../game/kernel/item-kinds";
 import type { Item } from "../game/kernel/item-state";
 import type { MessagePayload } from "../game/kernel/message-payload";
 import type { WorldActionKind } from "../game/kernel/plan/world";
+import type {
+  RoundStatus,
+  RoundTurnKind,
+  TurnOrderLayout,
+  TurnOrderSnapshot,
+} from "../game/kernel/round";
 import type { StageGateState, TraversalState } from "../game/kernel/stage-gate";
 import type { StageZoneState } from "../game/kernel/stage-zone";
 import type { StatusEffect } from "../game/kernel/status-effects";
@@ -103,7 +103,7 @@ export const games = pgTable(
     /**
      * 逻辑时钟：每落账一个回合（任何一层）+1，0 是开局。
      *
-     * 它回答「这是这个回合制世界的第几刻」，与墙钟时间、变更版本、顺位进度都无关。
+     * 它回答「这是这个回合制世界的第几刻」，与墙钟时间、变更版本、回合顺位进度都无关。
      * 只在回合落账的写事务里推进；被拒的回合不推进。
      */
     clock: integer("clock").notNull().default(0),
@@ -743,29 +743,29 @@ export const actorControls = pgTable(
 );
 
 /**
- * 行动顺位：一个时刻的快照 + 一份按敏捷排好的执行次序。
+ * 行动轮：一个时刻的回合顺位 + 一份按敏捷排好的执行次序。
  *
  * 快照落库之后**永不更新**——"快照不回写" 由结构保证，不靠纪律。走得怎么样不存状态，
  * 全部由回合账折出。两种布局只差这份 `snapshot` 的形状：直线是一个数组，分车道是 stage → 数组。
- * 一局同时最多一条进行中（部分唯一索引兜住）；收尾是打标记，移除是删行。
+ * 一局同时最多一条进行中（部分唯一索引兜住）；收轮是打标记，移除是删行。
  */
-export const actionOrders = pgTable(
-  "action_orders",
+export const rounds = pgTable(
+  "rounds",
   {
     id: uuid("id").primaryKey(),
     gameId: uuid("game_id")
       .notNull()
       .references(() => games.id, { onDelete: "cascade" }),
     /** 与 payload 里的判别符同一份；留一列是为了能约束、也能只读这一列。 */
-    layout: text("layout").$type<ActionOrderLayout>().notNull(),
-    status: text("status").$type<ActionOrderStatus>().notNull().default("active"),
+    layout: text("layout").$type<TurnOrderLayout>().notNull(),
+    status: text("status").$type<RoundStatus>().notNull().default("active"),
     /** 布局判别符：直线是 `{ layout, slots }`，分车道是 `{ layout, lanes }`。 */
-    snapshot: jsonb("snapshot").$type<ActionOrderSnapshot>().notNull(),
+    snapshot: jsonb("snapshot").$type<TurnOrderSnapshot>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     completedAt: timestamp("completed_at", { withTimezone: true }),
   },
   (table) => [
-    uniqueIndex("action_orders_game_active_unique")
+    uniqueIndex("rounds_game_active_unique")
       .on(table.gameId)
       .where(sql`${table.status} = 'active'`),
   ],
@@ -775,18 +775,18 @@ export const actionOrders = pgTable(
  * 回合账：每落账一个回合记一行，只用来对账。
  *
  * 只追加，不参与回合决策，也不挡任何推进。名字与舞台 id 都照当时的写下来：账是历史，
- * 改名不改历史。没有 `round`——一条顺位就是一遍，没有「第几轮」。
+ * 回合账挂在行动轮下：每落账一个回合记一行，不记第几回合。
  */
-export const actionOrderTurns = pgTable(
-  "action_order_turns",
+export const roundTurns = pgTable(
+  "round_turns",
   {
     id: uuid("id").primaryKey(),
-    orderId: uuid("order_id")
+    roundId: uuid("round_id")
       .notNull()
-      .references(() => actionOrders.id, { onDelete: "cascade" }),
+      .references(() => rounds.id, { onDelete: "cascade" }),
     /** 单调序号：行序不靠时间戳，同一毫秒里的两笔也分得清先后。 */
     seq: bigserial("seq", { mode: "number" }).notNull(),
-    kind: text("kind").$type<ActionOrderTurnKind>().notNull(),
+    kind: text("kind").$type<RoundTurnKind>().notNull(),
     subjectId: text("subject_id").notNull(),
     subjectName: text("subject_name").notNull(),
     /** 角色行记他落账时所在的舞台；舞台行是自己；world 行没有。不给外键。 */
@@ -795,7 +795,7 @@ export const actionOrderTurns = pgTable(
     clock: integer("clock").notNull(),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("action_order_turns_order_seq_idx").on(table.orderId, table.seq)],
+  (table) => [index("round_turns_round_seq_idx").on(table.roundId, table.seq)],
 );
 
 export const turnPlans = pgTable(
@@ -836,10 +836,10 @@ export const corpseTasks = pgTable(
     stageId: uuid("stage_id")
       .notNull()
       .references(() => stages.id, { onDelete: "cascade" }),
-    /** 触发这次死亡的 actor；脱离行动顺位的死亡为 null。 */
+    /** 触发这次死亡的 actor；脱离行动轮的死亡为 null。 */
     triggerActorId: uuid("trigger_actor_id").references(() => actors.id, { onDelete: "set null" }),
     triggerActorName: text("trigger_actor_name"),
-    triggerOrderId: uuid("trigger_order_id").references(() => actionOrders.id, {
+    triggerRoundId: uuid("trigger_round_id").references(() => rounds.id, {
       onDelete: "set null",
     }),
 
@@ -1040,8 +1040,8 @@ export const schema = {
   dialogueBlocks,
   agentMemories,
   agentMemoryMessages,
-  actionOrders,
-  actionOrderTurns,
+  rounds,
+  roundTurns,
   turnPlans,
   corpseTasks,
   jobs,

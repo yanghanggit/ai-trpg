@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { GameGraph } from "../../features/games/useGameGraph";
-import { orderReadings } from "./orderReadings";
+import { roundReadings } from "./roundReadings";
 
 type Actor = GameGraph["actors"][number];
-type Slot = NonNullable<GameGraph["order"]>["slots"][number];
+type Slot = NonNullable<GameGraph["round"]>["slots"][number];
 
 function actor(id: string, stageId: string): Actor {
   return { id, name: id, stageId } as Actor;
@@ -31,7 +31,7 @@ function slot(
 }
 
 function graph(
-  overrides: Partial<GameGraph> & { order?: NonNullable<GameGraph["order"]> | null } = {},
+  overrides: Partial<GameGraph> & { round?: NonNullable<GameGraph["round"]> | null } = {},
 ): GameGraph {
   return {
     game: { id: "g", slug: "s", name: "n", status: "active", clock: 5, version: 9 },
@@ -43,7 +43,7 @@ function graph(
     ],
     connections: [],
     actors: [actor("鼠王", "cellar"), actor("小狗", "yard")],
-    order: {
+    round: {
       layout: "line",
       id: "o",
       status: "active",
@@ -62,22 +62,22 @@ function graph(
   } as unknown as GameGraph;
 }
 
-describe("orderReadings", () => {
-  it("没有顺位：说清楚这里只观察", () => {
-    const readings = orderReadings(graph({ order: null }));
-    expect(readings.hasOrder).toBe(false);
+describe("roundReadings", () => {
+  it("没有行动轮：说清楚这里只观察", () => {
+    const readings = roundReadings(graph({ round: null }));
+    expect(readings.hasRound).toBe(false);
     expect(readings.rows).toEqual([]);
-    expect(readings.state).toBe("没有进行中的顺位");
+    expect(readings.state).toBe("没有进行中的行动轮");
     expect(readings.layout).toBeUndefined();
   });
 
   it("编排表按快照排，舞台跟着人走", () => {
     const base = graph();
-    const order = base.order as NonNullable<GameGraph["order"]>;
-    const readings = orderReadings(
+    const round = base.round as NonNullable<GameGraph["round"]>;
+    const readings = roundReadings(
       graph({
-        order: {
-          ...order,
+        round: {
+          ...round,
           slots: [slot("鼠王", { acted: true }), slot("小狗")],
           nextActors: [
             { actorId: "小狗", actorName: "小狗", control: "agent", alive: true, laneId: null },
@@ -97,13 +97,13 @@ describe("orderReadings", () => {
     expect(readings.state).toContain("墓园");
   });
 
-  it("world 的读数来自投影：每个槽位都走过就欠一次收尾", () => {
+  it("world 的读数来自投影：每个槽位都走过就欠一次收轮", () => {
     const base = graph();
-    const order = base.order as NonNullable<GameGraph["order"]>;
-    const pending = orderReadings(
+    const round = base.round as NonNullable<GameGraph["round"]>;
+    const pending = roundReadings(
       graph({
-        order: {
-          ...order,
+        round: {
+          ...round,
           slots: [slot("鼠王", { acted: true }), slot("小狗", { acted: true })],
           nextActors: [],
           worldTurnPending: true,
@@ -112,12 +112,12 @@ describe("orderReadings", () => {
     );
     expect(pending.allActed).toBe(true);
     expect(pending.worldPushed).toBe(false);
-    expect(pending.state).toContain("world 收尾");
+    expect(pending.state).toContain("world 占位回合");
 
-    const closed = orderReadings(
+    const closed = roundReadings(
       graph({
-        order: {
-          ...order,
+        round: {
+          ...round,
           slots: [slot("鼠王", { acted: true }), slot("小狗", { acted: true })],
           nextActors: [],
           status: "completed",
@@ -126,16 +126,16 @@ describe("orderReadings", () => {
     );
     expect(closed.worldPushed).toBe(true);
     expect(closed.blocked).toBeUndefined();
-    expect(closed.state).toContain("已收尾");
+    expect(closed.state).toContain("已收轮");
   });
 
   it("轮到玩家控制的角色时停手，并说清楚为什么", () => {
     const base = graph();
-    const order = base.order as NonNullable<GameGraph["order"]>;
-    const readings = orderReadings(
+    const round = base.round as NonNullable<GameGraph["round"]>;
+    const readings = roundReadings(
       graph({
-        order: {
-          ...order,
+        round: {
+          ...round,
           nextActors: [
             { actorId: "小狗", actorName: "小狗", control: "player", alive: true, laneId: null },
           ],
@@ -146,20 +146,20 @@ describe("orderReadings", () => {
     expect(readings.state).toContain("等 小狗 自己动手");
   });
 
-  it("名单上没人了：这一遍只剩收工", () => {
+  it("名单上没人了：这一轮只剩收轮", () => {
     const base = graph();
-    const order = base.order as NonNullable<GameGraph["order"]>;
-    const readings = orderReadings(graph({ order: { ...order, nextActors: [] } }));
+    const round = base.round as NonNullable<GameGraph["round"]>;
+    const readings = roundReadings(graph({ round: { ...round, nextActors: [] } }));
     expect(readings.blocked).toBeUndefined();
-    expect(readings.state).toContain("收工");
+    expect(readings.state).toContain("收轮");
   });
 
   it("空过在表上标出来，不混成「动过」", () => {
     const base = graph();
-    const order = base.order as NonNullable<GameGraph["order"]>;
-    const readings = orderReadings(
+    const round = base.round as NonNullable<GameGraph["round"]>;
+    const readings = roundReadings(
       graph({
-        order: { ...order, slots: [slot("鼠王", { acted: true, empty: true }), slot("小狗")] },
+        round: { ...round, slots: [slot("鼠王", { acted: true, empty: true }), slot("小狗")] },
       }),
     );
     expect(readings.rows[0]?.acted).toBe(true);
@@ -168,7 +168,7 @@ describe("orderReadings", () => {
 
   it("分车道：行按车道分段，名单上每条车道各标一个，状态把两条车道都写出来", () => {
     const base = graph();
-    const order = base.order as NonNullable<GameGraph["order"]>;
+    const round = base.round as NonNullable<GameGraph["round"]>;
     const lanes = ["鼠王", "小狗"].map((name, index) => ({
       actorId: name,
       actorName: name,
@@ -176,10 +176,10 @@ describe("orderReadings", () => {
       alive: true,
       laneId: index === 0 ? "cellar" : "yard",
     }));
-    const readings = orderReadings(
+    const readings = roundReadings(
       graph({
-        order: {
-          ...order,
+        round: {
+          ...round,
           layout: "lanes",
           slots: [
             slot("鼠王", { laneId: "cellar" }),
@@ -206,10 +206,10 @@ describe("orderReadings", () => {
     expect(readings.state).toContain("小狗");
 
     // 一条车道走完：它不再出现在名单上，另一条车道照旧轮到它的人。
-    const oneLeft = orderReadings(
+    const oneLeft = roundReadings(
       graph({
-        order: {
-          ...order,
+        round: {
+          ...round,
           layout: "lanes",
           slots: [
             slot("鼠王", { laneId: "cellar" }),
@@ -228,12 +228,12 @@ describe("orderReadings", () => {
 
   it("轮到死者：状态写的是空回合，不是跳过", () => {
     const base = graph();
-    const order = base.order as NonNullable<GameGraph["order"]>;
+    const round = base.round as NonNullable<GameGraph["round"]>;
     const dead = { ...slot("鼠王"), alive: false };
-    const readings = orderReadings(
+    const readings = roundReadings(
       graph({
-        order: {
-          ...order,
+        round: {
+          ...round,
           slots: [dead, slot("小狗")],
           nextActors: [
             { actorId: "鼠王", actorName: "鼠王", control: "agent", alive: false, laneId: null },

@@ -9,9 +9,6 @@ import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 import type { ContentPack } from "../content-pack";
 import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
-import { readActionOrder, readLatestActionOrder } from "../game/action-order/read";
-import { dispatchFacts } from "../game/action-order/snapshot";
-import { recordEmptyTurnInOrder } from "../game/action-order/turns";
 import { findActorByName, findActorByRef } from "../game/actor-state/locate";
 import { visitedStagesForActor } from "../game/actor-state/visit";
 import { runAgentTurn } from "../game/agents/actor-turn/turn";
@@ -24,7 +21,6 @@ import { closeGame } from "../game/close-game";
 import { createGame } from "../game/create-game";
 import { GameError } from "../game/errors";
 import { getGameState, getGameStateSlice, readTurnDelivery } from "../game/game-state";
-import type { ActionOrderState } from "../game/kernel/action-order";
 import { signatureSeqOf, stageSeqOf } from "../game/kernel/addressing/refs";
 import type { AffixFollowUp } from "../game/kernel/affixes";
 import type { MessageAudience } from "../game/kernel/audience";
@@ -38,6 +34,7 @@ import type {
   WorldTurnResult,
 } from "../game/kernel/game-state";
 import type { ActorPlan } from "../game/kernel/plan/actor";
+import type { RoundState } from "../game/kernel/round";
 import type { MessageState } from "../game/kernel/world-state";
 import { isAlive } from "../game/lookup";
 import { nameAuditEnabled, nameAuditSince } from "../game/name-audit/config";
@@ -56,6 +53,9 @@ import {
 } from "../game/persistence/games";
 import type { PlayerTurnRequest } from "../game/player/request";
 import { submitPlayerTurn } from "../game/player/turn";
+import { readLatestRound, readRound } from "../game/round/read";
+import { dispatchFacts } from "../game/round/snapshot";
+import { recordEmptyTurnInRound } from "../game/round/turns";
 import {
   appearanceNeedsUpdate,
   runStatusEffectPhase,
@@ -373,7 +373,7 @@ export async function submitPlayerAction(
   const state = await getGameStateSlice(db, gameRef);
   const actor = findActorByRef(state, actorRef);
   // 期望次序要在回合之前读：推进之后账已经变了，事后再读就不是这一刻的判断。
-  const order = await readActionOrder(db, state.game.id);
+  const round = await readRound(db, state.game.id);
   const claims = claimAdvances(state.game.id, [actor]);
   const trace = createTurnTrace({
     game: state.game,
@@ -387,7 +387,7 @@ export async function submitPlayerAction(
       ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
       ...(trace === undefined ? {} : { trace }),
     });
-    // 顺位那一格由落账层在同一次提交里勾掉（`applyActorPlan`），这里只补后续阶段。
+    // 回合顺位那一格由落账层在同一次提交里勾掉（`applyActorPlan`），这里只补后续阶段。
     const settled = await settleAfterCommit(db, state.game.id, {
       actorId: actor.id,
       affixFollowUps: result.affixFollowUps,
@@ -416,8 +416,8 @@ export async function submitPlayerAction(
     };
   } finally {
     // 被拒也记：推了谁、该轮到谁，是客户端这一次决定的事实，不因为落账失败而消失。
-    if (order !== null) {
-      await recordDispatch({ trace, order, actorId: actor.id, actorName: actor.name });
+    if (round !== null) {
+      await recordDispatch({ trace, round, actorId: actor.id, actorName: actor.name });
     }
     releaseAdvances(claims);
     await auditTurnNames(db, state.game.id, auditSince, services, trace);
@@ -614,7 +614,7 @@ const ADVANCING = new Set<string>();
  * 模型调用在写事务之外，两发并发都会跑完整个回合：白烧一次调用，还会多记一次数。
  * 两条跑回合的入口共用这份互斥：点名推进与玩家动作，键取 actor 实体而不是名字。
  * 空回合不占位——它只加一，不跑循环。
- * 这里的互斥只在单进程内有效——多进程部署前要换成带过期的租约（落在顺位条目上）。
+ * 这里的互斥只在单进程内有效——多进程部署前要换成带过期的租约（落在行动轮上）。
  */
 export function claimAdvances(
   gameId: string,
@@ -637,19 +637,19 @@ export function releaseAdvances(keys: readonly string[]): void {
   }
 }
 
-/** 记一条 `dispatch` 轨迹：顺位期望的名次、实际推的名次、是否一致。只记录，不判罚。 */
+/** 记一条 `dispatch` 轨迹：回合顺位期望的名次、实际推的名次、是否一致。只记录，不判罚。 */
 export async function recordDispatch(input: {
   trace: TraceContext | undefined;
-  order: ActionOrderState;
+  round: RoundState;
   actorId: string;
   actorName: string;
 }): Promise<void> {
-  const facts = dispatchFacts(input.order, input.actorId);
+  const facts = dispatchFacts(input.round, input.actorId);
   await traceEvent(input.trace, {
     event: "dispatch",
     actorId: input.actorId,
     actorName: input.actorName,
-    orderId: input.order.id,
+    roundId: input.round.id,
     ...facts,
   });
 }
@@ -658,7 +658,7 @@ export async function recordDispatch(input: {
  * 按给定名单逐个推进模型决策的 actor 回合。
  *
  * 不代选目标也没有「全部」开关：顺序、每人一次模型调用、撞上已死或被接管的 actor
- * 直接失败，都由调用方承担；重名去重，其余不筛。顺位只是记录，不影响这一回合能不能跑。
+ * 直接失败，都由调用方承担；重名去重，其余不筛。回合顺位只是记录，不影响这一回合能不能跑。
  */
 export async function advanceAgentTurns(
   db: Database,
@@ -682,7 +682,7 @@ export async function advanceAgentTurns(
   try {
     const results: ActorTurnOutput[] = [];
     for (const name of names) {
-      const order = await readActionOrder(db, game.id);
+      const round = await readRound(db, game.id);
       // 轨迹由这里开、交给回合：推进对账要挂在同一个回合上，而不是自成一条孤立记录。
       const trace = createTurnTrace({ game, user: state.game.ownerUsername, turnKind: "actor" });
       const auditSince = nameAuditSince();
@@ -718,8 +718,8 @@ export async function advanceAgentTurns(
             { ...services, ...(trace === undefined ? {} : { trace }) },
           )),
         });
-        if (order !== null) {
-          await recordDispatch({ trace, order, actorId: actor.id, actorName: actor.name });
+        if (round !== null) {
+          await recordDispatch({ trace, round, actorId: actor.id, actorName: actor.name });
         }
       } finally {
         await auditTurnNames(db, game.id, auditSince, services, trace);
@@ -742,23 +742,23 @@ export type EmptyTurnOptions = Partial<
   Pick<TurnServices, "inferenceService" | "logger" | "deathDispatch">
 >;
 
-/** 空回合的顺位门：必须有进行中的顺位，actor 在快照里且尚未走过；给入队与执行共用。 */
+/** 空回合的回合顺位门：必须有进行中的行动轮，actor 在回合顺位里且尚未走过；给入队与执行共用。 */
 export async function assertEmptyTurnTargets(
   db: Database,
   gameId: string,
   actors: readonly { id: string; name: string }[],
 ): Promise<void> {
-  const order = await readActionOrder(db, gameId);
-  if (order === null) {
-    throw new GameError("invalid_state", "没有进行中的行动顺位，不能记空回合");
+  const round = await readRound(db, gameId);
+  if (round === null) {
+    throw new GameError("invalid_state", "没有进行中的行动轮，不能记空回合");
   }
   for (const actor of actors) {
-    const slot = order.slots.find((candidate) => candidate.actorId === actor.id);
+    const slot = round.slots.find((candidate) => candidate.actorId === actor.id);
     if (slot === undefined) {
-      throw new GameError("invalid_action", `actor 不在当前行动顺位里: ${actor.name}`);
+      throw new GameError("invalid_action", `actor 不在当前行动轮里: ${actor.name}`);
     }
     if (slot.acted) {
-      throw new GameError("invalid_state", `actor 已经走过当前顺位: ${actor.name}`);
+      throw new GameError("invalid_state", `actor 已经走过当前回合顺位: ${actor.name}`);
     }
   }
 }
@@ -797,7 +797,7 @@ export async function emptyTurn(
   );
   const results: EmptyTurnResult[] = [];
   for (const { actor, stage } of resolved) {
-    const counted = await recordEmptyTurnInOrder(db, state.game.id, actor);
+    const counted = await recordEmptyTurnInRound(db, state.game.id, actor);
     // 空回合也过去了：状态效果按时长结算；死亡 actor 由 tick 自己跳过。
     // 结算与可能要跑的外观重算共用一个回合轨迹。
     const trace = createTurnTrace({
@@ -895,12 +895,12 @@ export type WorldRoundOutput = {
 };
 
 /**
- * world 占位回合：一条顺位的最后一格，只记一笔与收尾，不跑模型。
+ * world 占位回合：行动轮的最后一格，只记一笔并收轮，不跑模型。
  *
  * 真实 world 仲裁仍由 `advanceWorld` 在开发期入口运行；这里只做一次“空计划”落账——
- * 推进时钟、记一条 world 账、把顺位标记为完成，不写 memory、不写公共事件、不结束游戏。
+ * 推进时钟、记一条 world 账、把行动轮标记为完成，不写 memory、不写公共事件、不结束游戏。
  *
- * 守卫放在落账前：活人没走完不推；这一遍已经收过则幂等跳过（`skipped`）。
+ * 守卫放在落账前：活人没走完不推；这一轮已经收过则幂等跳过（`skipped`）。
  * 占位回合不 bump version，与空 world 计划保持同一口径。
  */
 export async function advanceWorldPlaceholder(
@@ -911,15 +911,15 @@ export async function advanceWorldPlaceholder(
   if (state.game.status !== "active") {
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
   }
-  // 读最近一条（含已收尾的）：没有顺位是错，已经收过是幂等跳过。
-  const order = await readLatestActionOrder(db, state.game.id);
-  if (order === null) {
-    throw new GameError("invalid_state", "没有进行中的行动顺位，不能推 world 回合");
+  // 读最近一个行动轮（含已收轮的）：没有行动轮是错，已经收过是幂等跳过。
+  const round = await readLatestRound(db, state.game.id);
+  if (round === null) {
+    throw new GameError("invalid_state", "没有进行中的行动轮，不能推 world 回合");
   }
-  if (order.status === "completed") {
+  if (round.status === "completed") {
     return { ok: true, skipped: true, ...(await readTurnDelivery(db, state.game.id)) };
   }
-  if (!order.worldTurnPending) {
+  if (!round.worldTurnPending) {
     throw new GameError("invalid_state", "活人还没走完，不能推 world 回合");
   }
 

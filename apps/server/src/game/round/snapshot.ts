@@ -1,35 +1,35 @@
 import type {
-  ActionOrderSlot,
-  ActionOrderSnapshot,
-  ActionOrderState,
-  ActionOrderStatus,
-  ActionOrderTurnKind,
-} from "../kernel/action-order";
+  RoundState,
+  RoundStatus,
+  RoundTurnKind,
+  TurnOrderSlot,
+  TurnOrderSnapshot,
+} from "../kernel/round";
 
 /**
- * 快照与事实：顺位不存进度，只存开顺位那一刻的快照；走得怎么样全部从账上折。
+ * 回合顺位与事实：行动轮不存进度，只存开轮那一刻的回合顺位；走得怎么样全部从账上折。
  *
  * 本文件是唯一做这件事的地方——读出、推进、对账都问这里的纯函数，不各写一遍。
  */
 
 /** 账上拿来折两件事的最小形状；`subjectName` 只有舞台计数要用。 */
 export type TurnFactsInput = {
-  kind: ActionOrderTurnKind;
+  kind: RoundTurnKind;
   subjectId: string;
   subjectName: string;
   stageId: string | null;
 };
 
-/** 这一遍的事实：谁走过、谁空过、哪个舞台推过几次、world 收过没有。 */
-export type OrderFacts = {
+/** 这一轮的事实：谁走过、谁空过、哪个舞台推过几次、world 收过没有。 */
+export type RoundFacts = {
   acted: ReadonlySet<string>;
   empty: ReadonlySet<string>;
   stageTurns: readonly { stageId: string; name: string; turns: number }[];
   world: boolean;
 };
 
-/** 把这一遍的账折成事实。只读，不改账。 */
-export function foldTurns(turns: readonly TurnFactsInput[]): OrderFacts {
+/** 把这一轮的账折成事实。只读，不改账。 */
+export function foldTurns(turns: readonly TurnFactsInput[]): RoundFacts {
   const acted = new Set<string>();
   const empty = new Set<string>();
   const stageTurns = new Map<string, { stageId: string; name: string; turns: number }>();
@@ -58,13 +58,13 @@ export function foldTurns(turns: readonly TurnFactsInput[]): OrderFacts {
 }
 
 /** 布局归一之后的形状：`line` 是一条没有舞台的车道（`laneId` 为 null）。 */
-export type OrderLane = {
+export type TurnOrderLaneView = {
   laneId: string | null;
-  slots: readonly ActionOrderSlot[];
+  slots: readonly TurnOrderSlot[];
 };
 
 /** 把布局摊平成车道：`line` 一条，`lanes` 按快照里的车道顺序。 */
-export function lanesOf(snapshot: ActionOrderSnapshot): OrderLane[] {
+export function lanesOf(snapshot: TurnOrderSnapshot): TurnOrderLaneView[] {
   if (snapshot.layout === "line") {
     return [{ laneId: null, slots: snapshot.slots }];
   }
@@ -72,7 +72,7 @@ export function lanesOf(snapshot: ActionOrderSnapshot): OrderLane[] {
 }
 
 /** 快照上所有人，按布局展开。 */
-export function slotsOf(snapshot: ActionOrderSnapshot): ActionOrderSlot[] {
+export function slotsOf(snapshot: TurnOrderSnapshot): TurnOrderSlot[] {
   return lanesOf(snapshot).flatMap((lane) => [...lane.slots]);
 }
 
@@ -83,10 +83,10 @@ export function slotsOf(snapshot: ActionOrderSnapshot): ActionOrderSlot[] {
  * 槽位被勾掉，下一个照旧指向没走的人。
  */
 export function nextSlotsOf(
-  lanes: readonly OrderLane[],
-  facts: Pick<OrderFacts, "acted">,
-): { laneId: string | null; slot: ActionOrderSlot }[] {
-  const next: { laneId: string | null; slot: ActionOrderSlot }[] = [];
+  lanes: readonly TurnOrderLaneView[],
+  facts: Pick<RoundFacts, "acted">,
+): { laneId: string | null; slot: TurnOrderSlot }[] {
+  const next: { laneId: string | null; slot: TurnOrderSlot }[] = [];
   for (const lane of lanes) {
     const slot = lane.slots.find((candidate) => !facts.acted.has(candidate.actorId));
     if (slot !== undefined) {
@@ -97,14 +97,14 @@ export function nextSlotsOf(
 }
 
 /**
- * 是不是该收尾了：每个槽位都走过、world 还没收。
+ * 是不是该收轮了：每个槽位都走过、world 还没收。
  *
- * 传摊平之后的槽位，所以与布局无关。死者计入（记成空回合）；快照为空时不收——那是收工。
+ * 传摊平之后的槽位，所以与布局无关。死者计入（记成空回合）；快照为空时不收轮。
  */
 export function worldTurnPendingOf(input: {
-  status: ActionOrderStatus;
-  slots: readonly ActionOrderSlot[];
-  facts: OrderFacts;
+  status: RoundStatus;
+  slots: readonly TurnOrderSlot[];
+  facts: RoundFacts;
 }): boolean {
   if (input.status !== "active" || input.facts.world || input.slots.length === 0) {
     return false;
@@ -119,17 +119,17 @@ export type TurnDispatchFacts = {
   followed: boolean | null;
 };
 
-/** 从回合之前读到的那份顺位算出来：判据只有次序，不看别的。 */
-export function dispatchFacts(order: ActionOrderState, actorId: string): TurnDispatchFacts {
+/** 从回合之前读到的那份回合顺位算出来：判据只有次序，不看别的。 */
+export function dispatchFacts(round: RoundState, actorId: string): TurnDispatchFacts {
   const indexOf = (id: string) => {
-    const position = order.slots.findIndex((slot) => slot.actorId === id);
+    const position = round.slots.findIndex((slot) => slot.actorId === id);
     return position === -1 ? null : position + 1;
   };
-  const slot = order.slots.find((candidate) => candidate.actorId === actorId);
+  const slot = round.slots.find((candidate) => candidate.actorId === actorId);
   // 车道下的「期望」是同一车道里该轮到的那个；找不到退回合上第一个。
   const expected =
-    order.nextActors.find((candidate) => candidate.laneId === (slot?.laneId ?? null)) ??
-    order.nextActors[0];
+    round.nextActors.find((candidate) => candidate.laneId === (slot?.laneId ?? null)) ??
+    round.nextActors[0];
   const expectedPosition = expected === undefined ? null : indexOf(expected.actorId);
   const actualPosition = indexOf(actorId);
   return {

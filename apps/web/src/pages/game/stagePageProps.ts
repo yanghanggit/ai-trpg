@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import type { ApiFailure } from "../../api/describeApiError";
-import type { ActionOrder } from "../../features/action-order/useActionOrder";
 import type { EventDisplayMode } from "../../features/events/eventContext";
 import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
 import type { StageRoster } from "../../features/games/useStageRoster";
+import type { Round } from "../../features/round/useRound";
 import type {
   DialogueKind,
   DraftDialogue,
@@ -27,8 +27,8 @@ export type StagePageProps = {
   actions?: ViewerAction[];
   /** 顶上的一条提示；内容由外层决定，页面只留位置。 */
   notice?: ReactNode;
-  /** 当前顺位：播放键的字与穿脱的锁定读它。 */
-  order?: ActionOrder | null;
+  /** 当前行动轮：播放键的字与穿脱的锁定读它。 */
+  round?: Round | null;
   play?: StagePlay;
   equipment?: StageEquipment;
   /**
@@ -56,8 +56,8 @@ export type StagePageProps = {
   revealStageNames?: boolean;
   /** NPC 的角色详情按主角的粒度画读数。 */
   npcFullInfo?: boolean;
-  /** 世界地图是否也显示「行动顺位」；舞台上的入口始终在。 */
-  showOrderProjectionOnMap?: boolean;
+  /** 世界地图是否也显示「回合顺位」；舞台上的入口始终在。 */
+  showTurnOrderProjectionOnMap?: boolean;
   /** 事件弹窗的数据源：推进后新增的公共事件；不传就不弹。 */
   events?: StageEvents;
   /** 回合弹窗未撤时先压住事件弹窗。 */

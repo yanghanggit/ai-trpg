@@ -1,13 +1,13 @@
-/** 舞台页各场景用例的共用件：顺位、换装、渲染与几颗键。 */
+/** 舞台页各场景用例的共用件：行动轮、换装、渲染与几颗键。 */
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
-import type { ActionOrder } from "../features/action-order/useActionOrder";
 import { buildEventContext } from "../features/events/eventContext";
+import type { Round } from "../features/round/useRound";
 import { setDebugDetails } from "../features/viewer/useDebugDetails";
 import { setNpcFullInfo } from "../features/viewer/useNpcFullInfo";
 import { setRevealNames } from "../features/viewer/useRevealNames";
 import { setRevealStageNames } from "../features/viewer/useRevealStageNames";
-import { gameOrders } from "../mock/fixtures/game";
+import { gameRounds } from "../mock/fixtures/game";
 import HistoryDrawer from "../pages/game/history/HistoryDrawer";
 import StagePage from "../pages/game/StagePage";
 import { gameViewFixtures, gameViewHistory } from "../test/gameViews";
@@ -20,14 +20,14 @@ export function openTray(canvas: HTMLElement, zoneName: string): void {
   }
 }
 
-/** 把一条顺位拨到某个人手上。 */
-export function orderAt(order: ActionOrder | null | undefined, actorId: string): ActionOrder {
-  if (order === null || order === undefined) {
-    throw new Error("fixture 里没有这条顺位");
+/** 把一个行动轮拨到某个人手上。 */
+export function roundAt(round: Round | null | undefined, actorId: string): Round {
+  if (round === null || round === undefined) {
+    throw new Error("fixture 里没有这一轮");
   }
-  const at = order.slots.find((slot) => slot.actorId === actorId);
+  const at = round.slots.find((slot) => slot.actorId === actorId);
   return {
-    ...order,
+    ...round,
     nextActors:
       at === undefined
         ? []
@@ -44,15 +44,15 @@ export function orderAt(order: ActionOrder | null | undefined, actorId: string):
 }
 
 /** 一份多车道的名单：每条车道一个舞台的头一个人，`laneId` 就是舞台 id。 */
-export function orderWithLanes(
-  order: ActionOrder | null | undefined,
+export function roundWithLanes(
+  round: Round | null | undefined,
   heads: readonly { actorId: string; laneId: string }[],
-): ActionOrder {
-  if (order === null || order === undefined) {
-    throw new Error("fixture 里没有这条顺位");
+): Round {
+  if (round === null || round === undefined) {
+    throw new Error("fixture 里没有这一轮");
   }
   return {
-    ...order,
+    ...round,
     layout: "lanes",
     // 槽位与名单同源：名字表、进度表读的是这两份，不能一个有一个没有。
     slots: heads.map((head) => ({
@@ -77,18 +77,18 @@ export function orderWithLanes(
 }
 
 /**
- * 一条轮到「我」的顺位。
+ * 一份轮到我行动的回合顺位。
  *
  * 换装草稿只在轮到自己的时候改——所以凡是点「装备 / 卸下」的用例，
- * 都得先有一份指着自己的顺位，否则按钮是灰的。
+ * 都得先有一份指着自己的回合顺位，否则按钮是灰的。
  */
-export function orderOnMe(): ActionOrder {
-  return orderAt(gameOrders["dark-fantasy:broken-bridge-inn"]?.active, "t1");
+export function roundOnMe(): Round {
+  return roundAt(gameRounds["dark-fantasy:broken-bridge-inn"]?.active, "t1");
 }
 
-/** 与 `gameViewFixtures` 同一套 id 的一条轮到我的顺位。 */
-export function orderOnMeInView(): ActionOrder {
-  return orderAt(gameOrders["dark-fantasy:crow-grave"]?.graveyard, "a1");
+/** 与 `gameViewFixtures` 同一套 id、轮到我行动的回合顺位。 */
+export function roundOnMeInView(): Round {
+  return roundAt(gameRounds["dark-fantasy:crow-grave"]?.graveyard, "a1");
 }
 
 /** 换装：一次点击一条服务器草稿命令；预览回来才算改过。 */
@@ -115,13 +115,13 @@ export function renderGame(
     planAnnounce,
     addIdentity,
     play,
-    order,
+    round,
     actions,
     roster,
     revealNames,
     revealStageNames,
     npcFullInfo,
-    showOrderProjectionOnMap,
+    showTurnOrderProjectionOnMap,
   }: Pick<
     GameProps,
     | "draft"
@@ -130,13 +130,13 @@ export function renderGame(
     | "planAnnounce"
     | "addIdentity"
     | "play"
-    | "order"
+    | "round"
     | "actions"
     | "roster"
     | "revealNames"
     | "revealStageNames"
     | "npcFullInfo"
-    | "showOrderProjectionOnMap"
+    | "showTurnOrderProjectionOnMap"
   > = {},
 ) {
   // 不套 Router：这一页不该依赖路由（没有返回入口之类的导航）。
@@ -154,13 +154,13 @@ export function renderGame(
       planAnnounce={planAnnounce}
       addIdentity={addIdentity}
       play={play}
-      order={order}
+      round={round}
       actions={actions}
       roster={roster}
       revealNames={revealNames}
       revealStageNames={revealStageNames}
       npcFullInfo={npcFullInfo}
-      showOrderProjectionOnMap={showOrderProjectionOnMap}
+      showTurnOrderProjectionOnMap={showTurnOrderProjectionOnMap}
       renderHistory={({ onClose }) => (
         <HistoryDrawer
           onClose={onClose}

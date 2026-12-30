@@ -72,9 +72,9 @@ export function layoutStages(
 }
 
 /**
- * 舞台内部：根在上，actor 按顺位名次从上往下排，排满一列接下一列。
+ * 舞台内部：根在上，actor 按回合顺位名次从上往下排，排满一列接下一列。
  *
- * 不按舞台名字母序、也不按血量：这一层的顺序就是顺位本身，换列只是为了让长名单不摊成一列。
+ * 不按舞台名字母序、也不按血量：这一层的顺序就是回合顺位本身，换列只是为了让长名单不摊成一列。
  */
 export function layoutStageActors(
   actorIds: readonly string[],

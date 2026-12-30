@@ -13,10 +13,10 @@ export type CorpseTaskState = {
   actorId: string;
   actorName: string;
   stageId: string;
-  /** 触发这次死亡的 actor；脱离行动顺位的死亡为 null。 */
+  /** 触发这次死亡的 actor；脱离行动轮的死亡为 null。 */
   triggerActorId: string | null;
   triggerActorName: string | null;
-  triggerOrderId: string | null;
+  triggerRoundId: string | null;
   triggerActionIndex: number | null;
   /** 致死动作种类：收尾按它还原死因；没有直接杀人动作时为 null。 */
   cause: string | null;

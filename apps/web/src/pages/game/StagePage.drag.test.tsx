@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { gameViewFixtures } from "../../test/gameViews";
-import { equipmentFor, openMap, orderOnMeInView, renderGame } from "../../test/stagePage";
+import { equipmentFor, openMap, renderGame, roundOnMeInView } from "../../test/stagePage";
 import { draftWith } from "../../test/turnDrafts";
 import StagePage from "./StagePage";
 import { layoutStage, passageSlotAt } from "./stage/stageView";
@@ -131,7 +131,7 @@ describe("StagePage：卡的位置", () => {
     const { rerender } = render(
       <StagePage
         view={view}
-        order={orderOnMeInView()}
+        round={roundOnMeInView()}
         draft={draft}
         discardDraft={discard}
         renderActions={() => null}
@@ -151,7 +151,7 @@ describe("StagePage：卡的位置", () => {
     rerender(
       <StagePage
         view={view}
-        order={orderOnMeInView()}
+        round={roundOnMeInView()}
         draft={draftWith()}
         discardDraft={discard}
         renderActions={() => null}
@@ -201,7 +201,7 @@ describe("StagePage：拖自己的卡到门上", () => {
   it("拖动中卡跟手，槽只亮落点；松手才吸进槽心", () => {
     const plan = vi.fn();
     renderGame("active", {
-      order: orderOnMeInView(),
+      round: roundOnMeInView(),
       draft: draftWith(),
       planMove: plan,
     });
@@ -242,7 +242,7 @@ describe("StagePage：拖自己的卡到门上", () => {
   it("落进通着的卡槽：攒下这一趟，卡嵌进槽心，键上写「去 守夜塔」", () => {
     const plan = vi.fn();
     renderGame("active", {
-      order: orderOnMeInView(),
+      round: roundOnMeInView(),
       draft: draftWith(),
       planMove: plan,
     });
@@ -269,7 +269,7 @@ describe("StagePage：拖自己的卡到门上", () => {
 
   it("落进封着的槽：不算一趟，卡留在松手的地方", () => {
     const plan = vi.fn();
-    renderGame("active", { order: orderOnMeInView(), draft: draftWith(), planMove: plan });
+    renderGame("active", { round: roundOnMeInView(), draft: draftWith(), planMove: plan });
 
     const sealed = layout.gateSlots.get("wall-gap");
     if (sealed === undefined) {
@@ -285,7 +285,7 @@ describe("StagePage：拖自己的卡到门上", () => {
   it("攒过之后拖到空地：把打算收回", () => {
     const plan = vi.fn();
     const { rerender } = renderGame("active", {
-      order: orderOnMeInView(),
+      round: roundOnMeInView(),
       draft: draftWith({
         move: {
           gateKey: "tower-door",
@@ -307,7 +307,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     rerender(
       <StagePage
         view={gameViewFixtures.active}
-        order={orderOnMeInView()}
+        round={roundOnMeInView()}
         draft={draftWith()}
         planMove={plan}
         renderActions={() => null}
@@ -318,7 +318,7 @@ describe("StagePage：拖自己的卡到门上", () => {
 
   it("旁人的卡拖到门上：只挪位置，不替我攒计划", () => {
     const plan = vi.fn();
-    renderGame("active", { order: orderOnMeInView(), draft: draftWith(), planMove: plan });
+    renderGame("active", { round: roundOnMeInView(), draft: draftWith(), planMove: plan });
 
     const slot = layout.gateSlots.get("tower-door");
     if (slot === undefined) {
@@ -349,7 +349,7 @@ describe("StagePage：拖自己的卡到门上", () => {
     render(
       <StagePage
         view={gameViewFixtures.active}
-        order={orderOnMeInView()}
+        round={roundOnMeInView()}
         draft={draftWith()}
         planMove={plan}
         equipment={{ ...equipmentFor(), changed: true }}
@@ -376,7 +376,7 @@ describe("StagePage：拖自己的卡到门上", () => {
 
   it("那头还没名字：键上写「通过 门 去 #n」，不拿门当目的地", () => {
     renderGame("active", {
-      order: orderOnMeInView(),
+      round: roundOnMeInView(),
       play: { pending: false, onStep: vi.fn() },
       draft: draftWith({
         move: {
@@ -398,7 +398,7 @@ describe("StagePage：拖自己的卡到门上", () => {
 
   it("攒下之后：标题便签写目的地，我的卡整张嵌在槽心，不歪", () => {
     renderGame("active", {
-      order: orderOnMeInView(),
+      round: roundOnMeInView(),
       draft: draftWith({
         move: {
           gateKey: "tower-door",
@@ -435,7 +435,7 @@ describe("StagePage：拖自己的卡到门上", () => {
   it("嵌着时按住拖出来：卡跟手离开槽心，拖到槽外松手就收回计划", () => {
     const plan = vi.fn();
     renderGame("active", {
-      order: orderOnMeInView(),
+      round: roundOnMeInView(),
       draft: draftWith({
         move: {
           gateKey: "tower-door",
@@ -472,7 +472,7 @@ describe("StagePage：拖自己的卡到门上", () => {
 
   it("攒下了一趟：槽挂着它，键上写这一趟", () => {
     renderGame("active", {
-      order: orderOnMeInView(),
+      round: roundOnMeInView(),
       play: { pending: false, onStep: vi.fn() },
       draft: draftWith({
         move: {

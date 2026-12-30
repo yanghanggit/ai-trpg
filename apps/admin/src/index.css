@@ -881,7 +881,7 @@ a {
   margin: 0;
 }
 
-/* 图谱在左、顺位在右：左栏吃满剩余宽度，右栏定宽。 */
+/* 图谱在左、行动轮在右：左栏吃满剩余宽度，右栏定宽。 */
 .console-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 420px;
@@ -944,7 +944,7 @@ a {
   white-space: nowrap;
 }
 
-/* 编排表：顺位就是行，舞台跟人绑在同一行。 */
+/* 编排表：回合顺位就是行，舞台跟人绑在同一行。 */
 .orchestration {
   width: 100%;
   margin-top: 14px;

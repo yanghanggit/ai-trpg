@@ -1,6 +1,5 @@
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
-import { recordStageTurn } from "../../action-order/turns";
 import { GameError } from "../../errors";
 import { assertStageFacingText } from "../../kernel/addressing/guard";
 import type { StageEffectOutcome } from "../../kernel/game-state";
@@ -16,6 +15,7 @@ import { listStageItems } from "../../persistence/items";
 import { consumeTurnPlanInTx } from "../../persistence/plans";
 import { listStagesOfWorld, loadStageInWorldById } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
+import { recordStageTurn } from "../../round/turns";
 import { applyStageAction, type StageEffectChange, type StageEffectState } from "./effects";
 import { computeGateChange, type GateEntry, type GateWrite, isGateWrite } from "./gates";
 import { STAGE_TOOL_NAMES } from "./tool-names";

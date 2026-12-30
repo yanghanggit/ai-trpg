@@ -1,14 +1,14 @@
 import type { Database } from "../../db/pool";
-import type { ActionOrderSlotState, ActionOrderState } from "../kernel/action-order";
-import {
-  type ActionOrderRow,
-  findActionOrder,
-  findActiveActionOrder,
-  findLatestActionOrder,
-  listActionOrderTurns,
-  listOrderParticipants,
-} from "../persistence/action-orders";
+import type { RoundSlotState, RoundState } from "../kernel/round";
 import { readGameClock, readGameVersion } from "../persistence/games";
+import {
+  findActiveRound,
+  findLatestRound,
+  findRound,
+  listRoundParticipants,
+  listRoundTurns,
+  type RoundRow,
+} from "../persistence/rounds";
 import { foldTurns, lanesOf, nextSlotsOf, slotsOf, worldTurnPendingOf } from "./snapshot";
 
 /**
@@ -17,50 +17,44 @@ import { foldTurns, lanesOf, nextSlotsOf, slotsOf, worldTurnPendingOf } from "./
  * 不给 id 就读当前进行中的那条；没有则返回 `null`，不用抛错区分「没开」与「已移除」。
  * 快照原样给出（下标即名次），生死、执行方与「走过没有」都是读出时补的当下事实。
  */
-export async function readActionOrder(
+export async function readRound(
   db: Database,
   gameId: string,
-  orderId?: string,
-): Promise<ActionOrderState | null> {
+  roundId?: string,
+): Promise<RoundState | null> {
   const row =
-    orderId === undefined
-      ? await findActiveActionOrder(db, gameId)
-      : await findActionOrder(db, gameId, orderId);
+    roundId === undefined
+      ? await findActiveRound(db, gameId)
+      : await findRound(db, gameId, roundId);
   if (!row) {
     return null;
   }
-  return projectActionOrder(db, row);
+  return projectRound(db, row);
 }
 
 /**
- * 最近一条顺位，含已收尾的。
+ * 最近一个行动轮，含已收轮的。
  *
- * world 占位回合用它判断「这一遍是不是已经收过了」：收过就幂等跳过，而不是报错。
+ * world 占位回合用它判断「这一轮是不是已经收过了」：收过就幂等跳过，而不是报错。
  */
-export async function readLatestActionOrder(
-  db: Database,
-  gameId: string,
-): Promise<ActionOrderState | null> {
-  const row = await findLatestActionOrder(db, gameId);
-  return row === undefined ? null : projectActionOrder(db, row);
+export async function readLatestRound(db: Database, gameId: string): Promise<RoundState | null> {
+  const row = await findLatestRound(db, gameId);
+  return row === undefined ? null : projectRound(db, row);
 }
 
-export async function projectActionOrder(
-  db: Database,
-  row: ActionOrderRow,
-): Promise<ActionOrderState> {
+export async function projectRound(db: Database, row: RoundRow): Promise<RoundState> {
   const snapshot = row.snapshot;
   const lanes = lanesOf(snapshot);
   const [turns, participants] = await Promise.all([
-    listActionOrderTurns(db, row.id),
-    listOrderParticipants(
+    listRoundTurns(db, row.id),
+    listRoundParticipants(
       db,
       slotsOf(snapshot).map((slot) => slot.actorId),
     ),
   ]);
   const facts = foldTurns(turns);
   // 摊平成一份槽位，各带所属车道；`line` 的车道没有舞台。
-  const slots: ActionOrderSlotState[] = lanes.flatMap((lane) =>
+  const slots: RoundSlotState[] = lanes.flatMap((lane) =>
     lane.slots.map((slot) => {
       const participant = participants.get(slot.actorId);
       return {

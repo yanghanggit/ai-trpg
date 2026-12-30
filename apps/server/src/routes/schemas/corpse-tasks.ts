@@ -12,7 +12,7 @@ export const corpseTaskSchema = z
     stageId: z.string(),
     triggerActorId: z.string().nullable(),
     triggerActorName: z.string().nullable(),
-    triggerOrderId: z.string().nullable(),
+    triggerRoundId: z.string().nullable(),
     triggerActionIndex: z.number().nullable(),
     cause: z.string().nullable(),
     status: z.enum(["pending", "done", "failed"]),

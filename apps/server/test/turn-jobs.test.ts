@@ -14,16 +14,12 @@ import { findActorByName } from "../src/game/actor-state/locate";
 import type { DialogueJudge } from "../src/game/agents/dialogue-audit/types";
 import { getGameState } from "../src/game/game-state";
 import { getGameMeta } from "../src/game/persistence/games";
-import {
-  completeActionOrderOp,
-  createActionOrderOp,
-  readActionOrderOp,
-} from "../src/game-ops/action-order";
 import { APPEARANCE_QUEUE } from "../src/game-ops/appearance-jobs";
 import { CORPSE_QUEUE } from "../src/game-ops/corpse-jobs";
 import { COMPACT_QUEUE, PROBE_QUEUE } from "../src/game-ops/inspect-jobs";
 import { cancelJob, createJobRegistry, listJobs, readJob } from "../src/game-ops/jobs";
 import { emptyTurn, takeControlOp } from "../src/game-ops/play";
+import { completeRoundOp, createRoundOp, readRoundOp } from "../src/game-ops/round";
 import { enqueueStoryJob, STORY_JOB, STORY_QUEUE } from "../src/game-ops/story-jobs";
 import {
   enqueueActorTurn,
@@ -215,10 +211,10 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
   it("入队即返回，执行后落账并在账上留一行", async () => {
     const game = await freshGame("回合作业基本局");
-    const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.slots[0];
+    const { round } = await createRoundOp(handle.db, game);
+    const lead = round.slots[0];
     if (!lead) {
-      throw new Error("顺位没有条目");
+      throw new Error("行动轮没有条目");
     }
 
     const meta = await getGameMeta(handle.db, game);
@@ -244,16 +240,16 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       progress: { step: "finalizing" },
       result: { ok: true, actions: ["wait"], needsStage: false },
     });
-    const after = (await readActionOrderOp(handle.db, game)).order;
+    const after = (await readRoundOp(handle.db, game)).round;
     expect(after?.slots[0]?.acted).toBe(true);
   });
 
   it("没调 finish_turn：落账最后一次暂存，作业结果记下没走到收尾", async () => {
     const game = await freshGame("回合作业未收尾局");
-    await createActionOrderOp(handle.db, game);
-    const lead = (await readActionOrderOp(handle.db, game)).order?.slots[0];
+    await createRoundOp(handle.db, game);
+    const lead = (await readRoundOp(handle.db, game)).round?.slots[0];
     if (lead === undefined) {
-      throw new Error("顺位没有条目");
+      throw new Error("行动轮没有条目");
     }
 
     const job = await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
@@ -269,10 +265,10 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
   it("不同舞台可以同时入队；同一舞台仍共用一条车道", async () => {
     const game = await freshGame("回合作业舞台车道局");
-    const { order } = await createActionOrderOp(handle.db, game);
+    const { round } = await createRoundOp(handle.db, game);
     const state = await getGameState(handle.db, game);
     const byStage = new Map<string, string>();
-    for (const entry of order.slots) {
+    for (const entry of round.slots) {
       const { stage } = findActorByName(state, entry.actorName);
       if (!byStage.has(stage.id)) {
         byStage.set(stage.id, entry.actorName);
@@ -296,10 +292,10 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
   it("入队落下的 game_id 与 payload 是同一份归属", async () => {
     const game = await freshGame("回合作业归属列局");
     const meta = await getGameMeta(handle.db, game);
-    const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.slots[0];
+    const { round } = await createRoundOp(handle.db, game);
+    const lead = round.slots[0];
     if (!lead) {
-      throw new Error("顺位没有条目");
+      throw new Error("行动轮没有条目");
     }
 
     // 两条入队路径：回合走 put，故事直接调 store。
@@ -322,10 +318,10 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
   it("列表按更新时间倒序、limit 如实截断：不同 kind 不再各取一份", async () => {
     const game = await freshGame("回合作业列表上限局");
     const meta = await getGameMeta(handle.db, game);
-    const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.slots[0];
+    const { round } = await createRoundOp(handle.db, game);
+    const lead = round.slots[0];
     if (!lead) {
-      throw new Error("顺位没有条目");
+      throw new Error("行动轮没有条目");
     }
 
     const turn = await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
@@ -352,10 +348,10 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
   it("同一舞台已有回合在跑时，第二个入队被拒；跑完释放", async () => {
     const game = await freshGame("回合作业串行局");
-    const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.slots[0];
+    const { round } = await createRoundOp(handle.db, game);
+    const lead = round.slots[0];
     if (!lead) {
-      throw new Error("顺位没有条目");
+      throw new Error("行动轮没有条目");
     }
 
     await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
@@ -374,10 +370,10 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
   it("列这一局的活跃作业，并按局隔离", async () => {
     const game = await freshGame("回合作业列表局");
     const other = await freshGame("回合作业列表局-别局");
-    const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.slots[0];
+    const { round } = await createRoundOp(handle.db, game);
+    const lead = round.slots[0];
     if (!lead) {
-      throw new Error("顺位没有条目");
+      throw new Error("行动轮没有条目");
     }
 
     const queued = await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
@@ -396,10 +392,10 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
   it("排队中的回合可以取消，撤掉后串行键释放", async () => {
     const game = await freshGame("回合作业取消局");
-    const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.slots[0];
+    const { round } = await createRoundOp(handle.db, game);
+    const lead = round.slots[0];
     if (!lead) {
-      throw new Error("顺位没有条目");
+      throw new Error("行动轮没有条目");
     }
 
     const job = await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
@@ -425,10 +421,10 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
   it("执行中取消：中断模型调用、不落账、计数不变", async () => {
     const game = await freshGame("回合作业执行中取消局");
-    const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.slots[0];
+    const { round } = await createRoundOp(handle.db, game);
+    const lead = round.slots[0];
     if (!lead) {
-      throw new Error("顺位没有条目");
+      throw new Error("行动轮没有条目");
     }
 
     const service = new BlockingService();
@@ -450,8 +446,8 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       cancelRequested: true,
       result: null,
     });
-    // 没落账，顺位不计数——取消不是「跑完一个空回合」。
-    const after = (await readActionOrderOp(handle.db, game)).order;
+    // 没落账，行动轮不计数——取消不是「跑完一个空回合」。
+    const after = (await readRoundOp(handle.db, game)).round;
     expect(after?.slots[0]?.acted).toBe(false);
   });
 
@@ -528,16 +524,16 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       result: null,
     });
     expect(view?.error).toContain("视图已过期");
-    // 失败不计数：顺位还是空的。
-    expect((await readActionOrderOp(handle.db, game)).order).toBeNull();
+    // 失败不计数：回合账还是空的。
+    expect((await readRoundOp(handle.db, game)).round).toBeNull();
   });
 
   it("玩家动作也是作业：一个动作一个回合，计数同样 +1", async () => {
     const game = await freshGame("回合作业玩家局");
-    const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.slots[0];
+    const { round } = await createRoundOp(handle.db, game);
+    const lead = round.slots[0];
     if (!lead) {
-      throw new Error("顺位没有条目");
+      throw new Error("行动轮没有条目");
     }
     await takeControlOp(handle.db, game, lead.actorName);
 
@@ -551,7 +547,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       status: "succeeded",
       result: { ok: true, actions: ["wait"], needsStage: false },
     });
-    const after = (await readActionOrderOp(handle.db, game)).order;
+    const after = (await readRoundOp(handle.db, game)).round;
     expect(after?.slots[0]?.acted).toBe(true);
   });
 
@@ -572,8 +568,8 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
 
   it("空回合也走作业：按舞台拆，跑完在账上留空回合", async () => {
     const game = await freshGame("回合作业空回局");
-    const { order } = await createActionOrderOp(handle.db, game);
-    const names = order.slots.map((entry) => entry.actorName);
+    const { round } = await createRoundOp(handle.db, game);
+    const names = round.slots.map((entry) => entry.actorName);
     const jobs = await enqueueEmptyTurn(handle.db, game, { actors: names });
 
     // 一个舞台一个作业，各占自己的舞台车道。
@@ -591,10 +587,10 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
         result: { ok: true },
       });
     }
-    const after = await readActionOrderOp(handle.db, game, order.id);
-    expect(after.order?.slots.every((slot) => slot.empty)).toBe(true);
+    const after = await readRoundOp(handle.db, game, round.id);
+    expect(after.round?.slots.every((slot) => slot.empty)).toBe(true);
     await expect(enqueueEmptyTurn(handle.db, game, { actors: names })).rejects.toThrow(
-      "已经走过当前顺位",
+      "已经走过当前回合顺位",
     );
   });
 
@@ -624,7 +620,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       world,
     });
     const game = created.game.slug;
-    const { order } = await createActionOrderOp(handle.db, game);
+    const { round } = await createRoundOp(handle.db, game);
     const keeper = findActorByName(await getGameState(handle.db, game), "守烬人");
     const service = new VisibleEffectAppearanceService();
 
@@ -644,8 +640,8 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     });
 
     // 效果已到期：第二次空回合没再通知舞台，明确给 false。
-    await completeActionOrderOp(handle.db, game, order.id);
-    await createActionOrderOp(handle.db, game);
+    await completeRoundOp(handle.db, game, round.id);
+    await createRoundOp(handle.db, game);
     const [again] = await enqueueEmptyTurn(handle.db, game, { actors: ["守烬人"] });
     if (again === undefined) {
       throw new Error("没有入队空回合");
@@ -656,16 +652,16 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     expect(second?.result?.stage).toBeUndefined();
   });
 
-  it("空回合入队前校验顺位，执行时同样校验 expectedVersion", async () => {
+  it("空回合入队前校验回合顺位，执行时同样校验 expectedVersion", async () => {
     const game = await freshGame("回合作业空回合守卫局");
     await expect(enqueueEmptyTurn(handle.db, game, { actors: ["守烬人"] })).rejects.toThrow(
-      "没有进行中的行动顺位",
+      "没有进行中的行动轮",
     );
 
-    const { order } = await createActionOrderOp(handle.db, game);
-    const lead = order.slots[0];
+    const { round } = await createRoundOp(handle.db, game);
+    const lead = round.slots[0];
     if (!lead) {
-      throw new Error("顺位没有条目");
+      throw new Error("行动轮没有条目");
     }
     const meta = await getGameMeta(handle.db, game);
     const [job] = await enqueueEmptyTurn(handle.db, game, {
@@ -681,14 +677,14 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       errorCode: "stale_view",
       result: null,
     });
-    const after = await readActionOrderOp(handle.db, game, order.id);
-    expect(after.order?.slots.every((slot) => !slot.acted)).toBe(true);
+    const after = await readRoundOp(handle.db, game, round.id);
+    expect(after.round?.slots.every((slot) => !slot.acted)).toBe(true);
   });
 
-  it("world 占位作业：不调模型，只收尾与记账", async () => {
+  it("world 占位作业：不调模型，只收轮与记账", async () => {
     const game = await freshGame("回合作业 world 占位局");
-    const { order } = await createActionOrderOp(handle.db, game);
-    const names = order.slots.map((entry) => entry.actorName);
+    const { round } = await createRoundOp(handle.db, game);
+    const names = round.slots.map((entry) => entry.actorName);
     await emptyTurn(handle.db, game, { actors: names });
 
     const meta = await getGameMeta(handle.db, game);
@@ -705,8 +701,8 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       progress: { step: "applying" },
       result: { ok: true },
     });
-    const after = await readActionOrderOp(handle.db, game, order.id);
-    expect(after.order?.status).toBe("completed");
+    const after = await readRoundOp(handle.db, game, round.id);
+    expect(after.round?.status).toBe("completed");
   });
 
   it("作业只对本局可见", async () => {

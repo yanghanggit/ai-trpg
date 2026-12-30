@@ -191,14 +191,14 @@ export type TraceEvent =
     }
   | {
       /**
-       * 一次推进与顺位的对账：谁被推了，顺位当时认为该轮到谁。
+       * 一次推进与回合顺位的对账：谁被推了，回合顺位当时认为该轮到谁。
        *
        * 只记事实、不下判断：偏离的标准还没定，先把两边名次摆在一起，将来再决定怎么读。
        */
       event: "dispatch";
       actorId: string;
       actorName: string;
-      orderId: string;
+      roundId: string;
       expectedPosition: number | null;
       actualPosition: number | null;
       /** 名次一致为 true，不一致为 false，任一边缺名次时为 null。 */

@@ -8,8 +8,8 @@ import {
   equipmentFor,
   handCard,
   openMap,
-  orderOnMe,
   renderGame,
+  roundOnMe,
 } from "../../test/stagePage";
 import StagePage from "./StagePage";
 
@@ -102,7 +102,7 @@ describe("StagePage：浮窗与详情", () => {
         view={innFixtures.active}
         renderActions={() => null}
         renderHistory={() => null}
-        order={orderOnMe()}
+        round={roundOnMe()}
         equipment={equipmentFor()}
       />,
     );
@@ -153,7 +153,7 @@ describe("StagePage：浮窗与详情", () => {
       within(settings).getByRole("checkbox", { name: /显示没去过的舞台真名/ }),
     ).not.toBeChecked();
     expect(
-      within(settings).getByRole("checkbox", { name: /在世界地图显示行动顺位/ }),
+      within(settings).getByRole("checkbox", { name: /在世界地图显示回合顺位/ }),
     ).not.toBeChecked();
     expect(
       within(settings).getByRole("checkbox", { name: /NPC 角色详情显示完整信息/ }),

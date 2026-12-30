@@ -4,19 +4,19 @@
  * 它是 `getGameStateSlice` 的另一个切面，不新增查询：同一份活状态，差别只在「不带的那些」——
  * 公共事件流（随长局无界增长）与世界级提示词（world 的系统宪法）。
  *
- * 舞台与 actor 摊平成两张表，靠 `stageId` 相连：客户端要按舞台分组、也要按顺位横着排，
- * 嵌套结构两边都得再拆一次。顺位另读一次：它回答「轮到谁」，不属于世界结构。
+ * 舞台与 actor 摊平成两张表，靠 `stageId` 相连：客户端要按舞台分组、也要按回合顺位横着排，
+ * 嵌套结构两边都得再拆一次。行动轮另读一次：它回答「轮到谁」，不属于世界结构。
  *
  * 叶子实体（道具、装备、状态效果、属性）原样透传，字段不收窄——与建局数据同一条口径：
  * 翻译一层就少一层可信。
  */
 
 import type { Database } from "../db/pool";
-import { readActionOrder } from "../game/action-order/read";
 import { getGameStateSlice } from "../game/game-state";
-import type { ActionOrderState } from "../game/kernel/action-order";
 import type { GameStatus } from "../game/kernel/game-state";
+import type { RoundState } from "../game/kernel/round";
 import type { TraversalState } from "../game/kernel/stage-gate";
+import { readRound } from "../game/round/read";
 import { combatReadoutOf } from "../game/values/readout";
 
 /** 通道的通行状态；`sealed` 表示剧情相连但此刻过不去。 */
@@ -125,14 +125,14 @@ export type GameGraphData = {
   passages: GameGraphPassage[];
   connections: GameGraphConnection[];
   actors: GameGraphActor[];
-  /** 当前进行中的顺位；没有就是 `null`，不是错误。 */
-  order: ActionOrderState | null;
+  /** 当前进行中的行动轮；没有就是 `null`，不是错误。 */
+  round: RoundState | null;
 };
 
 export async function readGameGraph(db: Database, gameRef: string): Promise<GameGraphData> {
   const state = await getGameStateSlice(db, gameRef);
 
-  const order = await readActionOrder(db, state.game.id);
+  const round = await readRound(db, state.game.id);
 
   return {
     game: {
@@ -212,6 +212,6 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
         actions: [...actor.actions],
       })),
     ),
-    order,
+    round,
   };
 }

@@ -2,17 +2,17 @@ import type { Stats } from "@ai-trpg/engine/stats";
 import type { Database } from "../../db/pool";
 import { allActors } from "../actor-state/locate";
 import { GameError } from "../errors";
-import type {
-  ActionOrderLane,
-  ActionOrderLayout,
-  ActionOrderSlot,
-  ActionOrderSnapshot,
-  ActionOrderState,
-} from "../kernel/action-order";
 import type { GameStateSlice } from "../kernel/game-state";
-import { findActiveActionOrder, insertActionOrder } from "../persistence/action-orders";
+import type {
+  RoundState,
+  TurnOrderLane,
+  TurnOrderLayout,
+  TurnOrderSlot,
+  TurnOrderSnapshot,
+} from "../kernel/round";
+import { findActiveRound, insertRound } from "../persistence/rounds";
 import { orderActors } from "../values/ordering";
-import { readActionOrder } from "./read";
+import { readRound } from "./read";
 
 /**
  * 分车道的快照：每个舞台一条线，线内按敏捷。
@@ -22,8 +22,8 @@ import { readActionOrder } from "./read";
 function lanesForStages(
   state: GameStateSlice,
   actors: ReturnType<typeof allActors>,
-  slotOf: (actorId: string, stats: Stats) => ActionOrderSlot,
-): ActionOrderLane[] {
+  slotOf: (actorId: string, stats: Stats) => TurnOrderSlot,
+): TurnOrderLane[] {
   const rules = state.world.gameplayRules;
   return [...state.world.stages]
     .sort((left, right) => left.seq - right.seq)
@@ -41,7 +41,7 @@ function lanesForStages(
     .filter((lane) => lane.slots.length > 0);
 }
 
-/** 部分唯一索引会挡住第二张进行中的顺位：那是「已有并发请求先开了」，不是服务器故障。 */
+/** 部分唯一索引会挡住第二个进行中的行动轮：那是「已有并发请求先开了」，不是服务器故障。 */
 function isUniqueViolation(error: unknown): boolean {
   if (typeof error !== "object" || error === null) {
     return false;
@@ -53,26 +53,26 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * 开一条顺位：先后由服务端算，调用方只回答「现在开一条、用哪种布局」。
+ * 开一轮：先后由服务端算，调用方只回答「现在开一轮、用哪种布局」。
  *
  * 先后归 `values/ordering.ts` 与本局的 `gameplayRules`，本文件不认识敏捷。
  * 快照写下之后不再改，所以这里没有事务。
  */
-export async function openActionOrder(
+export async function openRound(
   db: Database,
   state: GameStateSlice,
-  layout: ActionOrderLayout = "line",
-): Promise<ActionOrderState> {
+  layout: TurnOrderLayout = "line",
+): Promise<RoundState> {
   if (state.game.status !== "active") {
     throw new GameError("invalid_state", `游戏已结束: ${state.game.status}`);
   }
-  if (await findActiveActionOrder(db, state.game.id)) {
-    throw new GameError("invalid_state", "已有进行中的行动顺位，先收工或移除它");
+  if (await findActiveRound(db, state.game.id)) {
+    throw new GameError("invalid_state", "已有进行中的行动轮，先收轮或移除它");
   }
 
   const actors = allActors(state);
   const names = new Map(actors.map(({ actor }) => [actor.id, actor.name]));
-  const slotOf = (actorId: string, stats: Stats): ActionOrderSlot => ({
+  const slotOf = (actorId: string, stats: Stats): TurnOrderSlot => ({
     actorId,
     actorName: names.get(actorId) ?? actorId,
     stats,
@@ -82,9 +82,9 @@ export async function openActionOrder(
     state.world.gameplayRules,
   );
   if (ordered.length === 0) {
-    throw new GameError("invalid_state", "没有可进入顺位的 actor");
+    throw new GameError("invalid_state", "没有可进入回合顺位的 actor");
   }
-  const snapshot: ActionOrderSnapshot =
+  const snapshot: TurnOrderSnapshot =
     layout === "line"
       ? {
           layout: "line",
@@ -95,19 +95,19 @@ export async function openActionOrder(
           lanes: lanesForStages(state, actors, slotOf),
         };
 
-  // 先查再插只是为了让失败带上人话；真正的兜底是 `action_orders_game_active_unique`。
-  // 连点或两个入口同时开时，后来那条撞索引，仍然当成「已有进行中的顺位」。
-  const orderId = await insertActionOrder(db, { gameId: state.game.id, snapshot }).catch(
+  // 先查再插只是为了让失败带上人话；真正的兜底是 `rounds_game_active_unique`。
+  // 连点或两个入口同时开时，后来那条撞索引，仍然当成「已有进行中的行动轮」。
+  const roundId = await insertRound(db, { gameId: state.game.id, snapshot }).catch(
     (error: unknown) => {
       if (isUniqueViolation(error)) {
-        throw new GameError("invalid_state", "已有进行中的行动顺位，先收工或移除它");
+        throw new GameError("invalid_state", "已有进行中的行动轮，先收轮或移除它");
       }
       throw error;
     },
   );
-  const order = await readActionOrder(db, state.game.id, orderId);
-  if (!order) {
-    throw new GameError("invalid_state", `行动顺位写入后读不回来: ${orderId}`);
+  const round = await readRound(db, state.game.id, roundId);
+  if (!round) {
+    throw new GameError("invalid_state", `行动轮写入后读不回来: ${roundId}`);
   }
-  return order;
+  return round;
 }

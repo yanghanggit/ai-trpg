@@ -13,10 +13,10 @@ import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { listGameMessages } from "../src/game/persistence/game-messages";
 import type { StatusEffectTick } from "../src/game/status-effects/tick";
 import { appearanceNeedsUpdate, tickActorStatusEffects } from "../src/game/status-effects/tick";
-import { createActionOrderOp } from "../src/game-ops/action-order";
 import { submitIdentityCognition } from "../src/game-ops/cognition";
 import { CORPSE_JOB } from "../src/game-ops/corpse-jobs";
 import { emptyTurn, submitPlayerAction } from "../src/game-ops/play";
+import { createRoundOp } from "../src/game-ops/round";
 import { DEVELOPER_USER } from "../src/identity";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult } from "../src/llm/types";
@@ -63,7 +63,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     if (!keeper) {
       throw new Error(`缺少 ${KEEPER}`);
     }
-    await createActionOrderOp(handle.db, created.game.slug);
+    await createRoundOp(handle.db, created.game.slug);
     return { ...created, keeperId: keeper.id, slug: created.game.slug };
   }
 
@@ -447,7 +447,7 @@ describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
       world: worldWithEffects(effects),
     });
     const forbidden = new ForbiddenAppearance();
-    await createActionOrderOp(handle.db, created.game.slug);
+    await createRoundOp(handle.db, created.game.slug);
 
     await emptyTurn(
       handle.db,

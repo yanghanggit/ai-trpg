@@ -10,9 +10,9 @@ import {
 } from "../../features/turns/turnDraft";
 import { useTurnDraft } from "../../features/turns/useTurnDraft";
 import { useNpcFullInfo } from "../../features/viewer/useNpcFullInfo";
-import { useOrderProjectionOnMap } from "../../features/viewer/useOrderProjectionOnMap";
 import { useRevealNames } from "../../features/viewer/useRevealNames";
 import { useRevealStageNames } from "../../features/viewer/useRevealStageNames";
+import { useTurnOrderProjectionOnMap } from "../../features/viewer/useTurnOrderProjectionOnMap";
 import HistoryDrawer from "../../pages/game/history/HistoryDrawer";
 import StagePage from "../../pages/game/StagePage";
 import ActionsDialog from "../../pages/game/sheets/ActionsDialog";
@@ -27,7 +27,7 @@ import {
   gameBareAppearances,
   gameDressedAppearances,
   gameHistories,
-  gameOrders,
+  gameRounds,
   gameVariants,
 } from "../fixtures/game";
 import { stageRosterOf } from "../fixtures/stageRosters";
@@ -114,7 +114,7 @@ function MockStage({
   const revealNames = useRevealNames();
   const revealStageNames = useRevealStageNames();
   const npcFullInfo = useNpcFullInfo();
-  const orderProjectionOnMap = useOrderProjectionOnMap();
+  const turnOrderProjectionOnMap = useTurnOrderProjectionOnMap();
   const historyContext = useMemo(
     () => buildEventContext(session.view, roster),
     [session.view, roster],
@@ -133,9 +133,9 @@ function MockStage({
       return;
     }
     const mine =
-      session.order?.nextActors.some((next) => next.actorId === session.view.viewer.actorId) ??
+      session.round?.nextActors.some((next) => next.actorId === session.view.viewer.actorId) ??
       false;
-    const actor = session.order?.nextActors[0] ?? null;
+    const actor = session.round?.nextActors[0] ?? null;
     const present = session.view.stage.actors.find((entry) => entry.actorId === actor?.actorId);
     const rosterActor = roster
       .flatMap((stage) => stage.actors)
@@ -268,7 +268,7 @@ function MockStage({
     <>
       <StagePage
         view={previewView}
-        order={session.order}
+        round={session.round}
         actions={actionList}
         play={{ pending, onStep: step }}
         events={{ messages: session.history, baseline: eventBaseline, mode: "viewer" }}
@@ -301,7 +301,7 @@ function MockStage({
         revealNames={revealNames}
         revealStageNames={revealStageNames}
         npcFullInfo={npcFullInfo}
-        showOrderProjectionOnMap={orderProjectionOnMap}
+        showTurnOrderProjectionOnMap={turnOrderProjectionOnMap}
         discardDraft={() => {
           draftStore.reset();
           setDraftItems(null);
@@ -384,14 +384,14 @@ export function MockGame({ pack, state }: { pack: string; state: string }) {
     }
     return {
       view: nextView,
-      order: gameOrders[pack]?.[next] ?? null,
+      round: gameRounds[pack]?.[next] ?? null,
       history: gameHistories[pack]?.[next] ?? [],
     };
   };
 
   return (
     <MockStage
-      data={{ view, order: gameOrders[pack]?.[state] ?? null, history }}
+      data={{ view, round: gameRounds[pack]?.[state] ?? null, history }}
       roster={stageRosterOf(pack, state)}
       moveTo={resolveMove}
       turnEvents={gameTurnEvents[pack]?.[state] ?? {}}

@@ -12,17 +12,17 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { actors, corpseTasks } from "../src/db/schema";
-import { readActionOrder } from "../src/game/action-order/read";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { DEATH_SENTENCE } from "../src/game/kernel/observation-text/death";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { listCorpseTasks } from "../src/game/persistence/corpse-tasks";
-import { createActionOrderOp } from "../src/game-ops/action-order";
+import { readRound } from "../src/game/round/read";
 import { CORPSE_QUEUE, enqueueCorpseTasks } from "../src/game-ops/corpse-jobs";
 import { declareDeaths, declareDeathsAfterAction } from "../src/game-ops/death-declare";
 import { cancelJob, createJobRegistry, listJobs, readJob } from "../src/game-ops/jobs";
 import { submitPlayerAction } from "../src/game-ops/play";
+import { createRoundOp } from "../src/game-ops/round";
 import { DEVELOPER_USER } from "../src/identity";
 import { JobStore } from "../src/jobs/store";
 import { JobWorker } from "../src/jobs/worker";
@@ -235,8 +235,8 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
       world: TEST_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await createActionOrderOp(handle.db, created.game.slug);
-    const beforeOrder = await readActionOrder(handle.db, created.game.id);
+    await createRoundOp(handle.db, created.game.slug);
+    const beforeOrder = await readRound(handle.db, created.game.id);
     const state = await getGameState(handle.db, created.game.slug);
     const monk = state.world.stages
       .flatMap((stage) => stage.actors)
@@ -265,7 +265,7 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
     expect(service.calls).toBe(0);
 
     // 计划没有因为死亡被重排；死者的槽位仍在，只是 alive 变 false。
-    const order = await readActionOrder(handle.db, created.game.id);
+    const order = await readRound(handle.db, created.game.id);
     expect(order?.status).toBe("active");
     expect(order?.slots.find((slot) => slot.actorId === monk.id)?.alive).toBe(false);
     // 计划是快照：死亡只改读出的 alive，不动任何人的槽位。
@@ -279,8 +279,8 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
       actorId: monk.id,
       actorName: "提灯修士",
       triggerActorName: "守烬人",
-      // 死亡挂着触发它的那条顺位：不记轮号，一条顺位就是一遍。
-      triggerOrderId: expect.any(String),
+      // 死亡挂在触发它的行动轮上：不记轮号。
+      triggerRoundId: expect.any(String),
       // 宣布不写任务状态：它就是一行待收尾。
       status: "pending",
     });

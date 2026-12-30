@@ -115,14 +115,14 @@ export type GameStoryData = {
  * 局控制台的展示数据；动作与数据都由容器给，页面不碰网络。
  *
  * 这一页只读：没有推进入口，也就没有「跑了几步」这类过程态——
- * 顺位与回合账都在图谱投影里，编排表由它折出来。
+ * 回合顺位与回合账都在图谱投影里，编排表由它折出来。
  */
 export type GamePageData = {
   slug: string;
   busy?: string;
   actionError?: string;
 
-  /** 世界图谱：舞台、actor 与当前顺位的上帝视角。 */
+  /** 世界图谱：舞台、actor 与当前回合顺位的上帝视角。 */
   graph?: GameGraph;
   graphError?: string;
 

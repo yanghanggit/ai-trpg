@@ -1,10 +1,10 @@
 import { Fragment, type ReactNode } from "react";
-import type { ActionOrder } from "../../../features/action-order/useActionOrder";
 import { hasOwnName } from "../../../features/games/actorName";
 import { displayStageName, stageTargetLabel } from "../../../features/games/stageName";
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
 import type { StageTrueNameOf, TrueNames } from "../../../features/games/useStageRoster";
+import type { Round } from "../../../features/round/useRound";
 import type { DraftDialogue, DraftPickup } from "../../../features/turns/turnDraft";
 import { actorLabel } from "../actors/actorLabel";
 import NpcActorDetail from "../actors/NpcActorDetail";
@@ -26,10 +26,10 @@ import DialogueDialog from "./DialogueDialog";
 import DialogueListDialog from "./DialogueListDialog";
 import ItemDialog from "./ItemDialog";
 import MenuDialog, { type MenuChoice } from "./MenuDialog";
-import OrderProjectionDialog from "./OrderProjectionDialog";
 import RenameDialog from "./RenameDialog";
 import SettingsDialog from "./SettingsDialog";
 import StatusEffectDialog from "./StatusEffectDialog";
+import TurnOrderProjectionDialog from "./TurnOrderProjectionDialog";
 import { isLayerSheet, type Sheet, sheetOfCard } from "./useSheets";
 
 type Item = GameView["viewer"]["items"][number];
@@ -38,7 +38,7 @@ type Item = GameView["viewer"]["items"][number];
 export type StageSheetsProps = {
   sheets: Sheet[];
   view: GameView;
-  order?: ActionOrder | null;
+  round?: Round | null;
   equipment?: StageEquipment;
   deck: ReturnType<typeof useDeck>;
   /** 牌按 id 索引：手牌与牌库行里只存 id。 */
@@ -86,7 +86,7 @@ export type StageSheetsProps = {
 export default function StageSheets({
   sheets,
   view,
-  order,
+  round,
   equipment,
   deck,
   cards,
@@ -283,10 +283,10 @@ export default function StageSheets({
             <NamesPanel view={view} trueNameOf={trueNames?.ofSignatureSeq ?? null} />
           </Dialog>
         );
-      case "orderProjection":
+      case "turnOrderProjection":
         return (
-          <OrderProjectionDialog
-            order={order ?? null}
+          <TurnOrderProjectionDialog
+            round={round ?? null}
             view={view}
             surface={opened.surface}
             trueNames={trueNames}

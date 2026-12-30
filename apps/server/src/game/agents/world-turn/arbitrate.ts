@@ -1,6 +1,5 @@
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../debug/trace";
-import { recordWorldTurn } from "../../action-order/turns";
 import { GameError } from "../../errors";
 import type { WorldPlan } from "../../kernel/plan/world";
 import { MEMORY_KINDS } from "../../memory/kinds";
@@ -10,6 +9,7 @@ import { advanceGameClock, bumpGameVersion, lockGameRow } from "../../persistenc
 import { consumeTurnPlanInTx } from "../../persistence/plans";
 import { listStagesOfWorld } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
+import { recordWorldTurn } from "../../round/turns";
 import { WORLD_TOOL_NAMES } from "./tool-names";
 
 type WorldApplyOutcome = { ok: boolean; rejection?: string };

@@ -45,11 +45,11 @@ export default function ActorInspector({ actor, entry, onItemClick }: Props) {
 
       <dl className="facts facts--tight">
         <div>
-          <dt>顺位</dt>
-          <dd>{entry === undefined ? "不在顺位上" : `${entry.position} 名`}</dd>
+          <dt>回合顺位</dt>
+          <dd>{entry === undefined ? "不在回合顺位上" : `${entry.position} 名`}</dd>
         </div>
         <div>
-          <dt>这一遍</dt>
+          <dt>这一轮</dt>
           <dd>{entry === undefined ? "—" : entry.acted ? "走过" : "没走"}</dd>
         </div>
         <div>

@@ -18,7 +18,7 @@ const STRENGTH_OFF = withRules({
   strengthDamage: { plugin: "strength-damage", version: 1, params: { enabled: false } },
 });
 const ORDER_OFF = withRules({
-  actionOrder: { plugin: "agility-order", version: 1, params: { enabled: false } },
+  turnOrder: { plugin: "agility-order", version: 1, params: { enabled: false } },
 });
 
 const item = (seq: number, stats: Partial<Stats>) => ({

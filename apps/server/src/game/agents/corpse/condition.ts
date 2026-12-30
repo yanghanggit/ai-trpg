@@ -49,7 +49,7 @@ ${CONDITION_RULES}`;
 
 /**
  * 死因用引擎已有的动作说明，不另起一套词：动作种类就是可判定的致死方式。
- * 脱离行动顺位的死亡没有死因，明写「不明」，免得模型拿形态当原因。
+ * 脱离行动轮的死亡没有死因，明写「不明」，免得模型拿形态当原因。
  */
 function describeCause(cause: string | null): string {
   if (cause === null) {

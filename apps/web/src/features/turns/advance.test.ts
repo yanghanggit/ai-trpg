@@ -8,7 +8,7 @@ import {
   stageOfActor,
 } from "@ai-trpg/api-client/orchestration";
 import { describe, expect, it } from "vitest";
-import type { ActionOrder } from "../action-order/useActionOrder";
+import type { Round } from "../round/useRound";
 
 type SlotOptions = {
   control?: "agent" | "player";
@@ -49,14 +49,14 @@ function stage(name: string, actors: string[]) {
 }
 
 /** 按快照折出来的读数：名单 = 每条车道第一个没走过账的槽位；不给车道就是一条线。 */
-function order(
+function round(
   slots: ReturnType<typeof slot>[],
   options: {
     status?: "active" | "completed";
     worldTurnPending?: boolean;
     gameVersion?: number;
   } = {},
-): ActionOrder {
+): Round {
   const lanes = new Map<string | null, ReturnType<typeof slot>[]>();
   for (const item of slots) {
     lanes.set(item.laneId, [...(lanes.get(item.laneId) ?? []), item]);
@@ -76,7 +76,7 @@ function order(
     }));
   return {
     layout: "line",
-    id: "order-1",
+    id: "round-1",
     status: options.status ?? "active",
     createdAt: "2026-01-02T03:04:05.000Z",
     completedAt: null,
@@ -95,10 +95,10 @@ function order(
  * `states`：真服务端也是这个节奏。
  */
 function makePort(script: {
-  states: (ActionOrder | null)[];
+  states: (Round | null)[];
   stages?: ReturnType<typeof stage>[];
   /** 回合跑完之后的世界：不写就是「什么都没变」。 */
-  onTurn?: (request: TurnRequest) => ActionOrder | null;
+  onTurn?: (request: TurnRequest) => Round | null;
   /** actor 回合的结果声明：缺省按「需要舞台」处理。 */
   needsStage?: boolean;
   /** 结果指定的表达舞台：缺省由编排按出处推。 */
@@ -178,43 +178,43 @@ describe("stageOfActor", () => {
 describe("advanceEach", () => {
   it("没有顺位就先要一条，不瞎推", async () => {
     const port = makePort({ states: [null] });
-    expect(await advanceEach(port)).toEqual({ kind: "no-order" });
+    expect(await advanceEach(port)).toEqual({ kind: "no-round" });
     expect(port.requests).toEqual([]);
   });
 
-  it("每个人每遍只推一次：最后一个槽位移到数组首位才算走完", async () => {
+  it("每个人每轮只推一次：最后一个槽位移到数组首位才算走完", async () => {
     const a = slot("甲");
     const b = slot("乙");
-    const port = makePort({ states: [order([a, b]), order([b])] });
+    const port = makePort({ states: [round([a, b]), round([b])] });
     expect((await port.readState())?.nextActors[0]?.actorName).toBe("甲");
     expect((await port.readState())?.nextActors[0]?.actorName).toBe("乙");
   });
 
-  it("这一遍全走完但 world 还没收：先补 world，不推下一位", async () => {
+  it("这一轮全走完但 world 还没收：先补 world，不推下一位", async () => {
     const done = slot("戈特", { acted: true });
-    const port = makePort({ states: [order([done])] });
+    const port = makePort({ states: [round([done])] });
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
       steps: ["world"],
       // 收尾之后要删的就是这一条：`/current` 已经读不到它了，所以由编排带出来。
-      closedOrderId: "order-1",
+      closedRoundId: "round-1",
     });
     expect(port.requests).toEqual([{ kind: "world", expectedVersion: 3 }]);
   });
 
-  it("已经收尾就停手：这一遍不能再推，下一遍要新开一条", async () => {
+  it("已经收轮就停手：这一轮不能再推，下一轮要新开一轮", async () => {
     const done = slot("戈特", { acted: true });
-    const port = makePort({ states: [order([done], { status: "completed" })] });
+    const port = makePort({ states: [round([done], { status: "completed" })] });
     expect(await advanceEach(port)).toEqual({
       kind: "idle",
-      reason: "这一遍已收尾，开一条新的顺位",
+      reason: "这一轮已收轮，可以开下一轮",
     });
     expect(port.requests).toEqual([]);
   });
 
   it("轮到死者不跳过：替他记一个空回合，时间照走一格", async () => {
     const dead = slot("戈特", { alive: false });
-    const port = makePort({ states: [order([dead])] });
+    const port = makePort({ states: [round([dead])] });
     expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["empty"] });
     expect(port.emptyCalls).toEqual([{ actors: ["戈特"], expectedVersion: 3 }]);
     // 不跑模型、不推舞台：死者没有动作可编。
@@ -223,8 +223,8 @@ describe("advanceEach", () => {
 
   it("空回合外观通知到舞台：补一次舞台回合，指定舞台优先", async () => {
     const dead = slot("戈特", { alive: false });
-    const first = order([dead, slot("温娜")]);
-    const after = order([slot("戈特", { alive: false, acted: true, empty: true }), slot("温娜")]);
+    const first = round([dead, slot("温娜")]);
+    const after = round([slot("戈特", { alive: false, acted: true, empty: true }), slot("温娜")]);
     const port = makePort({
       states: [first, first, first, after],
       stages: [stage("炉厅", ["戈特", "温娜"])],
@@ -238,7 +238,7 @@ describe("advanceEach", () => {
 
   it("轮到玩家就跳过，把决定交回界面", async () => {
     const player = slot("无名旅人", { control: "player" });
-    const port = makePort({ states: [order([player])] });
+    const port = makePort({ states: [round([player])] });
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
       steps: [],
@@ -248,25 +248,25 @@ describe("advanceEach", () => {
     expect(port.emptyCalls).toEqual([]);
   });
 
-  it("agent 回合：推它、再推他动手时所在的舞台，走完这一遍后收 world", async () => {
+  it("agent 回合：推它、再推他动手时所在的舞台，走完这一轮后收 world", async () => {
     const npc = slot("戈特");
     const port = makePort({
-      states: [order([npc])],
+      states: [round([npc])],
       stages: [stage("炉厅", ["戈特", "温娜"])],
-      onTurn: () => order([slot("戈特", { acted: true })]),
+      onTurn: () => round([slot("戈特", { acted: true })]),
     });
 
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
       steps: ["agent", "stage", "world"],
-      closedOrderId: "order-1",
+      closedRoundId: "round-1",
     });
     expect(port.requests).toEqual([
       // 带视图版本：执行时比对，过期就拒。
       { kind: "agent", actor: "戈特", expectedVersion: 3 },
       // 舞台回合重读后带最新版本；定位用 id，名字只为显示。
       { kind: "stage", stage: "stage-炉厅", stageName: "炉厅", expectedVersion: 3 },
-      // world 占位也只带当前视图版本；它不跑模型，只收尾。
+      // world 占位也只带当前视图版本；它不跑模型，只收轮。
       { kind: "world", expectedVersion: 3 },
     ]);
   });
@@ -275,9 +275,9 @@ describe("advanceEach", () => {
     const npc = slot("戈特");
     const port = makePort({
       states: [
-        order([npc], { gameVersion: 3 }),
-        order([npc], { gameVersion: 3 }),
-        order([slot("戈特", { acted: true })], { gameVersion: 4 }),
+        round([npc], { gameVersion: 3 }),
+        round([npc], { gameVersion: 3 }),
+        round([slot("戈特", { acted: true })], { gameVersion: 4 }),
       ],
       stages: [stage("炉厅", ["戈特"])],
     });
@@ -285,7 +285,7 @@ describe("advanceEach", () => {
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
       steps: ["agent", "stage", "world"],
-      closedOrderId: "order-1",
+      closedRoundId: "round-1",
     });
     expect(port.requests).toEqual([
       { kind: "agent", actor: "戈特", expectedVersion: 3 },
@@ -294,19 +294,19 @@ describe("advanceEach", () => {
     ]);
   });
 
-  it("actor 结果声明不需要舞台：只推 npc，走完这一遍仍收 world", async () => {
+  it("actor 结果声明不需要舞台：只推 npc，走完这一轮仍收 world", async () => {
     const npc = slot("戈特");
     const port = makePort({
-      states: [order([npc])],
+      states: [round([npc])],
       stages: [stage("炉厅", ["戈特"])],
-      onTurn: () => order([slot("戈特", { acted: true })]),
+      onTurn: () => round([slot("戈特", { acted: true })]),
       needsStage: false,
     });
 
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
       steps: ["agent", "world"],
-      closedOrderId: "order-1",
+      closedRoundId: "round-1",
     });
     expect(port.requests.map((request) => request.kind)).toEqual(["agent", "world"]);
   });
@@ -315,8 +315,8 @@ describe("advanceEach", () => {
     const from = stage("炉厅", ["戈特"]);
     const to = stage("后院", ["戈特"]);
     const port = makePort({
-      states: [order([slot("戈特")])],
-      onTurn: () => order([slot("戈特", { acted: true })]),
+      states: [round([slot("戈特")])],
+      onTurn: () => round([slot("戈特", { acted: true })]),
     });
     // 名单在回合之前读：读到 A；回合里他走到 B，此后再读就是 B。
     let reads = 0;
@@ -328,7 +328,7 @@ describe("advanceEach", () => {
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
       steps: ["agent", "stage", "world"],
-      closedOrderId: "order-1",
+      closedRoundId: "round-1",
     });
     expect(port.requests).toContainEqual({
       kind: "stage",
@@ -350,8 +350,8 @@ describe("advanceEach", () => {
       readState: async () => {
         // 第一次读到旧版本（npc 已换人），重读之后才是真的下一位。
         return attempt === 0
-          ? order([slot("戈特")], { gameVersion: 3 })
-          : order([slot("温娜")], { gameVersion: 4 });
+          ? round([slot("戈特")], { gameVersion: 3 })
+          : round([slot("温娜")], { gameVersion: 4 });
       },
       readStageMap: async () => [],
       runTurn: async (request) => {
@@ -375,7 +375,7 @@ describe("advanceEach", () => {
   });
 
   it("别的失败原样抛出：不把「已有回合在跑」当过期来重试", async () => {
-    const port = makePort({ states: [order([slot("戈特")])] });
+    const port = makePort({ states: [round([slot("戈特")])] });
     const failing: AdvancePort = {
       ...port,
       runTurn: async () => {
@@ -391,17 +391,17 @@ describe("advanceEach", () => {
     const walked = slot("甲", { laneId: "stage-a", acted: true });
     const both = [walked, slot("乙", { laneId: "stage-b", acted: true })];
     const port = makePort({
-      states: [order([a1, b1])],
+      states: [round([a1, b1])],
       needsStage: false,
       // 推完一个勾掉一个：下一个人之前重读。
       onTurn: (request) =>
-        request.kind === "agent" && request.actor === "甲" ? order([walked, b1]) : order(both),
+        request.kind === "agent" && request.actor === "甲" ? round([walked, b1]) : round(both),
     });
 
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
       steps: ["agent", "agent", "world"],
-      closedOrderId: "order-1",
+      closedRoundId: "round-1",
     });
     expect(
       port.requests.map((request) => (request.kind === "agent" ? request.actor : request.kind)),
@@ -411,7 +411,7 @@ describe("advanceEach", () => {
   it("分车道：玩家控制的角色跳过，别的车道照推", async () => {
     const player = slot("无名旅人", { control: "player", laneId: "stage-a" });
     const npc = slot("乙", { laneId: "stage-b" });
-    const port = makePort({ states: [order([player, npc])], needsStage: false });
+    const port = makePort({ states: [round([player, npc])], needsStage: false });
 
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
@@ -423,7 +423,7 @@ describe("advanceEach", () => {
 
   it("NPC 位移：结果指定到达地，就推到达地而不是他出手的地方", async () => {
     const port = makePort({
-      states: [order([slot("无名旅人")])],
+      states: [round([slot("无名旅人")])],
       // 回合之前读到的出处是炉厅。
       stages: [stage("炉厅", ["无名旅人"]), stage("后院", [])],
       expressStage: { id: "stage-后院", name: "后院" },
@@ -438,7 +438,7 @@ describe("advanceEach", () => {
   it("推过的作业有落账后缺口：连同结果一起带回，不丢失", async () => {
     const npc = slot("戈特");
     const port = makePort({
-      states: [order([npc]), order([npc]), order([slot("戈特", { acted: true })])],
+      states: [round([npc]), round([npc]), round([slot("戈特", { acted: true })])],
       stages: [stage("炉厅", ["戈特"])],
       needsStage: false,
     });
@@ -457,7 +457,7 @@ describe("advanceEach", () => {
     expect(await advanceEach(port)).toEqual({
       kind: "advanced",
       steps: ["agent", "world"],
-      closedOrderId: "order-1",
+      closedRoundId: "round-1",
       notices: [
         {
           tone: "degraded",
@@ -468,13 +468,13 @@ describe("advanceEach", () => {
     });
   });
 
-  it("不在任何舞台上的 actor 跳过舞台回合；这一遍没走完也不收 world", async () => {
+  it("不在任何舞台上的 actor 跳过舞台回合；这一轮没走完也不收 world", async () => {
     const port = makePort({
-      states: [order([slot("戈特")])],
+      states: [round([slot("戈特")])],
       // 名单里没有他：只推 npc，不推舞台。
       stages: [stage("炉厅", ["温娜"])],
-      // 这一遍没走完：还有一个人没走过。
-      onTurn: () => order([slot("戈特", { acted: true }), slot("温娜")]),
+      // 这一轮没走完：还有一个人没走过。
+      onTurn: () => round([slot("戈特", { acted: true }), slot("温娜")]),
     });
 
     expect(await advanceEach(port)).toEqual({ kind: "advanced", steps: ["agent"] });
@@ -483,14 +483,14 @@ describe("advanceEach", () => {
 });
 
 describe("advanceAfterPlayer", () => {
-  it("玩家动作之后补 stage；这一遍走完再补 world", async () => {
+  it("玩家动作之后补 stage；这一轮走完再补 world", async () => {
     const actor = slot("无名旅人", { control: "player", acted: true });
-    const port = makePort({ states: [order([actor])] });
+    const port = makePort({ states: [round([actor])] });
 
     expect(await advanceAfterPlayer(port, { id: "stage-炉厅", name: "炉厅" })).toEqual({
       kind: "advanced",
       steps: ["stage", "world"],
-      closedOrderId: "order-1",
+      closedRoundId: "round-1",
     });
     expect(port.requests).toEqual([
       { kind: "stage", stage: "stage-炉厅", stageName: "炉厅", expectedVersion: 3 },
@@ -500,17 +500,17 @@ describe("advanceAfterPlayer", () => {
 
   it("玩家动作声明不需要舞台：跳过 stage，但仍检查 world", async () => {
     const actor = slot("无名旅人", { control: "player", acted: true });
-    const port = makePort({ states: [order([actor])] });
+    const port = makePort({ states: [round([actor])] });
 
     expect(
       await advanceAfterPlayer(port, { id: "stage-炉厅", name: "炉厅" }, { needsStage: false }),
-    ).toEqual({ kind: "advanced", steps: ["world"], closedOrderId: "order-1" });
+    ).toEqual({ kind: "advanced", steps: ["world"], closedRoundId: "round-1" });
     expect(port.requests).toEqual([{ kind: "world", expectedVersion: 3 }]);
   });
 
   it("玩家位移：结果给了到达地就推到达地，不用动作之前的舞台", async () => {
     const actor = slot("无名旅人", { control: "player", acted: true });
-    const port = makePort({ states: [order([actor])] });
+    const port = makePort({ states: [round([actor])] });
 
     await advanceAfterPlayer(
       port,
@@ -527,10 +527,10 @@ describe("advanceAfterPlayer", () => {
     });
   });
 
-  it("这一遍没走完就只补 stage，不提前收 world", async () => {
+  it("这一轮没走完就只补 stage，不提前收 world", async () => {
     const actor = slot("无名旅人", { control: "player", acted: true });
     const other = slot("戈特");
-    const port = makePort({ states: [order([actor, other])] });
+    const port = makePort({ states: [round([actor, other])] });
 
     expect(await advanceAfterPlayer(port, { id: "stage-炉厅", name: "炉厅" })).toEqual({
       kind: "advanced",
@@ -543,7 +543,7 @@ describe("advanceAfterPlayer", () => {
 
   it("补推的舞台作业有缺口：一并带回", async () => {
     const actor = slot("无名旅人", { control: "player", acted: true });
-    const port = makePort({ states: [order([actor])] });
+    const port = makePort({ states: [round([actor])] });
     port.runTurn = async (request) =>
       ({
         jobId: "job-1",
@@ -559,7 +559,7 @@ describe("advanceAfterPlayer", () => {
     expect(await advanceAfterPlayer(port, { id: "stage-炉厅", name: "炉厅" })).toEqual({
       kind: "advanced",
       steps: ["stage", "world"],
-      closedOrderId: "order-1",
+      closedRoundId: "round-1",
       notices: [
         {
           tone: "degraded",

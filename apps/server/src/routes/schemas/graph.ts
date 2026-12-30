@@ -20,7 +20,7 @@ import type {
   GameGraphWorld,
   GameGraphZone,
 } from "../../game-ops/graph";
-import { actionOrderSchema } from "./action-order";
+import { roundSchema } from "./round";
 
 const entitySchema = z.record(z.string(), z.unknown());
 
@@ -133,6 +133,6 @@ export const gameGraphSchema = z
     passages: z.array(gameGraphPassageSchema),
     connections: z.array(gameGraphConnectionSchema),
     actors: z.array(gameGraphActorSchema),
-    order: actionOrderSchema.nullable(),
+    round: roundSchema.nullable(),
   })
   .meta({ id: "GameGraph" }) satisfies z.ZodType<GameGraphData>;

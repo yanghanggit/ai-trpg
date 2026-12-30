@@ -4,7 +4,7 @@ import type { ActorFlowNode } from "./types";
 /**
  * actor 节点：第二层的一行。
  *
- * 名次、血量、控制方都写卡上，是因为这一层的排序就是顺位，别的读法在这里都不成立；
+ * 名次、血量、控制方都写卡上，是因为这一层的排序就是回合顺位，别的读法在这里都不成立；
  * 谁死了、谁藏着也不该点开才知道。
  */
 export default function ActorNode({ data }: NodeProps<ActorFlowNode>) {
@@ -43,7 +43,7 @@ export default function ActorNode({ data }: NodeProps<ActorFlowNode>) {
         {data.acted === undefined ? null : (
           <>
             <span className="graph-node__dot">·</span>
-            {data.acted ? "这一遍走过" : "这一遍没走"}
+            {data.acted ? "这一轮走过" : "这一轮没走"}
           </>
         )}
       </span>

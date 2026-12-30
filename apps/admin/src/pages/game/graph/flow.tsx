@@ -110,7 +110,7 @@ export function worldFlow(graph: GameGraph): { nodes: StageFlowNode[]; edges: Ed
 /**
  * 第二层：舞台为根。
  *
- * 邻舞台走 dagre 的左右分层（进来在左、出去在右），actor 按顺位挂在根下面——
+ * 邻舞台走 dagre 的左右分层（进来在左、出去在右），actor 按回合顺位挂在根下面——
  * 三组坐标互不打扰，但都从 `stage` 这一个节点长出来。
  */
 export function stageFlow(

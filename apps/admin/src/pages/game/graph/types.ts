@@ -8,7 +8,7 @@ export type StageNodeData = {
   seq: number;
   /** 此刻在这个舞台的活人与尸体：一具尸体也是 actor，混成「N 人」就分不出还有没有活人。 */
   census: { alive: number; dead: number };
-  /** 顺位上的下一个人在这个舞台里。 */
+  /** 回合顺位上的下一个人在这个舞台里。 */
   isNext: boolean;
   /** 第二层里的相邻舞台：淡一些，但可点。 */
   ghost?: boolean;
@@ -23,9 +23,9 @@ export type ActorNodeData = {
   seq: number;
   hp: number;
   maxHp: number;
-  /** 顺位名次；不在顺位上就是 `undefined`。 */
+  /** 回合顺位名次；不在回合顺位上就是 `undefined`。 */
   position?: number;
-  /** 这一遍走过没有；不在顺位上就是 `undefined`。 */
+  /** 这一轮走过没有；不在回合顺位上就是 `undefined`。 */
   acted?: boolean;
   control?: "agent" | "player";
   alive: boolean;
@@ -37,7 +37,7 @@ export type ActorNodeData = {
 export type StageFlowNode = Node<StageNodeData, "stage">;
 export type ActorFlowNode = Node<ActorNodeData, "actor">;
 
-/** 顺位的一行：直接从 `order.slots` 来，不另算名次。 */
+/** 回合顺位的一行：直接从 `round.slots` 来，不另算名次。 */
 export type QueueRow = {
   actorId: string;
   name: string;
@@ -48,7 +48,7 @@ export type QueueRow = {
   isNext: boolean;
 };
 
-/** 舞台第二层：根、按顺位排好的 actor、还有能走到的邻舞台。 */
+/** 舞台第二层：根、按回合顺位排好的 actor、还有能走到的邻舞台。 */
 /**
  * 一条出口 = 一个邻舞台 + 两个方向各自通不通。
  *

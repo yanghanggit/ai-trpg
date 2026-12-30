@@ -44,7 +44,7 @@ export function nameIn(
 }
 
 /**
- * 把这一步读成人话。`nextActors` 为 `null` / `undefined` 表示这一局还没有顺位。
+ * 把这一步读成人话。`nextActors` 为 `null` / `undefined` 表示这一局还没有行动轮。
  *
  * 一个人时名字与「行动」连写，两个人以上才用分隔点把名字并列起来：动词归全句，
  * 不给每个人各配一个。重名合并成 `?? ×2`——好几处陌生人在动时不至于排一列问号，
@@ -56,7 +56,7 @@ export function describeStep(
   trueLabelOf: ((actorId: string) => string | null) | null = null,
 ): StepView {
   if (nextActors === null || nextActors === undefined) {
-    return { parts: ["顺位没跑起来"], hint: "名单里没有人能动", idle: true };
+    return { parts: ["行动轮没跑起来"], hint: "名单里没有人能动", idle: true };
   }
   const names = nextActors.map((next) => nameIn(roster, next.actorId, trueLabelOf));
   if (names.length === 0) {

@@ -75,7 +75,7 @@ function graph(overrides: Partial<GameGraph> = {}): GameGraph {
       { id: "c2", fromStageId: "yard", toStageId: "hall", passage: "sealed" },
     ],
     actors: [actor("a", "hall", 1), actor("b", "hall", 2), actor("c", "yard", 3)],
-    order: {
+    round: {
       layout: "line",
       id: "o",
       status: "active",
@@ -115,15 +115,15 @@ function graph(overrides: Partial<GameGraph> = {}): GameGraph {
 }
 
 describe("queueRows", () => {
-  it("按名次排，并标出顺位上的下一个人", () => {
+  it("按名次排，并标出回合顺位上的下一个人", () => {
     expect(queueRows(graph()).map((row) => [row.position, row.actorId, row.isNext])).toEqual([
       [1, "a", false],
       [2, "b", true],
     ]);
   });
 
-  it("没有顺位就是空表", () => {
-    expect(queueRows(graph({ order: null }))).toEqual([]);
+  it("没有回合顺位就是空表", () => {
+    expect(queueRows(graph({ round: null }))).toEqual([]);
   });
 });
 
@@ -132,8 +132,8 @@ describe("nextStageId", () => {
     expect(nextStageId(graph())).toBe("hall");
   });
 
-  it("顺位没开时没有下一个", () => {
-    expect(nextStageId(graph({ order: null }))).toBeUndefined();
+  it("回合顺位没开时没有下一个", () => {
+    expect(nextStageId(graph({ round: null }))).toBeUndefined();
   });
 });
 
@@ -148,8 +148,8 @@ describe("stageCensus", () => {
     expect(census.get("yard")).toEqual({ alive: 1, dead: 0 });
   });
 
-  it("顺位上有权威答案时以它为准，没有才看血", () => {
-    const order = {
+  it("回合顺位上有权威答案时以它为准，没有才看血", () => {
+    const round = {
       layout: "line" as const,
       id: "o",
       status: "active" as const,
@@ -158,7 +158,7 @@ describe("stageCensus", () => {
       gameClock: 1,
       gameVersion: 1,
       nextActors: [],
-      // 血还满着，但顺位说他已经倒下：投影里的答案优先。
+      // 血还满着，但回合顺位说他已经倒下：投影里的答案优先。
       slots: [
         {
           actorId: "a",
@@ -175,7 +175,7 @@ describe("stageCensus", () => {
       stageTurns: [],
     };
     const census = stageCensus(
-      graph({ actors: [actor("a", "hall", 1), actor("b", "hall", 2)], order }),
+      graph({ actors: [actor("a", "hall", 1), actor("b", "hall", 2)], round }),
     );
     expect(census.get("hall")).toEqual({ alive: 1, dead: 1 });
   });
@@ -191,12 +191,12 @@ describe("describeCensus", () => {
 });
 
 describe("stageView", () => {
-  it("顺位上的人按名次在前，不在顺位上的按序号接在后面", () => {
+  it("回合顺位上的人按名次在前，不在回合顺位上的按序号接在后面", () => {
     const view = stageView(graph(), "hall");
     expect(view?.actors.map((row) => row.actor.id)).toEqual(["a", "b"]);
   });
 
-  it("没进顺位的人也在，按实体序号稳定排在后面", () => {
+  it("没进回合顺位的人也在，按实体序号稳定排在后面", () => {
     const withExtra = graph({
       actors: [actor("a", "hall", 2), actor("z", "hall", 1)],
     });

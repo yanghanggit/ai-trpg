@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
-/** 「在世界地图显示行动顺位」的本地偏好；默认关，只影响世界地图那颗入口。 */
-const STORAGE_KEY = "ai-trpg:order-projection-on-map";
+/** 「在世界地图显示回合顺位」的本地偏好；默认关，只影响世界地图那颗入口。 */
+const STORAGE_KEY = "ai-trpg:turn-order-projection-on-map";
 
 const listeners = new Set<() => void>();
 
@@ -16,7 +16,7 @@ function read(): boolean {
 
 let current = read();
 
-export function setOrderProjectionOnMap(next: boolean): void {
+export function setTurnOrderProjectionOnMap(next: boolean): void {
   current = next;
   try {
     globalThis.localStorage?.setItem(STORAGE_KEY, next ? "on" : "off");
@@ -28,7 +28,7 @@ export function setOrderProjectionOnMap(next: boolean): void {
   }
 }
 
-export function useOrderProjectionOnMap(): boolean {
+export function useTurnOrderProjectionOnMap(): boolean {
   return useSyncExternalStore(
     (listener) => {
       listeners.add(listener);

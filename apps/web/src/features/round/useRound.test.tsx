@@ -2,12 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { type ReactNode, StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useEnsureActionOrder } from "./useActionOrder";
+import { useEnsureRound } from "./useRound";
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock("../../api/client", () => ({ api: { GET: get, POST: post } }));
 
-function order(id: string) {
+function round(id: string) {
   return {
     id,
     layout: "lanes",
@@ -29,7 +29,7 @@ function ok(data: unknown) {
 
 function conflict() {
   return {
-    error: { code: "invalid_state", message: "已有进行中的行动顺位，先收工或移除它" },
+    error: { code: "invalid_state", message: "已有进行中的行动轮，先收轮或移除它" },
     response: new Response(null, { status: 409 }),
   };
 }
@@ -40,7 +40,7 @@ function harness(queryClient: QueryClient) {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     </StrictMode>
   );
-  return renderHook(() => useEnsureActionOrder("game-1", true), { wrapper });
+  return renderHook(() => useEnsureRound("game-1", true), { wrapper });
 }
 
 beforeEach(() => {
@@ -48,18 +48,18 @@ beforeEach(() => {
   post.mockReset();
 });
 
-describe("useEnsureActionOrder", () => {
+describe("useEnsureRound", () => {
   it("StrictMode 下只发一次创建请求，不因第二次 409 留下失败状态", async () => {
-    let current: ReturnType<typeof order> | null = null;
+    let current: ReturnType<typeof round> | null = null;
     let posts = 0;
-    get.mockImplementation(async () => ok({ order: current }));
+    get.mockImplementation(async () => ok({ round: current }));
     post.mockImplementation(async () => {
       posts += 1;
       if (current !== null) {
         return conflict();
       }
-      current = order(`o${posts}`);
-      return ok({ order: current });
+      current = round(`o${posts}`);
+      return ok({ round: current });
     });
 
     const queryClient = new QueryClient({
@@ -71,23 +71,23 @@ describe("useEnsureActionOrder", () => {
 
     // 完整一遍收尾删除后，下一条顺位由同一 effect 自动开出来。
     current = null;
-    await queryClient.invalidateQueries({ queryKey: ["games", "game-1", "action-order"] });
+    await queryClient.invalidateQueries({ queryKey: ["games", "game-1", "round"] });
     await waitFor(() => expect(result.current.data?.id).toBe("o2"));
     expect(posts).toBe(2);
   });
 
   it("撞上并发创建（409）时重读已有顺位，之后仍能继续自动开下一条", async () => {
-    let current: ReturnType<typeof order> | null = null;
+    let current: ReturnType<typeof round> | null = null;
     let posts = 0;
-    get.mockImplementation(async () => ok({ order: current }));
+    get.mockImplementation(async () => ok({ round: current }));
     post.mockImplementation(async () => {
       posts += 1;
       if (posts === 1) {
-        current = order("existing");
+        current = round("existing");
         return conflict();
       }
-      current = order(`o${posts}`);
-      return ok({ order: current });
+      current = round(`o${posts}`);
+      return ok({ round: current });
     });
 
     const queryClient = new QueryClient({
@@ -97,7 +97,7 @@ describe("useEnsureActionOrder", () => {
     await waitFor(() => expect(result.current.data?.id).toBe("existing"));
 
     current = null;
-    await queryClient.invalidateQueries({ queryKey: ["games", "game-1", "action-order"] });
+    await queryClient.invalidateQueries({ queryKey: ["games", "game-1", "round"] });
     await waitFor(() => expect(result.current.data?.id).toBe("o2"));
     expect(posts).toBe(2);
   });
