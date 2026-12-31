@@ -6,6 +6,7 @@ import { normalizeActorPlan } from "../src/game/actor-plan/normalize";
 import {
   createPlanSession,
   describePlanProgress,
+  describeSegmentLock,
 } from "../src/game/agents/actor-turn/plan-session";
 import { itemSeqOf, signatureSeqOf } from "../src/game/kernel/addressing/refs";
 
@@ -75,6 +76,18 @@ describe("turn plan session", () => {
     wear.addAction({ kind: "unequip", itemSeqs: [itemSeqOf(1)] });
     expect(wear.draft?.actions.map((action) => action.kind)).toEqual(["equip", "unequip"]);
     expect(() => wear.addAction(wait())).toThrow("动作段只能取自身、换装、对外、位置中的一类");
+  });
+
+  it("锁定当前动作段类别：对话不锁定，暂存动作后锁定到该类", () => {
+    const session = createPlanSession();
+    expect(session.lockedSegmentClass).toBeNull();
+    session.addAction(say("先说一句"));
+    expect(session.lockedSegmentClass).toBeNull();
+    session.addAction(wait());
+    expect(session.lockedSegmentClass).toBe("position");
+    expect(describeSegmentLock(session.lockedSegmentClass)).toContain("动作段已锁定为位置类");
+    // 绕过工具表直接提交其它类别仍会被暂存拒绝。
+    expect(() => session.addAction({ kind: "hide" })).toThrow("动作段只能取");
   });
 
   it("同一目标序号重复记称呼是覆盖，不是新增", () => {

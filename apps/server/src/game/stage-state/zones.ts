@@ -3,7 +3,13 @@ import { locateUnique } from "../kernel/identity-locate";
 import type { ItemChoice } from "../kernel/item-state";
 import type { StageState } from "../kernel/stage-state";
 import type { StageZoneState } from "../kernel/stage-zone";
-import { describeAttachedItems, nonSceneryItems, sceneryItems } from "./attached-items";
+import {
+  type AttachedItemLevel,
+  describeAttachedItems,
+  describeAttachedItemsIndex,
+  nonSceneryItems,
+  sceneryItems,
+} from "./attached-items";
 
 /**
  * 舞台内区域的状态层定位。
@@ -43,7 +49,10 @@ export function findZoneByName<Z extends ZoneIdentity>(stage: ZoneHolder<Z>, nam
 }
 
 /** 区域的统一文本：名字与 key、现状与挂载道具。 */
-export function describeStageZones(zones: readonly StageZoneState[]): string {
+export function describeStageZones(
+  zones: readonly StageZoneState[],
+  options: { items?: AttachedItemLevel } = {},
+): string {
   if (zones.length === 0) {
     return "无";
   }
@@ -53,7 +62,11 @@ export function describeStageZones(zones: readonly StageZoneState[]): string {
       if (zone.situation !== undefined) {
         lines.push(`  现状：${zone.situation}`);
       }
-      lines.push(...describeAttachedItems(zone.items));
+      lines.push(
+        ...(options.items === "index"
+          ? describeAttachedItemsIndex(zone.items)
+          : describeAttachedItems(zone.items)),
+      );
       return lines;
     })
     .join("\n");
@@ -88,6 +101,9 @@ export function stageSceneryChoices(stage: Pick<StageState, "zones" | "gates">):
 }
 
 /** 带标题的区域小节，供 world / actor 工具输出。 */
-export function describeStageZonesSection(zones: readonly StageZoneState[]): string {
-  return zones.length === 0 ? "区域：无" : `区域：\n${describeStageZones(zones)}`;
+export function describeStageZonesSection(
+  zones: readonly StageZoneState[],
+  options: { items?: AttachedItemLevel } = {},
+): string {
+  return zones.length === 0 ? "区域：无" : `区域：\n${describeStageZones(zones, options)}`;
 }

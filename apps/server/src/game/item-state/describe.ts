@@ -70,6 +70,31 @@ export function describeItemBrief(item: ItemState, options: { worn?: boolean } =
   return `${describeItemText(item)}${suffix}`;
 }
 
+/** 道具的功能部分：描述、读数与可用动作；外观文本不进索引。 */
+function describeItemFunction(item: ItemState, options: { worn?: boolean } = {}): string {
+  const notes = describeItemNotes(item, options);
+  const text = item.description === undefined ? "" : `描述：${item.description}`;
+  const suffix = notes.length === 0 ? "" : `（${notes.join("｜")}）`;
+  return `${text}${suffix}`;
+}
+
+/** 自己道具的索引行：名字类信息加功能信息，不含外观文本。 */
+export function describeItemIndexOwn(item: ItemState, worn: boolean): string {
+  const wornNote = worn ? "，已穿戴" : "";
+  const meta = `道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${wornNote}`;
+  const fn = describeItemFunction(item, { worn });
+  return fn.length === 0 ? `- ${item.name}（${meta}）` : `- ${item.name}（${meta}）：${fn}`;
+}
+
+/** 观测类道具（舞台挂载、旁人、尸体掉落背包）的索引：名字类与指认。 */
+export function describeItemIndexObserved(
+  item: ItemState,
+  options: { count?: boolean } = {},
+): string {
+  const countNote = options.count === true ? `，count ${item.count}` : "";
+  return `${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}${countNote}）`;
+}
+
 function describeItemList(
   label: string,
   items: readonly ItemState[],
@@ -92,6 +117,20 @@ export function describeItems(actor: Pick<ActorState, "items" | "equipment">): s
   return describeItemList("道具", actor.items, actor.equipment);
 }
 
+/** 自己道具的索引清单：外观文本留给细节层。 */
+export function describeOwnItemIndex(actor: Pick<ActorState, "items" | "equipment">): string {
+  if (actor.items.length === 0) {
+    return "道具：无";
+  }
+  const lines = actor.items.map((item) =>
+    describeItemIndexOwn(
+      item,
+      Object.values(actor.equipment).some((seq) => seq === item.seq),
+    ),
+  );
+  return `道具：\n${lines.join("\n")}`;
+}
+
 /** 尸体掉落背包的观察投影：空背包返回空串，非空块整体缩进，挂在尸体行下。 */
 export function describeDropBagItems(items: readonly ItemState[]): string {
   if (items.length === 0) {
@@ -101,6 +140,15 @@ export function describeDropBagItems(items: readonly ItemState[]): string {
     .split("\n")
     .map((line) => `  ${line}`)
     .join("\n");
+}
+
+/** 尸体掉落背包的索引投影：名字类加序号与数量。 */
+export function describeDropBagIndexItems(items: readonly ItemState[]): string {
+  if (items.length === 0) {
+    return "";
+  }
+  const lines = items.map((item) => `  - ${describeItemIndexObserved(item, { count: true })}`);
+  return ["掉落背包：", ...lines].join("\n");
 }
 
 export function describeEquipment(actor: Pick<ActorState, "equipment" | "items">): string {

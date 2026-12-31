@@ -3,6 +3,7 @@ import {
   ACTION_CLASS_LABELS,
   ACTION_SEGMENT_CLASSES,
   ACTION_SUMMARIES,
+  actionClassOf,
   CONCEALMENT_BOUNDARY_SENTENCE,
   isDialogueKind,
 } from "../../actions";
@@ -70,16 +71,16 @@ ${stage.name}（舞台序号 ${stage.seq}）
 ${renderStageEnvironmentForActor(state, current)}
 
 ## 你的状态
-${actor.name}（你的目标序号：${context.selfSignatureSeq}）| HP ${actor.hp}/${shown.stats.maxHp} | ${STAT_LABELS.strength} ${shown.sources.strength} | ${STAT_LABELS.agility} ${shown.sources.agility}${effectNote}
+${actor.name}（你的目标序号：${context.selfSignatureSeq}）| HP ${actor.hp}/${shown.stats.maxHp} | ${STAT_LABELS.strength} ${shown.sources.strength} | ${STAT_LABELS.agility} ${shown.sources.agility} | 状态：${actor.concealed ? "存活（隐匿）" : "存活"}${effectNote}
 
 ## 同舞台角色（只列你看得见的角色、穿戴与尸体掉落背包）
 ${renderActorList(context)}
 
 ## 区域
-${describeStageZones(stage.zones)}
+${describeStageZones(stage.zones, { items: "index" })}
 
 ## 通路
-${describeStageGates(stage.gates)}
+${describeStageGates(stage.gates, undefined, { items: "index" })}
 
 ## 可作用对象
 ${listOrNone(context.targets.map(String))}
@@ -94,7 +95,7 @@ ${listOrNone(
 }
 
 function renderActorList(context: ActorTurnContext): string {
-  return describeActorRoster(context.others, context.address);
+  return describeActorRoster(context.others, context.address, { dropBag: "index" });
 }
 
 /** 本回合任务：三步流程 + 按能力出现的提示。 */
@@ -124,6 +125,13 @@ export function renderTask(context: ActorTurnContext, maxIterations: number): st
     ? `\n\n${CONCEALMENT_BOUNDARY_SENTENCE}`
     : "";
 
+  // 按动作段类别分组：模型直接看到每个动作属于哪一类，不靠猜。
+  const classGroups = ACTION_SEGMENT_CLASSES.flatMap((actionClass) => {
+    const kinds = otherKinds.filter((kind) => actionClassOf(kind) === actionClass);
+    return kinds.length === 0
+      ? []
+      : [`- ${ACTION_CLASS_LABELS[actionClass]}类：${describe(kinds)}`];
+  });
   const dialogueNote =
     dialogueList.length === 0
       ? ""
@@ -131,13 +139,21 @@ export function renderTask(context: ActorTurnContext, maxIterations: number): st
   const doLine =
     otherList.length === 0
       ? `2. 说话：${dialogueList}，可以连说几句。一次说话是这一回合对目标说的一整段话，多句请写在同一个 message 里，不要拆成多次调用。`
-      : `2. 做动作：${otherList}。动作段只能取${segmentLabels}中的一类；${dialogueNote}`;
+      : [
+          `2. 做动作：动作段只能取${segmentLabels}中的一类。整回合累计：一旦暂存了某一类动作，本回合后续只保留该类动作工具；要换类请下回合。本回合可用的类与工具：`,
+          ...classGroups,
+          dialogueNote,
+        ]
+          .filter((line) => line.length > 0)
+          .join("\n");
 
+  const lookStage = ACTOR_TOOL_NAMES.lookStage;
+  const getSelf = ACTOR_TOOL_NAMES.getSelf;
   return `# 本回合任务
 
 约束：最多 ${TURN_LIMITS.dialogue} 句对话、${TURN_LIMITS.cognition} 条认知、${maxIterations} 次推理；动作段只取${segmentLabels}四类之一（${segmentLimits}）。
 
-1. 查与记：不确定的先查（${ACTOR_LOOKUP_TOOL_NAMES.join("、")}）；查到的知识条目会自动记进你的记忆，要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。都不占行动名额，可以放在同一次回复里，并在前几次推理做完。
+1. 查与记：不确定的先查（${ACTOR_LOOKUP_TOOL_NAMES.join("、")}）；查到的知识条目会自动记进你的记忆，要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。环境段已给现场索引与决定性读数，够用就不必再查：需要核对细节时，挂载道具与布景的完整描述、掉落背包明细用 ${lookStage}，外观、完整读数、状态效果说明、穿戴与道具明细用 ${getSelf}。都不占行动名额，可以放在同一次回复里，并在前几次推理做完。
 ${doLine}动作工具只暂存（加入本回合计划），不落账；原地观望也要显式加入 ${wait}。
 3. 收尾：${finishTurn} 与动作工具在同一回复里调用。${concealment}
 

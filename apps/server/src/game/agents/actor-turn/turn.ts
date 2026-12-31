@@ -9,6 +9,7 @@ import { sharedEmbeddingProvider } from "../../../rag/embeddings";
 import { personalCollection, worldCollection } from "../../../rag/knowledge";
 import { countCollection, searchDocuments } from "../../../rag/store";
 import type { RagSearchResult } from "../../../rag/types";
+import { actionClassOf, isDialogueKind } from "../../actions";
 import { ACTOR_ACTIONS } from "../../actions/registry";
 import { applyActorPlan, validateActorPlan } from "../../actor-plan";
 import { canonicalizeActorPlan } from "../../actor-plan/normalize";
@@ -31,7 +32,7 @@ import { iterationProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop/turn";
 import { actorTurnContext } from "./context";
 import { describeNameCollision } from "./identity";
-import { createPlanSession, describePlanProgress } from "./plan-session";
+import { createPlanSession, describePlanProgress, describeSegmentLock } from "./plan-session";
 import { renderActorTurnInput } from "./prompt";
 import { buildFinalIterationHint } from "./prompt-hints";
 import {
@@ -48,6 +49,7 @@ import {
   describeSelf,
   describeStageForActor,
   describeVisitedStages,
+  parseKeywords,
   parseRecallRoute,
   parseRecognizeIdentity,
 } from "./tools";
@@ -169,6 +171,19 @@ export async function buildAgentActorPlan(
     context.others.map((actor) => signatureSeqOf(actor.signature.seq)),
   );
   const finishTurnTool = buildFinishTurnTool();
+  const lookupAndMemoryTools = [
+    lookStageTool,
+    getSelfTool,
+    getVisitedStagesTool,
+    recallRouteTool,
+    queryTool,
+    recallSelfTool,
+    recognizeIdentityTool,
+  ];
+  const actionTools = context.allowed.map((kind) => ({
+    kind,
+    tool: ACTOR_ACTIONS[kind].buildTool(context),
+  }));
 
   let routeWorld: RouteWorld | undefined;
   const routeWorldOnce = () => (routeWorld ??= routeWorldFromState(state, current));
@@ -178,7 +193,7 @@ export async function buildAgentActorPlan(
       kind,
       (args: Record<string, unknown>) => {
         session.addAction(ACTOR_ACTIONS[kind].parse(args));
-        return `${kind} 已加入计划。${describePlanProgress(session.draft)}`;
+        return `${kind} 已加入计划。${describeSegmentLock(session.lockedSegmentClass)}${describePlanProgress(session.draft)}`;
       },
     ]),
   );
@@ -204,27 +219,14 @@ export async function buildAgentActorPlan(
       name: current.actor.name,
       inputMessage: renderActorTurnInput(context, maxIterations),
       messages: memory.messages,
-      tools: [
-        lookStageTool,
-        getSelfTool,
-        getVisitedStagesTool,
-        recallRouteTool,
-        queryTool,
-        recallSelfTool,
-        recognizeIdentityTool,
-        ...context.allowed.map((kind) => ACTOR_ACTIONS[kind].buildTool(context)),
-        finishTurnTool,
-      ],
+      tools: [...lookupAndMemoryTools, ...actionTools.map(({ tool }) => tool), finishTurnTool],
       handlers: {
         [lookStageTool.function.name]: () => describeStageForActor(state, current),
         [getSelfTool.function.name]: () => describeSelf(current.actor, state.world.gameplayRules),
         [getVisitedStagesTool.function.name]: () =>
           describeVisitedStages(state, current.actor.id, current.stage.id),
         [queryTool.function.name]: async (args: Record<string, unknown>) => {
-          const keywords = typeof args.keywords === "string" ? args.keywords.trim() : "";
-          if (keywords.length === 0) {
-            throw new GameError("invalid_action", "keywords 不能为空");
-          }
+          const keywords = parseKeywords(args);
           // collection 为空 = 这个世界没入库（或换了内容版本），与“查得到但没这条”区分开，
           // 免得把空结果当成事实不存在。
           const collection = worldCollection(state.world.key, state.game.contentVersion);
@@ -239,10 +241,7 @@ export async function buildAgentActorPlan(
           return describeKnowledgeResults(keywords, results);
         },
         [recallSelfTool.function.name]: async (args: Record<string, unknown>) => {
-          const keywords = typeof args.keywords === "string" ? args.keywords.trim() : "";
-          if (keywords.length === 0) {
-            throw new GameError("invalid_action", "keywords 不能为空");
-          }
+          const keywords = parseKeywords(args);
           const collection = personalCollection(
             state.world.key,
             state.game.contentVersion,
@@ -279,6 +278,20 @@ export async function buildAgentActorPlan(
       maxIterations,
       ...iterationProgress(options.onStep),
       finalIterationHint: buildFinalIterationHint(finishTurnTool.function.name),
+      // 暂存了动作段后只保留同类动作工具与对话/查询：约束由工具表体现，不靠模型记住。
+      toolsForIteration: () => {
+        const locked = session.lockedSegmentClass;
+        if (locked === null) {
+          return undefined;
+        }
+        return [
+          ...lookupAndMemoryTools,
+          ...actionTools
+            .filter(({ kind }) => isDialogueKind(kind) || actionClassOf(kind) === locked)
+            .map(({ tool }) => tool),
+          finishTurnTool,
+        ];
+      },
       loopId: randomUUID(),
       ...optional,
     },

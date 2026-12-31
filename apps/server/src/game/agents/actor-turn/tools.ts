@@ -18,9 +18,9 @@ import type { ToolDefinition } from "../../../llm/types";
 import type { RagSearchResult } from "../../../rag/types";
 import type { ActorWithStage } from "../../actor-state/locate";
 import { perceivedActorsFor } from "../../actor-state/perception";
-import { visitedStagesForActor, visitedTeleportTargetsFor } from "../../actor-state/visit";
+import { visitedStagesForActor } from "../../actor-state/visit";
 import { GameError } from "../../errors";
-import { describeEquipment, describeItems } from "../../item-state/describe";
+import { describeEquipment, describeOwnItemIndex } from "../../item-state/describe";
 import type { ActorState } from "../../kernel/actor-state";
 import { addressLookupFor } from "../../kernel/addressing/projection";
 import {
@@ -36,12 +36,7 @@ import type { RouteQuestion } from "../../route/types";
 import { describeStageGates } from "../../stage-state/gates";
 import { describeStageZonesSection } from "../../stage-state/zones";
 import { combatReadoutOf } from "../../values/readout";
-import {
-  describeActorRoster,
-  moveExitsForActor,
-  renderStageEnvironmentForActor,
-  sealedVisitedStageRefsForActor,
-} from "./observed-stage";
+import { describeActorRoster } from "./observed-stage";
 
 export function buildGetSelfTool(): ToolDefinition {
   return {
@@ -49,7 +44,7 @@ export function buildGetSelfTool(): ToolDefinition {
     function: {
       name: ACTOR_TOOL_NAMES.getSelf,
       description:
-        "查看自己的外观、数值、存活状态、穿戴槽与全部道具。数值里的力量与敏捷是源属性（含穿戴加成）；伤害与格挡是结算口径的现值：力量换算成伤害，再加上装备的伤害；格挡全部来自穿戴的装备。敏捷只影响回合顺位。这些是结算的读数，不是面板上限。只读。",
+        "展开自己的完整信息：外观、完整数值、存活与隐匿状态、状态效果说明、穿戴槽与全部道具的索引（名称、道具序号、种类、数量、功能描述与可用动作）。环境段只给一行核心读数；道具的纯外观文本不在这里。数值里的力量与敏捷是源属性（含穿戴加成）；伤害与格挡是结算口径的现值：力量换算成伤害，再加上装备的伤害；格挡全部来自穿戴的装备。敏捷只影响回合顺位。这些是结算的读数，不是面板上限。只读。",
       parameters: {
         type: "object",
         properties: {},
@@ -71,9 +66,12 @@ export function buildQueryTool(): ToolDefinition {
         type: "object",
         properties: {
           keywords: {
-            type: "string",
+            type: "array",
+            items: { type: "string", minLength: 1, maxLength: 20 },
+            minItems: 2,
+            maxItems: 4,
             description:
-              "检索关键词：2～4 个名词或短语，空格分隔；不要写整句提问，也不要询问角色秘密或当前状态",
+              '检索关键词：2～4 个名词或短语，各写成数组里的一项，例如 ["旧事", "关系"]；不要写整句提问，也不要询问角色秘密或当前状态',
           },
         },
         required: ["keywords"],
@@ -94,15 +92,37 @@ export function buildRecallSelfTool(): ToolDefinition {
         type: "object",
         properties: {
           keywords: {
-            type: "string",
+            type: "array",
+            items: { type: "string", minLength: 1, maxLength: 20 },
+            minItems: 2,
+            maxItems: 4,
             description:
-              "检索关键词：2～4 个名词或短语，空格分隔；不要写整句提问，也不要询问当前状态",
+              '检索关键词：2～4 个名词或短语，各写成数组里的一项，例如 ["旧事", "关系"]；不要写整句提问，也不要询问当前状态',
           },
         },
         required: ["keywords"],
       },
     },
   };
+}
+
+/** 解析检索关键词：把字符串数组合并成空格分隔的检索串；类型不对按契约报错。 */
+export function parseKeywords(args: Record<string, unknown>): string {
+  const raw = args.keywords;
+  if (!Array.isArray(raw)) {
+    throw new GameError("invalid_action", 'keywords 需要字符串数组，例如 ["旧事", "关系"]');
+  }
+  const terms: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string" || item.trim().length === 0) {
+      throw new GameError("invalid_action", "keywords 的每一项都要是非空字符串");
+    }
+    terms.push(item.trim());
+  }
+  if (terms.length === 0) {
+    throw new GameError("invalid_action", "keywords 不能为空");
+  }
+  return terms.join(" ");
 }
 
 export function describePersonalKnowledgeResults(
@@ -191,7 +211,7 @@ export function buildActorLookStageTool(): ToolDefinition {
     function: {
       name: ACTOR_TOOL_NAMES.lookStage,
       description:
-        "重新查看你所在舞台的环境、在场角色（含尸体掉落背包）、区域与通路及其挂载道具（含布景）、以及可去方向。只看得到本舞台，看不了别的舞台。只读，可多次调用。",
+        "展开你所在舞台的细节：区域与通路挂载道具与布景的完整描述、在场角色的细节（含尸体掉落背包的完整道具行）。环境段只给现场索引；名字类与指认（道具序号）已在环境段，这里补齐内容。只看得到本舞台，看不了别的舞台。只读，可多次调用。",
       parameters: {
         type: "object",
         properties: {},
@@ -314,39 +334,22 @@ export function describeSelf(actor: ActorState, rules: GameplayRules = GAMEPLAY_
   return `外观：${actor.appearance.text}
 ${describeStats(actor, rules)}
 ${describeEquipment(actor)}
-${describeItems(actor)}`;
+${describeOwnItemIndex(actor)}`;
 }
 
-/** actor 视角的舞台视图：只读当前舞台，名字走观察者相对的引用。 */
+/** actor 视角的舞台细节：只读当前舞台，名字走观察者相对的引用。环境段已给索引；这里展开挂载道具与布景的完整描述、尸体掉落背包明细，不重放环境散文与可去方向。 */
 export function describeStageForActor(state: GameStateSlice, current: ActorWithStage): string {
   const stage = current.stage;
   const address = addressLookupFor(state, current.actor, stage);
-  const exits = moveExitsForActor(state, current);
-  const moves = exits.map(
-    (exit) =>
-      `${exit.gateKey}（${exit.gateName}） → 目标序号 ${exit.targetStageSeq}（${exit.displayLabel}）`,
-  );
-  const remembered = sealedVisitedStageRefsForActor(state, current);
-  const canTeleport = current.actor.actions.includes("teleport");
-  const teleportLines = visitedTeleportTargetsFor(state, current.actor, stage)
-    .map((candidate) => candidate.name)
-    .join("、");
-  const actors = describeActorRoster(perceivedActorsFor(stage, current.actor.id), address);
-  return `舞台：${stage.name}
-${renderStageEnvironmentForActor(state, current)}
+  const actors = describeActorRoster(perceivedActorsFor(stage, current.actor.id), address, {
+    dropBag: "detail",
+  });
+  return `# 舞台细节：${stage.name}
 角色：
 ${actors}
 ${describeStageZonesSection(stage.zones)}
 通路：
-${describeStageGates(stage.gates)}
-可去：${moves.length === 0 ? "无" : moves.join("、")}${
-    remembered.length === 0 ? "" : `\n记得封着：${remembered.join("、")}`
-  }${
-    canTeleport
-      ? `
-可传送（写对真名即可；下列是去过的、未禁传）：${teleportLines.length === 0 ? "无" : teleportLines}`
-      : ""
-  }`;
+${describeStageGates(stage.gates)}`;
 }
 
 /**

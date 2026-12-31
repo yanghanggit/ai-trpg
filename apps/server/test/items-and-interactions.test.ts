@@ -1016,17 +1016,20 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ]);
     expect(dead.equipment.armor).toBe(dead.items.find((item) => item.name === "铅封提灯")?.seq);
 
-    // 掉落背包随当前环境与 look_stage 展开；原背包里的备用斗篷不在其中。
+    // 环境段只列掉落背包索引（名字类加序号与数量），明细由 look_stage 展开；
+    // 原背包里的备用斗篷不在其中。
     const observation = buildActorTurnInput(state, { actor: keeper, stage: gate });
     expect(observation).toMatch(/提灯修士.*（已死亡）/);
     expect(observation).toContain("掉落背包：");
     expect(observation).toMatch(/灰烬符牌（道具序号 \d+，特殊道具，count 1）/);
     expect(observation).toContain("半块干粮");
     expect(observation).toMatch(/灰烬骨片（道具序号 \d+，材料，count 1）/);
+    expect(observation).not.toContain("外观：一块被烟熏黑的铜牌。");
     expect(observation).not.toContain("备用斗篷");
     const look = describeStageForActor(state, { actor: keeper, stage: gate });
     expect(look).toContain("掉落背包：");
     expect(look).toContain("灰烬符牌");
+    expect(look).toContain("外观：一块被烟熏黑的铜牌。");
     expect(look).not.toContain("备用斗篷");
 
     // 查看尸体只列原背包，不再重复掉落背包。

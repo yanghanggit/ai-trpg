@@ -1,7 +1,12 @@
-import { isDialogueKind, turnActionViolation } from "../../actions";
+import {
+  ACTION_CLASS_LABELS,
+  actionClassOf,
+  isDialogueKind,
+  turnActionViolation,
+} from "../../actions";
 import { TURN_LIMITS } from "../../actions/turn-limits";
 import { GameError } from "../../errors";
-import type { ActorAction } from "../../kernel/actor-action";
+import type { ActionClass, ActorAction } from "../../kernel/actor-action";
 import type { ActorPlan, IdentityBinding, RouteFailure, RouteQuery } from "../../kernel/plan/actor";
 
 /** 一次动作在计划摘要里的短写；对话带目标，其余只写 kind。 */
@@ -15,6 +20,15 @@ function actionLabel(action: ActorAction): string {
     default:
       return action.kind;
   }
+}
+
+/** 暂存动作后给模型的事实行：动作段已锁定到该类；未锁定（空计划或只暂存对话）时返回空串。 */
+export function describeSegmentLock(locked: ActionClass | null): string {
+  if (locked === null) {
+    return "";
+  }
+  const label = ACTION_CLASS_LABELS[locked];
+  return `动作段已锁定为${label}类：本回合后续只能继续${label}类动作或收尾，其它类别请下回合再提交。`;
 }
 
 /** 工具结果里的当前计划摘要与剩余对话额度。 */
@@ -56,6 +70,8 @@ export type TurnPlanSession = {
   readonly plan: ActorPlan | null;
   /** 当前暂存草稿（供工具回执展示）；什么都没写过时是 `null`。 */
   readonly draft: ActorPlan | null;
+  /** 本回合已锁定的动作段类别；对话不锁定，尚未暂存动作段时是 `null`。 */
+  readonly lockedSegmentClass: ActionClass | null;
 };
 
 export function createPlanSession(): TurnPlanSession {
@@ -175,6 +191,10 @@ export function createPlanSession(): TurnPlanSession {
     },
     get draft() {
       return snapshot;
+    },
+    get lockedSegmentClass() {
+      const first = actions.find((action) => !isDialogueKind(action.kind));
+      return first === undefined ? null : actionClassOf(first.kind);
     },
   };
 }

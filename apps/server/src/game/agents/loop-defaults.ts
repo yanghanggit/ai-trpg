@@ -5,8 +5,8 @@
 /** 模型未调用终止工具就停时的纠偏次数上限；每次纠偏占一次迭代。 */
 export const DEFAULT_MAX_TERMINAL_NUDGES = 2;
 
-/** actor 一回合理由推理 loop 的默认迭代次数。 */
-export const DEFAULT_ACTOR_MAX_ITERATIONS = 4;
+/** actor 一回合推理 loop 的默认迭代次数：多留一次细节查询的余量。 */
+export const DEFAULT_ACTOR_MAX_ITERATIONS = 5;
 
 /** 词缀判定 loop：一次提交，加纠偏上限。 */
 export const DEFAULT_AFFIX_MAX_ITERATIONS = 1 + DEFAULT_MAX_TERMINAL_NUDGES;

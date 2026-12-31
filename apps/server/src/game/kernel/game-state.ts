@@ -118,5 +118,5 @@ export type WorldTurnResult = TurnDelivery & {
 /** 回合的三个阶段：出计划（模型）、落账（写事务）、`finalizing`（落账之后的结算与送达）。 */
 export type TurnStep = "planning" | "applying" | "finalizing";
 
-/** 阶段回调：`detail` 只放一句人能读的补充（例如「第 2/4 次推理」）。 */
+/** 阶段回调：`detail` 只放一句人能读的补充（例如「第 2 次推理」）。 */
 export type TurnStepReporter = (step: TurnStep, detail?: string) => void | Promise<void>;

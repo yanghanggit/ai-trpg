@@ -1,7 +1,11 @@
 /** 通路实体的文本投影：名字、现状、挂载道具与连通方向；可见范围由调用方传入。 */
 
 import type { PassageState, StageGateState } from "../kernel/stage-gate";
-import { describeAttachedItems } from "./attached-items";
+import {
+  type AttachedItemLevel,
+  describeAttachedItems,
+  describeAttachedItemsIndex,
+} from "./attached-items";
 
 /** 通路行上的通道注释；只给 stage / actor 提示词按各自可见范围传入。 */
 export type GatePassage = { targetName: string; passage: PassageState; stageSeq?: number };
@@ -10,6 +14,7 @@ export type GatePassage = { targetName: string; passage: PassageState; stageSeq?
 export function describeStageGates(
   gates: readonly StageGateState[],
   passages?: ReadonlyMap<string, readonly GatePassage[]>,
+  options: { items?: AttachedItemLevel } = {},
 ): string {
   if (gates.length === 0) {
     return "无";
@@ -33,7 +38,11 @@ export function describeStageGates(
       if (gate.situation !== undefined) {
         lines.push(`  现状：${gate.situation}`);
       }
-      lines.push(...describeAttachedItems(gate.items));
+      lines.push(
+        ...(options.items === "index"
+          ? describeAttachedItemsIndex(gate.items)
+          : describeAttachedItems(gate.items)),
+      );
       return lines;
     })
     .join("\n");

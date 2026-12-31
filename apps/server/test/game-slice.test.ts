@@ -67,6 +67,31 @@ class ToolCaptureService implements ChatCompletionService {
   }
 }
 
+class SegmentLockService implements ChatCompletionService {
+  readonly toolSets: string[][] = [];
+  readonly toolOutputs: string[] = [];
+  private step = 0;
+
+  async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    this.toolSets.push(request.tools?.map((tool) => tool.function.name) ?? []);
+    const last = request.messages.at(-1);
+    if (last?.type === "tool") {
+      this.toolOutputs.push(last.content);
+    }
+    const name = this.step === 0 ? "wait" : "finish_turn";
+    const toolCalls: ToolCall[] = [
+      { id: randomUUID(), type: "function", function: { name, arguments: "{}" } },
+    ];
+    this.step += 1;
+    return new ChatCompletionResult({
+      request,
+      aiMessage: { type: "ai", content: "", toolCalls },
+      finishReason: "tool_calls",
+      toolCalls,
+    });
+  }
+}
+
 class ScriptedAgentService implements ChatCompletionService {
   private readonly plans: ActorPlan[];
 
@@ -298,6 +323,37 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(contentKeeper?.proficiencies?.[0]?.actions).toEqual(["inspect", "steal"]);
   });
 
+  it("暂存动作后下一次迭代只保留同类动作工具，回执写明动作段已锁定", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "动作段锁定测试局",
+      world: TEST_WORLD,
+    });
+    const service = new SegmentLockService();
+    const turn = await runAgentTurn(handle.db, created.game.slug, "守烬人", service);
+
+    expect(turn.ok).toBe(true);
+    expect(service.toolSets[0]).toEqual(
+      expect.arrayContaining([
+        "wait",
+        "move",
+        "equip",
+        "strike",
+        "say",
+        "look_stage",
+        "finish_turn",
+      ]),
+    );
+    // wait 属于位置类：第二次推理只留位置类动作（wait、move）、对话、查询与收尾。
+    expect(service.toolSets[1]).toEqual(
+      expect.arrayContaining(["wait", "move", "say", "look_stage", "get_self", "finish_turn"]),
+    );
+    expect(service.toolSets[1]).not.toContain("strike");
+    expect(service.toolSets[1]).not.toContain("equip");
+    expect(service.toolSets[1]).not.toContain("loot");
+    expect(service.toolOutputs.join("\n")).toContain("动作段已锁定为位置类");
+  });
+
   it("only exposes actions the actor is allowed to use", async () => {
     const world = {
       ...TEST_WORLD,
@@ -349,7 +405,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     // 玩家专属的目标态换装不进模型工具表：模型只有兜底的命令式两条。
     expect(keeperService.tools).not.toContain("wear");
     // 读写提交是一个协议：四类额度先写清、只读可并发、提交与动作同回复。
-    expect(keeperService.input).toContain("约束：最多 4 句对话、8 条认知、4 次推理；");
+    expect(keeperService.input).toContain("约束：最多 4 句对话、8 条认知、5 次推理；");
     expect(keeperService.input).toContain("可以放在同一次回复里");
     expect(keeperService.input).toContain("finish_turn 与动作工具在同一回复里调用");
     expect(keeperService.input).not.toContain("可以分多次调用");

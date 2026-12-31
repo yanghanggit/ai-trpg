@@ -21,6 +21,7 @@ import {
   buildRecallRouteTool,
   buildRecallSelfTool,
   buildRecognizeIdentityTool,
+  parseKeywords,
 } from "../src/game/agents/actor-turn/tools";
 import type { ActionKind } from "../src/game/kernel/actor-action";
 import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
@@ -95,6 +96,16 @@ describe("actor 任务提示词", () => {
     expect(step1).toContain(ACTOR_LOOKUP_TOOL_NAMES.join("、"));
     expect(step1).toContain(ACTOR_MEMORY_TOOL_NAMES.join("、"));
     expect(step1).toContain("都不占行动名额");
+  });
+
+  it("细节查询写成按需，不逼模型每回合都查", () => {
+    const task = renderTask(stubContext({}), 5);
+    const step1 = task.slice(task.indexOf("1. "), task.indexOf("2. "));
+
+    expect(step1).toContain("环境段已给现场索引与决定性读数，够用就不必再查");
+    expect(step1).toContain("需要核对细节时");
+    expect(step1).toContain("look_stage");
+    expect(step1).toContain("get_self");
   });
 
   it("提示不复述单个工具的契约", () => {
@@ -175,8 +186,12 @@ describe("actor 任务提示词", () => {
         "动作段只取自身、换装、对外、位置四类之一（自身类至多 1 个、换装类不限条数、对外类至多 1 个、位置类至多 1 个）",
     );
     expect(task).toContain("1. 查与记");
-    expect(task).toContain("2. 做动作：move（");
-    expect(task).toContain("动作段只能取自身、换装、对外、位置中的一类");
+    // 第 2 步按动作段类别分组：模型直接看得到每个工具属于哪一类。
+    expect(task).toContain(
+      "2. 做动作：动作段只能取自身、换装、对外、位置中的一类。整回合累计：一旦暂存了某一类动作，本回合后续只保留该类动作工具；要换类请下回合。",
+    );
+    expect(task).toContain("- 位置类：move（");
+    expect(task).not.toContain("- 换装类：");
     expect(task).toContain("对话单独一类，可以连说几句：say（");
     expect(task).toContain("一次说话是这一回合对目标说的一整段话");
     expect(task).toContain("多句请写在同一个 message 里");
@@ -184,6 +199,26 @@ describe("actor 任务提示词", () => {
     expect(task).not.toContain("兜底");
     expect(task).toContain("3. 收尾：finish_turn 与动作工具在同一回复里调用");
     expect(task).not.toContain("一起提交");
+  });
+
+  it("跨类工具分列在不同类目下，避免模型把换装与位置混提交", () => {
+    const task = renderTask(stubContext({ allowed: ["equip", "unequip", "move"] }), 5);
+    const step2 = task.slice(task.indexOf("2. "), task.indexOf("3. "));
+
+    expect(step2).toContain("- 换装类：equip（");
+    expect(step2).toContain("unequip（");
+    expect(step2).toContain("- 位置类：move（");
+    expect(step2).toContain("整回合累计");
+    expect(step2).toContain("本回合后续只保留该类动作工具");
+    expect(step2).toContain("要换类请下回合");
+    // 换装工具不出现在位置类那一行，反之亦然。
+    const wearLine = step2.split("\n").find((line) => line.startsWith("- 换装类：")) ?? "";
+    const positionLine = step2.split("\n").find((line) => line.startsWith("- 位置类：")) ?? "";
+    expect(wearLine).not.toContain("move（");
+    expect(positionLine).not.toContain("equip（");
+    // 没有可用动作的类别不出现。
+    expect(step2).not.toContain("- 对外类：");
+    expect(step2).not.toContain("- 自身类：");
   });
 
   it("只有对话可用时，第 2 步改说说话，不留下空的动作清单", () => {
@@ -266,6 +301,34 @@ describe("工具描述承接的单工具契约", () => {
     expect(descriptionOf(buildStealTool([]))).toContain("尸体不能偷");
     expect(descriptionOf(buildLootTool([]))).toContain("只能对尸体");
     expect(descriptionOf(buildLootTool([]))).toContain("活人用 steal");
+  });
+
+  it("query / recall_self 的关键词用字符串数组约束输入", () => {
+    for (const tool of [buildQueryTool(), buildRecallSelfTool()]) {
+      const keywords = (
+        tool.function.parameters as {
+          properties: Record<
+            string,
+            {
+              type?: string;
+              items?: unknown;
+              minItems?: number;
+              maxItems?: number;
+              description?: string;
+            }
+          >;
+        }
+      ).properties.keywords;
+      expect(keywords?.type).toBe("array");
+      expect(keywords?.items).toMatchObject({ type: "string" });
+      expect(keywords?.minItems).toBe(2);
+      expect(keywords?.maxItems).toBe(4);
+      expect(keywords?.description).toContain('["旧事", "关系"]');
+    }
+    expect(parseKeywords({ keywords: ["棺材", "符文"] })).toBe("棺材 符文");
+    expect(() => parseKeywords({ keywords: "棺材 符文" })).toThrow("keywords 需要字符串数组");
+    expect(() => parseKeywords({ keywords: [] })).toThrow("keywords 不能为空");
+    expect(() => parseKeywords({ keywords: ["棺材", 2] })).toThrow("非空字符串");
   });
 
   it("get_self / look_stage 说清范围与代价", () => {

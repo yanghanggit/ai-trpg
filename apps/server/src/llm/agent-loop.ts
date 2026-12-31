@@ -52,6 +52,8 @@ export type AgentLoopIterationContext = {
 export type AgentLoopIterationPlan = {
   prompt?: string;
   toolChoice?: ToolChoice;
+  /** 本次请求的工具表覆盖项；省略时沿用 loop 的全表。 */
+  tools?: readonly ToolDefinition[];
 };
 
 export type AgentLoopStopDecision =
@@ -263,6 +265,7 @@ export async function agentLoop(
       const plan = beforeIteration?.({ iteration, maxIterations, prompt: currentPrompt });
       const prompt = plan?.prompt ?? currentPrompt;
       const iterationToolChoice = plan?.toolChoice ?? toolChoice;
+      const iterationTools = plan?.tools ?? tools;
       const iterationStart = history.length;
 
       const request = new ChatCompletionRequest({
@@ -270,7 +273,7 @@ export async function agentLoop(
         site,
         inputMessage: prompt,
         messages: history,
-        tools,
+        tools: iterationTools,
         toolChoice: iterationToolChoice,
         thinking,
         ...(timeoutMs === undefined ? {} : { timeoutMs }),

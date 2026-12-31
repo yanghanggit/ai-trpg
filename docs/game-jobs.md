@@ -30,7 +30,7 @@
 
 ## 进度
 
-`planning`（模型出计划，每次迭代重报一次，附「第 2/4 次推理」）→ `applying`（落账）→ `finalizing`（落账后结算与送达）。agent 与舞台回合走三段；玩家回合没有 `planning`；world 占位回合只报 `applying`；计划创建只报 `planning`；收尾与外观重推只报 `finalizing`。更细的过程进轨迹，不进作业行。
+`planning`（模型出计划，每次迭代重报一次，附「当前是第几次推理」）→ `applying`（落账）→ `finalizing`（落账后结算与送达）。agent 与舞台回合走三段；玩家回合没有 `planning`；world 占位回合只报 `applying`；计划创建只报 `planning`；收尾与外观重推只报 `finalizing`。更细的过程进轨迹，不进作业行。
 
 ## 查、撤、看
 

@@ -42,7 +42,7 @@ class KnowledgeService implements ChatCompletionService {
               type: "function",
               function: {
                 name: "query",
-                arguments: JSON.stringify({ keywords: "测试 检索" }),
+                arguments: JSON.stringify({ keywords: ["测试", "检索"] }),
               },
             },
           ]
@@ -82,7 +82,7 @@ class PersonalKnowledgeService implements ChatCompletionService {
               type: "function",
               function: {
                 name: "recall_self",
-                arguments: JSON.stringify({ keywords: "私人 旧事" }),
+                arguments: JSON.stringify({ keywords: ["私人", "旧事"] }),
               },
             },
           ]

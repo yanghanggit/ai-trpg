@@ -97,6 +97,38 @@ function baseInput(
 }
 
 describe("runTurnLoop", () => {
+  it("toolsForIteration 按迭代收窄请求的工具表", async () => {
+    const { calls, service } = scriptedService((request, index) =>
+      index === 0
+        ? completion(request, {
+            finishReason: "tool_calls",
+            toolCalls: [toolCall("get_weather", { city: "苏州" })],
+          })
+        : completion(request, {
+            finishReason: "tool_calls",
+            toolCalls: [toolCall("submit_result", { result: "ok" }, "call-2")],
+          }),
+    );
+
+    const result = await runTurnLoop(
+      baseInput(service, {
+        tools: [weatherTool, submitTool],
+        handlers: { get_weather: () => "晴", submit_result: () => "submitted" },
+      }),
+      [submitTool],
+      {
+        maxIterations: 3,
+        toolsForIteration: ({ iteration }) => (iteration === 1 ? undefined : [submitTool]),
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(calls.map((call) => call.tools?.map((tool) => tool.function.name))).toEqual([
+      ["get_weather", "submit_result"],
+      ["submit_result"],
+    ]);
+  });
+
   it("stop 未调用终止工具时注入纠偏提示并强制 toolChoice", async () => {
     const { calls, service } = scriptedService((request, index) =>
       index === 0

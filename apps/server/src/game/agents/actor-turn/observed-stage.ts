@@ -7,7 +7,11 @@
 
 import type { ActorWithStage } from "../../actor-state/locate";
 import { sealedVisitedStagesForActor, visitedStageIds } from "../../actor-state/visit";
-import { describeDropBagItems, describeEquipmentBrief } from "../../item-state/describe";
+import {
+  describeDropBagIndexItems,
+  describeDropBagItems,
+  describeEquipmentBrief,
+} from "../../item-state/describe";
 import type { ActorState } from "../../kernel/actor-state";
 import { sanitizeActorFacingText } from "../../kernel/addressing/guard";
 import { type AddressLookup, addressLookupFor, refOf } from "../../kernel/addressing/projection";
@@ -19,7 +23,7 @@ import { adjacentStages } from "../../stage-state/neighbors";
 /**
  * 把 environment 渲染成某个 actor 能读的版本。
  *
- * 回合初始输入与只读的舞台视图共用：environment 是拉取入口，读取时按观察者再脱敏
+ * 只服务回合初始输入（环境段）：environment 是拉取入口，读取时按观察者再脱敏
  * 一次，不能只依赖写入守卫（建局数据与历史数据都可能绕过守卫）。
  */
 export function renderStageEnvironmentForActor(
@@ -35,8 +39,12 @@ export function renderStageEnvironmentForActor(
   return sanitizeActorFacingText(stage.environment, stage.actors, address, otherActorNames);
 }
 
-/** 同舞台角色名单的单一投影：当前环境与 `look_stage` 共用，可见性由调用方过滤。 */
-export function describeActorRoster(actors: readonly ActorState[], address: AddressLookup): string {
+/** 同舞台角色名单的单一投影：环境段与 `look_stage` 共用，可见性由调用方过滤。 */
+export function describeActorRoster(
+  actors: readonly ActorState[],
+  address: AddressLookup,
+  options: { dropBag?: "index" | "detail" } = {},
+): string {
   if (actors.length === 0) {
     return "无";
   }
@@ -45,7 +53,11 @@ export function describeActorRoster(actors: readonly ActorState[], address: Addr
       const worn = describeEquipmentBrief(actor);
       const dead = isAlive(actor) ? "" : "（已死亡）";
       const line = `目标序号 ${actor.signature.seq}｜${refOf(address(actor.id))}${dead}${worn.length === 0 ? "" : `｜${worn}`}`;
-      const dropBag = isAlive(actor) ? "" : describeDropBagItems(actor.dropBagItems);
+      const dropBag = isAlive(actor)
+        ? ""
+        : options.dropBag === "detail"
+          ? describeDropBagItems(actor.dropBagItems)
+          : describeDropBagIndexItems(actor.dropBagItems);
       return dropBag.length === 0 ? line : `${line}\n${dropBag}`;
     })
     .join("\n");

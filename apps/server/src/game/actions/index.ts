@@ -112,7 +112,7 @@ export function turnActionViolation(actions: readonly { kind: ActionKind }[]): s
     const allowed = ACTION_SEGMENT_CLASSES.map(
       (actionClass) => ACTION_CLASS_LABELS[actionClass],
     ).join("、");
-    return `动作段只能取${allowed}中的一类，不能同时提交${labels}`;
+    return `动作段只能取${allowed}中的一类：本回合不能混提交${labels}`;
   }
   const only = classes[0];
   if (only !== undefined) {

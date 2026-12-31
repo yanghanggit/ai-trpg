@@ -10,6 +10,11 @@ export type TurnLoopOptions = {
   maxTerminalNudges?: number;
   /** 最后一次迭代的临时提示：拼在本次请求上，不进记忆。 */
   finalIterationHint?: string;
+  /** 按迭代收窄本次请求的工具表；返回 undefined 表示沿用全表。 */
+  toolsForIteration?: (context: {
+    iteration: number;
+    maxIterations: number;
+  }) => readonly ToolDefinition[] | undefined;
   /** 可重试的通讯失败就地重发的次数；省略时用 `DEFAULT_ERROR_RETRIES`。 */
   errorRetries?: number;
   /** 重试退避基数（毫秒）；省略时 500。 */
@@ -41,6 +46,7 @@ export async function runTurnLoop(
     maxIterations,
     maxTerminalNudges = DEFAULT_MAX_TERMINAL_NUDGES,
     finalIterationHint,
+    toolsForIteration,
     errorRetries = DEFAULT_ERROR_RETRIES,
     errorRetryDelayMs,
     mutateMessages,
@@ -73,7 +79,15 @@ export async function runTurnLoop(
             ? `${prompt}\n\n${finalIterationHint}`
             : finalIterationHint
           : prompt;
-      return nudges > 0 ? { prompt: hinted, toolChoice: "required" } : { prompt: hinted };
+      const narrowedTools = toolsForIteration?.({
+        iteration,
+        maxIterations: total,
+      });
+      return {
+        prompt: hinted,
+        ...(narrowedTools === undefined ? {} : { tools: narrowedTools }),
+        ...(nudges > 0 ? { toolChoice: "required" as const } : {}),
+      };
     },
     onStop: () => {
       nudges += 1;

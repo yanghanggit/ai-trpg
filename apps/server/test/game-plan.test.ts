@@ -27,7 +27,12 @@ import {
   parseOpenPassage,
 } from "../src/game/agents/stage-turn/tools";
 import { buildNotifyStageTool, parseNotifyStage } from "../src/game/agents/world-turn/tools";
-import { describeEquipment, describeItems } from "../src/game/item-state/describe";
+import {
+  describeEquipment,
+  describeItemIndexObserved,
+  describeItems,
+  describeOwnItemIndex,
+} from "../src/game/item-state/describe";
 import { toItemState } from "../src/game/item-state/project";
 import { itemSeqOf, signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
 import { itemsWithTrigger } from "../src/game/kernel/affixes";
@@ -576,6 +581,10 @@ describe("read-only descriptions", () => {
     expect(describeEquipment(actor)).toContain("武器：裂齿短刃");
     expect(describeSelf(actor)).toContain("外观：披着旧斗篷。");
     expect(describeSelf(actor)).toContain("裂齿短刃");
+    // 自己的道具索引给功能描述与读数，纯外观文本不进索引。
+    expect(describeSelf(actor)).toContain("伤害 3");
+    expect(describeSelf(actor)).toContain("已可用：挥击——用装备的武器攻击同舞台目标");
+    expect(describeSelf(actor)).not.toContain("外观：刃口崩了三处。");
 
     // 状态效果：数值计进力量，面板只列名字与文本，不重复算第二遍。
     const hungry = {
@@ -671,6 +680,20 @@ describe("read-only descriptions", () => {
     expect(describeItems({ items: [blade], equipment: { weapon: 1 } })).toContain(
       "已可用：挥击——用装备的武器攻击同舞台目标；",
     );
+
+    // 自己的索引行：功能描述与读数在，纯外观文本不在；观测类索引只有名字类与指认。
+    const own = describeOwnItemIndex({
+      items: [{ ...blade, description: "刃上有暗槽。" }],
+      equipment: {},
+    });
+    expect(own).toContain("描述：刃上有暗槽。");
+    expect(own).toContain("装备后可用：挥击");
+    expect(own).not.toContain("外观：刃脊开了一道血槽。");
+    const observed = describeItemIndexObserved(whistle);
+    expect(observed).toBe("骨哨（道具序号 2，特殊道具）");
+    expect(describeItemIndexObserved(whistle, { count: true })).toBe(
+      "骨哨（道具序号 2，特殊道具，count 1）",
+    );
   });
 });
 
@@ -705,5 +728,12 @@ describe("stage zones", () => {
     );
     expect(text).toContain("- 锁孔（key：lock）");
     expect(stageItemNames({ zones })).toEqual(["测试火把"]);
+
+    // 索引层只留名字类与指认。
+    const index = describeStageZones(zones, { items: "index" });
+    expect(index).toContain("  - 测试火把（道具序号 7，武器）");
+    expect(index).not.toContain("外观：一支测试火把");
+    expect(index).not.toContain("伤害 8");
+    expect(index).not.toContain("点燃后火焰会顺着木柄爬");
   });
 });

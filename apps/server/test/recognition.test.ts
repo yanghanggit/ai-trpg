@@ -446,7 +446,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       throw new Error("灰烬门廊缺少夹具");
     }
 
-    // 回合输入与 look_stage 共用同一套观察者渲染：裸名字改写成未命名展示加外观。
+    // 回合输入按观察者渲染：裸名字改写成未命名展示加外观。
     const input = buildActorTurnInput(state, { actor: observer, stage: current });
     expect(input).toMatch(/未命名者#\d+把灯放在#12旁。/);
     expect(input).toMatch(/未命名者#\d+ 外观：/);
