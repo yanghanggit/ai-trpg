@@ -18,8 +18,7 @@ import type { ResolvedCleave } from "./types";
 /**
  * 武器动作：一次挥击命中多个目标，动作本身不带道具参数，武器隐式来自 `weapon` 槽。
  *
- * 与 `strike` 的分工只有目标数：`strike` 恒为单体，`cleave` 的上限由武器的
- * `maxTargets` 给出。工具形状里写 `maxItems` 只是给模型看的形状，
+ * 上限由武器的 `maxTargets` 给出；工具形状里写 `maxItems` 只是给模型看的形状，
  * 真正的约束在 `resolveCleave` 里按武器行复核一次。
  */
 export function buildCleaveTool(
@@ -30,7 +29,7 @@ export function buildCleaveTool(
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.cleave,
-      description: `把一次横扫加入计划：用 weapon 槽里装备的武器同时攻击同舞台的 1–${maxTargets} 个角色；不判定命中与闪避，每个目标的伤害各自由静态词缀结算一次。`,
+      description: "用装备的武器同时攻击同舞台的多个角色。",
       parameters: {
         type: "object",
         properties: {
@@ -38,12 +37,12 @@ export function buildCleaveTool(
             type: "array",
             items: {
               type: "integer",
-              description: "要攻击的同舞台角色的目标序号；尸体也可以（伤害结算会空转）",
+              description: "要攻击的同舞台角色目标序号；尸体也可以",
               ...(targetSignatureSeqs.length > 0 ? { enum: [...targetSignatureSeqs] } : {}),
             },
             minItems: 1,
             maxItems: maxTargets,
-            description: `这次横扫的目标，按顺序结算；最多 ${maxTargets} 个（武器决定）`,
+            description: `这次横扫的目标，按顺序结算；最多 ${maxTargets} 个`,
           },
         },
         required: ["targets"],

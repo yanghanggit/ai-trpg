@@ -202,7 +202,7 @@ export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   give: "把自己的道具交给目标",
   pickup: "拾起舞台道具",
   use: "用自己的道具作用于角色、当前舞台或布景",
-  fit: "用随身携带的钥匙类道具对上舞台布景",
+  fit: "用随身携带的道具匹配舞台内道具",
   equip: "穿上一件随身道具，同槽那件被换下",
   unequip: "脱下身上穿着的一件道具",
 };
@@ -285,7 +285,7 @@ export const CONCEALMENT_QUIET_LABELS = labelsWhere(
   (kind) => !CONCEALMENT_RULES[kind].reveals && !UNLISTED_QUIET_ACTION_KINDS.includes(kind),
 );
 
-/** 隐匿中的动作边界句：提示词与 `hide` 工具描述共用。 */
+/** 隐匿中的动作边界句：只由任务提示词展示。 */
 export const CONCEALMENT_BOUNDARY_SENTENCE = `你在隐匿中：${CONCEALMENT_REVEALING_LABELS}会先现身；${CONCEALMENT_QUIET_LABELS}不会自动现身。`;
 
 /**

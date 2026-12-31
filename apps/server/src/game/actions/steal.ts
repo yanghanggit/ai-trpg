@@ -22,8 +22,7 @@ export function buildStealTool(targetSignatureSeqs: readonly SignatureSeq[]): To
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.steal,
-      description:
-        "把一次窃取加入计划：从同舞台的活人身上取走一件随身携带的道具，拿不走目标穿戴中的东西。动手一定留下痕迹，目标会察觉。尸体不能偷，用 loot。",
+      description: "从同舞台的活人身上取走一件随身携带的道具，拿不走目标穿戴中的东西，目标会察觉。",
       parameters: {
         type: "object",
         properties: {
@@ -31,7 +30,7 @@ export function buildStealTool(targetSignatureSeqs: readonly SignatureSeq[]): To
             targetSignatureSeqs,
             "被取走道具的同舞台角色的目标序号",
           ),
-          itemSeq: itemSeqSchema([], "要取走的道具序号；先用 examine 看清目标有哪些道具"),
+          itemSeq: itemSeqSchema([], "要取走的道具序号"),
         },
         required: ["targetSignatureSeq", "itemSeq"],
       },
@@ -46,9 +45,8 @@ export function parseSteal(args: Record<string, unknown>): StealAction {
 }
 
 /**
- * 偷窃只看活人：死者的东西走 loot，两边的拒绝文案互相指路。
- *
- * 这里只做结构校验（不能偷自己、不能偷穿戴中的东西）；察觉与否不判定，一律留痕。
+ * 偷窃只看活人；这里只做结构校验（不能偷自己、不能偷穿戴中的东西），
+ * 察觉与否不判定，一律留痕。
  */
 export async function resolveSteal(
   executor: Executor,
@@ -59,7 +57,7 @@ export async function resolveSteal(
 ): Promise<ResolvedSteal> {
   assertNotSelf(target, actorRow.actor.id);
   if (!isAlive(target)) {
-    throw new GameError("invalid_action", `${target.name}已经死了，搜刮尸体用 loot`);
+    throw new GameError("invalid_action", `${target.name}已经死了，不能窃取`);
   }
   const transferItem = await resolveActorItemBySeq(executor, target.id, action.itemSeq);
   if (equippedSlotOf(target.equipment, transferItem.seq) !== undefined) {

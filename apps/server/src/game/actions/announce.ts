@@ -15,15 +15,13 @@ export function buildAnnounceTool(): ToolDefinition {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.announce,
-      description:
-        "把一次公开宣告加入计划：向当前舞台的所有角色说一整段话，没有指定对象。同一回合的宣告合并在一次调用里。",
+      description: "向当前舞台公开说一整段话。",
       parameters: {
         type: "object",
         properties: {
           message: {
             type: "string",
-            description:
-              "公开说出的整段台词：自然口语，不写动作、心理、旁白，少用比喻、格言；多句写在同一段里，不拆成多次 announce",
+            description: "公开说出的整段台词：自然口语，不写动作、心理、旁白；多句写在同一段里",
           },
           tags: actionTagsSchema,
         },

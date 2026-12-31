@@ -18,8 +18,7 @@ export function buildSayTool(targets: readonly SignatureSeq[]): ToolDefinition {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.say,
-      description:
-        "把一次公开说话加入计划：对当前舞台的一个角色说一整段话，舞台内其他角色也能听见。对同一对象的说话合并在一次调用里。",
+      description: "对同舞台的一个角色说一整段话，其他角色也能听见。",
       parameters: {
         type: "object",
         properties: {
@@ -29,8 +28,7 @@ export function buildSayTool(targets: readonly SignatureSeq[]): ToolDefinition {
           ),
           message: {
             type: "string",
-            description:
-              "说出口的整段台词：自然口语，不写动作、心理、旁白，少用比喻、格言；多句写在同一段里，不拆成多次 say",
+            description: "说出口的整段台词：自然口语，不写动作、心理、旁白；多句写在同一段里",
           },
           tags: actionTagsSchema,
         },

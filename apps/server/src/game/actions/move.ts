@@ -41,9 +41,7 @@ export function buildMoveTool(
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.move,
-      description:
-        "把一次移动加入计划：从当前舞台的一条通路前往一个相邻舞台。" +
-        "必须同时给出通路与目的地，两者要对应同一条通道。",
+      description: "从当前舞台的一条通路前往一个相邻舞台。",
       parameters: {
         type: "object",
         properties: {

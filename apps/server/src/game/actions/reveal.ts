@@ -17,8 +17,7 @@ export function buildRevealTool(): ToolDefinition {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.reveal,
-      description:
-        "把一次现身加入计划：解除隐匿，让同舞台旁人看见你。只在此刻主动走出来；执行会暴露你的动作时会自动先现身，不必单独调用。",
+      description: "从隐匿中现身，让同舞台旁人看见你。",
       parameters: { type: "object", properties: {}, required: [] },
     },
   };

@@ -3,7 +3,6 @@ import type { HideAction } from "../kernel/actor-action";
 import { setActorConcealed } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import { CONCEALMENT_BOUNDARY_SENTENCE } from ".";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 import type { ResolvedHide } from "./types";
 
@@ -12,7 +11,7 @@ export function buildHideTool(): ToolDefinition {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.hide,
-      description: `把一次隐匿加入计划：旁人不再被动看见你。${CONCEALMENT_BOUNDARY_SENTENCE}`,
+      description: "隐入暗处，旁人不再被动看见你。",
       parameters: { type: "object", properties: {}, required: [] },
     },
   };

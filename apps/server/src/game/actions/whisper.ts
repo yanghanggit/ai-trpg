@@ -18,8 +18,7 @@ export function buildWhisperTool(targets: readonly SignatureSeq[]): ToolDefiniti
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.whisper,
-      description:
-        "把一次耳语加入计划：对当前舞台的一个角色低声说一整段话，只有对方能听见。对同一对象的耳语合并在一次调用里。",
+      description: "对同舞台的一个角色低声说一整段话，只有对方能听见。",
       parameters: {
         type: "object",
         properties: {
@@ -29,8 +28,7 @@ export function buildWhisperTool(targets: readonly SignatureSeq[]): ToolDefiniti
           ),
           message: {
             type: "string",
-            description:
-              "低声说出的整段台词：自然口语，不写动作、心理、旁白，少用比喻、格言；多句写在同一段里，不拆成多次 whisper",
+            description: "低声说出的整段台词：自然口语，不写动作、心理、旁白；多句写在同一段里",
           },
           tags: actionTagsSchema,
         },

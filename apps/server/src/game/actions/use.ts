@@ -34,15 +34,14 @@ export function buildUseTool(
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.use,
-      description:
-        "把一次使用道具加入计划：使用一件自己带在身上的道具，作用于一个角色或当前舞台（二选一）；作用于舞台时可再指定舞台上的一个布景道具。",
+      description: "使用一件自己带着的道具，作用于一个角色或当前舞台。",
       parameters: {
         type: "object",
         properties: {
           itemSeq: itemSeqSchema(availableItems, "要使用的自己持有的道具序号"),
           targetSignatureSeq: targetSeqSchema(
             targetSignatureSeqs,
-            "道具作用的对象角色的目标序号；可以是自己，也可以是尸体",
+            "道具作用的角色目标序号（可以是自己或尸体）",
           ),
           targetStageSeq: {
             type: "integer",
@@ -53,7 +52,7 @@ export function buildUseTool(
             ? {
                 targetItemSeq: itemSeqSchema(
                   sceneryItems,
-                  "当前舞台上的布景道具序号（仅配合 targetStageSeq）",
+                  "当前舞台内道具的序号（仅配合 targetStageSeq）",
                 ),
               }
             : {}),

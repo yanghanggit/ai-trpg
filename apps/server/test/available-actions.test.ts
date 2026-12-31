@@ -255,7 +255,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     expect(actions.some((action) => action.kind === "cleave")).toBe(false);
   });
 
-  it("持有携带：带 fit 词缀的钥匙类道具借出对上", async () => {
+  it("持有携带：带 fit 词缀的道具借出对上", async () => {
     const key = {
       key: "test-fit-key",
       name: "测试钥匙",

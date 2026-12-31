@@ -194,7 +194,7 @@ function withSceneryTargets(
     list.push({
       kind: "fit",
       name: "对上",
-      summary: "用随身携带的钥匙类道具对上舞台布景",
+      summary: "用随身携带的道具匹配舞台内道具",
       source: { kind: "held", item: options.fitSource },
       maxTargets: 1,
       ...(sceneryItems.length === 0 ? {} : { sceneryItems }),

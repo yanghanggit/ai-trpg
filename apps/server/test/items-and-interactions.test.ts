@@ -1258,7 +1258,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         target: "提灯修士",
         item: await actorItemSeq(handle.db, corpseGame.game.slug, "提灯修士", "铅封提灯"),
       }),
-    ).rejects.toThrow("已经死了，搜刮尸体用 loot");
+    ).rejects.toThrow("已经死了，不能窃取");
 
     const livingGame = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,

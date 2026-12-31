@@ -27,8 +27,7 @@ export function buildGiveTool(
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.give,
-      description:
-        "把一次给予加入计划：把自己持有的一件道具交给同舞台的一个角色，舞台内其他角色也能看见。",
+      description: "把自己持有的一件道具交给同舞台的一个角色，旁人也能看见。",
       parameters: {
         type: "object",
         properties: {

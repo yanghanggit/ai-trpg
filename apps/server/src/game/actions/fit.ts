@@ -25,15 +25,14 @@ export function buildFitTool(
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.fit,
-      description:
-        "把一次动手加入计划：把自己带着的一件钥匙类道具对上当前舞台的一件布景道具（通路或区域的 scenery），试它配不配、能不能让那处地方动起来。抽象通路与区域本身都不是目标；只有带着这类道具才能试，会发生什么也由这件道具决定。",
+      description: "把自己带着的一件道具对上当前舞台内的一件道具，测试匹配。",
       parameters: {
         type: "object",
         properties: {
-          itemSeq: itemSeqSchema(availableItems, "要拿去对上的道具序号；必须是自己带着的"),
+          itemSeq: itemSeqSchema(availableItems, "自己带着的道具序号"),
           ...(sceneryItems.length > 0
             ? {
-                targetItemSeq: itemSeqSchema(sceneryItems, "要对上的布景道具序号"),
+                targetItemSeq: itemSeqSchema(sceneryItems, "当前舞台内要对上的道具序号"),
               }
             : {}),
         },
@@ -48,7 +47,7 @@ export function parseFit(args: Record<string, unknown>): FitAction {
   if (args.targetItemSeq === undefined) {
     throw new GameError(
       "invalid_action",
-      `${ACTION_TOOL_NAMES.fit} 需要 targetItemSeq 指向当前舞台的布景道具`,
+      `${ACTION_TOOL_NAMES.fit} 需要 targetItemSeq 指向当前舞台内的一件道具`,
     );
   }
   const targetItemSeq = parseItemSeq(

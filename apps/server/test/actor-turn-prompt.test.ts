@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { CONCEALMENT_BOUNDARY_SENTENCE, isDialogueKind } from "../src/game/actions";
 import { buildAnnounceTool } from "../src/game/actions/announce";
 import { buildCallTool } from "../src/game/actions/call";
-import { buildHideTool } from "../src/game/actions/hide";
 import { buildLootTool } from "../src/game/actions/loot";
 import { buildSayTool } from "../src/game/actions/say";
 import { buildStealTool } from "../src/game/actions/steal";
@@ -322,10 +321,6 @@ describe("迭代进度提示", () => {
 });
 
 describe("工具描述承接的单工具契约", () => {
-  it("hide 工具描述复述同一条隐匿边界", () => {
-    expect(descriptionOf(buildHideTool())).toContain(CONCEALMENT_BOUNDARY_SENTENCE);
-  });
-
   it("对话工具说清一次调用就是一整段话", () => {
     for (const tool of [
       buildSayTool([]),
@@ -365,11 +360,20 @@ describe("工具描述承接的单工具契约", () => {
     expect(description).not.toContain("行动名额");
   });
 
-  it("steal / loot 互相指路并说清边界", () => {
-    expect(descriptionOf(buildStealTool([]))).toContain("拿不走目标穿戴中的东西");
-    expect(descriptionOf(buildStealTool([]))).toContain("尸体不能偷");
-    expect(descriptionOf(buildLootTool([]))).toContain("只能对尸体");
-    expect(descriptionOf(buildLootTool([]))).toContain("活人用 steal");
+  it("steal / loot 各自说清边界，不引用别的动作", () => {
+    const steal = buildStealTool([]);
+    const stealParameters = steal.function.parameters as {
+      properties: Record<string, { description?: string }>;
+    };
+    expect(descriptionOf(steal)).toContain("拿不走目标穿戴中的东西");
+    expect(descriptionOf(steal)).toContain("目标会察觉");
+    expect(descriptionOf(steal)).not.toMatch(/loot|examine/);
+    expect(stealParameters.properties.itemSeq?.description).not.toContain("examine");
+
+    const loot = descriptionOf(buildLootTool([]));
+    expect(loot).toContain("尸体的掉落道具");
+    expect(loot).toContain("在场的人都看得见");
+    expect(loot).not.toContain("steal");
   });
 
   it("query / recall_self 的关键词用字符串数组约束输入", () => {

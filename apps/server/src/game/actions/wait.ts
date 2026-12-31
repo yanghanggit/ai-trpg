@@ -16,7 +16,7 @@ export function buildWaitTool(): ToolDefinition {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.wait,
-      description: "把一次等待加入计划：留在原地继续观察，不改变舞台、道具或角色状态。",
+      description: "留在原地，不改变任何状态。",
       parameters: {
         type: "object",
         properties: {},

@@ -236,7 +236,7 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-emanate",
     kind: "emanate",
-    summary: "非语言公开表示：向全场发出叫声、姿态等",
+    summary: "非语言公开表示：向全场发出无语言语义的表示",
     options: [gameOption(), actorOption(), message(), tags()],
     schema: announceInput,
     body: (input) => ({
@@ -389,7 +389,7 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-use",
     kind: "use",
-    summary: "使用道具：对目标 actor 或对当前舞台，或落在舞台布景上",
+    summary: "使用道具：作用于目标角色或当前舞台",
     options: [
       gameOption(),
       actorOption(),
@@ -410,12 +410,12 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-fit",
     kind: "fit",
-    summary: "对上：把一件自己带着的钥匙类道具对上当前舞台的一件布景",
+    summary: "对上：用一件自己带着的道具匹配当前舞台内的一件道具",
     options: [
       gameOption(),
       actorOption(),
       item(),
-      requiredOption("--target-item <seq>", "要对上的布景道具序号"),
+      requiredOption("--target-item <seq>", "当前舞台内要对上的道具序号"),
     ],
     schema: fitInput,
     body: (input) => ({ item: input.item, targetItem: input.targetItem }),

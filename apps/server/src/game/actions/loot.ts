@@ -17,7 +17,7 @@ import { ACTION_TOOL_NAMES } from "./tool-names";
 import type { ResolvedLoot } from "./types";
 
 /**
- * 搜刮尸体：只能从尸体的掉落道具里取物，同舞台、公开，与活人的 `steal` 分工。
+ * 搜刮尸体：只能从尸体的掉落道具里取物，同舞台、公开。
  * 装备类留在随身道具里，不在这条通道上；不传道具序号即搬空掉落道具。
  */
 export function buildLootTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {
@@ -25,8 +25,7 @@ export function buildLootTool(targetSignatureSeqs: readonly SignatureSeq[]): Too
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.loot,
-      description:
-        "把一次搜刮加入计划：从同舞台尸体的掉落道具里取走道具，在场的人都看得见。省略 itemSeqs 就取走全部掉落道具。只能对尸体，活人用 steal。",
+      description: "从同舞台尸体的掉落道具里取走道具，在场的人都看得见。",
       parameters: {
         type: "object",
         properties: {
@@ -66,7 +65,7 @@ export async function resolveLoot(
 ): Promise<ResolvedLoot> {
   assertNotSelf(target, actorId);
   if (isAlive(target)) {
-    throw new GameError("invalid_action", `${target.name}还活着，搜刮只对尸体；活人用 steal`);
+    throw new GameError("invalid_action", `${target.name}还活着，搜刮只对尸体`);
   }
   const owned = await listDroppedItems(executor, target.id);
   const bySeq = new Map(owned.map((row) => [row.seq, row] as const));
@@ -111,7 +110,7 @@ export async function applyLoot(
     await moveDroppedItemToActor(executor, item, looter.id);
   }
 
-  // 搜刮是公开行为：与 pickup 同级，不沿用 steal 的私密可见性。
+  // 搜刮是公开行为：在场者都能看见。
   const content = `${looter.name}从${corpse.name}的尸体上搜走了${itemNames.join("、")}。`;
   await appendPublicMessage(executor, gameId, looter.id, {
     kind: "loot",

@@ -17,15 +17,14 @@ export function buildEmanateTool(): ToolDefinition {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.emanate,
-      description:
-        "把一次非语言公开表示加入计划：向当前舞台的所有角色发出无语言语义的表示（叫声、姿态、气味、光、威吓等），没有指定对象。只写可见可闻的表现本身，不写翻译成人话的台词。同一回合的表示合并在一次调用里。",
+      description: "向当前舞台发出无语言语义的公开表示。",
       parameters: {
         type: "object",
         properties: {
           message: {
             type: "string",
             description:
-              "发出的整段表示：写具体的可见可闻表现（声音、姿态、气味、光等），不写人类台词与引号，不写心理；多句写在同一段里，不拆成多次 emanate",
+              "发出的整段表示：写具体的可见可闻表现，不写台词与引号，不写心理；多句写在同一段里",
           },
           tags: actionTagsSchema,
         },

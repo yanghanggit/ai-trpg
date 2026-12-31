@@ -249,7 +249,7 @@ function actionOf(
       }
       const target = visibleTargetActor(stage, actor, targetSignatureSeq);
       if (target.hp > 0) {
-        throw new GameError("invalid_action", `${target.name}还活着，搜刮只对尸体；活人用 steal`);
+        throw new GameError("invalid_action", `${target.name}还活着，搜刮只对尸体`);
       }
       const missing = request.items.filter(
         (seq) => !target.droppedItems.some((candidate) => candidate.seq === seq),

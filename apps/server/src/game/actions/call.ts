@@ -26,7 +26,7 @@ export function buildCallTool(): ToolDefinition {
     function: {
       name: ACTION_TOOL_NAMES.call,
       description:
-        "把一次跨舞台传音加入计划：只有目标能听见。传音不会自动暴露你是谁；想让对方知道，就把自称写进 message。一次调用是一整段传音，对同一对象的传音合并在一次调用里。",
+        "用真名向另一个有传音能力的角色传一整段话，只有目标能听见。传音不会自动暴露你是谁，要自称就写进 message。",
       parameters: {
         type: "object",
         properties: {
@@ -36,8 +36,7 @@ export function buildCallTool(): ToolDefinition {
           },
           message: {
             type: "string",
-            description:
-              "传过去的整段台词：自然口语，不写动作、心理、旁白，少用比喻、格言；多句写在同一段里，不拆成多次 call",
+            description: "传过去的整段台词：自然口语，不写动作、心理、旁白；多句写在同一段里",
           },
           tags: actionTagsSchema,
         },

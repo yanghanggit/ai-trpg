@@ -24,14 +24,13 @@ export function buildStrikeTool(targetSignatureSeqs: readonly SignatureSeq[]): T
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.strike,
-      description:
-        "把一次挥击加入计划：用 weapon 槽里装备的武器攻击同舞台的一个角色；不判定命中与闪避，伤害由静态词缀直接结算。",
+      description: "用装备的武器攻击同舞台的一个角色。",
       parameters: {
         type: "object",
         properties: {
           targetSignatureSeq: targetSeqSchema(
             targetSignatureSeqs,
-            "要攻击的同舞台角色的目标序号；尸体也可以（伤害结算会空转）",
+            "要攻击的同舞台角色目标序号；尸体也可以",
           ),
         },
         required: ["targetSignatureSeq"],
