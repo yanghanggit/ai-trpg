@@ -4,7 +4,7 @@
 
 ## 字段分区
 
-`ActorState`、`WorldState`、`StageState`、`ItemState`、`StagePassageState`、`StageZoneState` 与 `StageGateState` 的字段按归属与可变性分组：实例身份、诞生或建局时冻结的内容、运行时状态。分组由类型承载，穷尽且互斥由 `StatePartitionChecks` 编译期守住；新增字段先入组，不能裸加在状态类型上。
+`ActorState`、`WorldState`、`StageState`、`ItemState`、`StagePassageState`、`StageZoneState` 与 `StageGateState` 的字段按归属与可变性分组：实例身份、诞生或建局时冻结的内容、运行时状态。分组由类型承载，穷尽且互斥由 `StatePartitionChecks` 编译期守住；新增字段先入组，不能裸加在状态类型上。状态形状定义在 `game/kernel/`，对该形状的定位、投影与查询在 `game/` 同名目录，分层规则见[架构与契约](architecture.md)。
 
 - 冻结内容来自内容定义或创建草稿，实体诞生后不回写；内容改了不回改已建的局或已有实体。区域与通路的 `key` / `name` 建局冻结，只有 `situation` 归运行时，分别由 `update_zone` / `update_gate` 整段覆盖；区域没有实体序号，`id` 只用于身份行与快照恢复，通路保留实体序号。区域与通路的挂载道具（含多件 scenery 布景）归道具状态，文本冻结；布景不可转移。
 - 运行时状态由具名持久化原语写；状态类型只是当前快照，有的落在本行，有的从侧表装配；内容给的初值只是种子，落库后以行为唯一真相。状态类型是只读读模型，不是可写聚合。

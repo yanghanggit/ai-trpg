@@ -21,6 +21,10 @@
 
 `game-ops/` 单独成层，因为 HTTP 与 `agent:game` 共用它落账回合；`agent:api` 是例外，跨进程只走 HTTP 契约。分类与目录见[Agent 与工具](agents.md)，规则槽见[玩法规则插件](rules.md)。
 
+`game/kernel/` 是纯内容层：只放内容形状、纯规则与文本渲染，不碰 I/O，除 `errors.ts` 与 `memory/kinds.ts` 两个零依赖常量外不 import 任何游戏模块（由测试守着）；`game/` 根与各领域目录放操作实现、投影、持久化与编排。属性块与玩法规则在 `@ai-trpg/engine`，由服务端与未来的客户端预览共用。玩法与 agent 都可以依赖 kernel，反过来不行。
+
+同名不表示重复：kernel 的 `XX-state.ts` 是状态形状，外层 `XX-state/` 是对该形状的定位、投影与查询；`round`、`affixes`、`passages` 同样按形状与实现分开。
+
 ## 契约链
 
 路由 Zod schema 是唯一契约源：导出 OpenAPI、生成 `api-client` 类型，再由 `openapi-fetch` 消费；只有声明 response schema 的路由进入契约，漏写是服务端缺陷。服务端用 Zod 校验与序列化，业务错误统一为 `error` / `message` / 可选 `details`，展示文案由客户端适配层拼；字段与错误码命名归[开发规范](conventions.md)。
