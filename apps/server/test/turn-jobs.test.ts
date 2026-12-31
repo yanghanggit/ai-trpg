@@ -19,8 +19,8 @@ import { CORPSE_QUEUE } from "../src/game-ops/corpse-jobs";
 import { COMPACT_QUEUE, PROBE_QUEUE } from "../src/game-ops/inspect-jobs";
 import { cancelJob, createJobRegistry, listJobs, readJob } from "../src/game-ops/jobs";
 import { emptyTurn, takeControlOp } from "../src/game-ops/play";
+import { enqueueRecapJob, RECAP_JOB, RECAP_QUEUE } from "../src/game-ops/recap-jobs";
 import { completeRoundOp, createRoundOp, readRoundOp } from "../src/game-ops/round";
-import { enqueueStoryJob, STORY_JOB, STORY_QUEUE } from "../src/game-ops/story-jobs";
 import {
   enqueueActorTurn,
   enqueueEmptyTurn,
@@ -204,7 +204,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     });
     // 漏登记一个队列，它的作业就永远没人认领——这份断言盯的就是这件事。
     expect(registry.queues()).toEqual(
-      [TURN_QUEUE, CORPSE_QUEUE, APPEARANCE_QUEUE, STORY_QUEUE, PROBE_QUEUE, COMPACT_QUEUE].sort(),
+      [TURN_QUEUE, CORPSE_QUEUE, APPEARANCE_QUEUE, RECAP_QUEUE, PROBE_QUEUE, COMPACT_QUEUE].sort(),
     );
     expect(new JobWorker(new JobStore(handle.db), registry).queues).toEqual(registry.queues());
   });
@@ -298,9 +298,9 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       throw new Error("行动轮没有条目");
     }
 
-    // 两条入队路径：回合走 put，故事直接调 store。
+    // 两条入队路径：回合走 put，回顾直接调 store。
     await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
-    await enqueueStoryJob(handle.db, meta.id);
+    await enqueueRecapJob(handle.db, meta.id);
 
     const records = await new JobStore(handle.db).listRecords({ gameId: meta.id });
     expect(records).toHaveLength(2);
@@ -308,9 +308,9 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       expect((record.payload as { gameId?: string }).gameId).toBe(record.gameId);
     }
 
-    const story = records.find((record) => record.kind === STORY_JOB);
-    if (story) {
-      await new JobStore(handle.db).requestCancel(story.jobId);
+    const recap = records.find((record) => record.kind === RECAP_JOB);
+    if (recap) {
+      await new JobStore(handle.db).requestCancel(recap.jobId);
     }
     await drain();
   });
@@ -327,22 +327,22 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const turn = await enqueueActorTurn(handle.db, game, { actor: lead.actorName });
     // 错开一毫秒，更新时间倒序才可判——两行落在同一毫秒时顺序本来就说不清。
     await new Promise((resolve) => setTimeout(resolve, 5));
-    const story = await enqueueStoryJob(handle.db, meta.id);
-    expect(story).not.toBeNull();
-    if (story === null) {
+    const recap = await enqueueRecapJob(handle.db, meta.id);
+    expect(recap).not.toBeNull();
+    if (recap === null) {
       return;
     }
 
     // 四类作业共用一条列表查询：limit 是整张表的上限，不是每类各一份。
     const limited = await listJobs(handle.db, game, { limit: 1 });
     expect(limited).toHaveLength(1);
-    expect(limited[0]).toMatchObject({ kind: STORY_JOB });
+    expect(limited[0]).toMatchObject({ kind: RECAP_JOB });
 
     const all = await listJobs(handle.db, game);
-    expect(all.map((job) => job.jobId).sort()).toEqual([turn.jobId, story.jobId].sort());
+    expect(all.map((job) => job.jobId).sort()).toEqual([turn.jobId, recap.jobId].sort());
 
-    // 故事作业不在这个 worker 的队列里：撤掉它，别留给后面的用例。
-    await new JobStore(handle.db).requestCancel(story.jobId);
+    // 回顾作业不在这个 worker 的队列里：撤掉它，别留给后面的用例。
+    await new JobStore(handle.db).requestCancel(recap.jobId);
     await drain();
   });
 
@@ -385,9 +385,9 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     await drain();
     // 默认只列活跃的；跑完就不在列表里了。
     expect(await listJobs(handle.db, game)).toHaveLength(0);
-    const history = await listJobs(handle.db, game, { activeOnly: false });
-    expect(history).toHaveLength(1);
-    expect(history[0]).toMatchObject({ status: "succeeded", result: { ok: true } });
+    const hirecap = await listJobs(handle.db, game, { activeOnly: false });
+    expect(hirecap).toHaveLength(1);
+    expect(hirecap[0]).toMatchObject({ status: "succeeded", result: { ok: true } });
   });
 
   it("排队中的回合可以取消，撤掉后串行键释放", async () => {

@@ -12,7 +12,7 @@ const TEST_GLOBAL_RULES = "角色只能沿舞台连接移动；行动结果由�
 
 const TEST_WORLD_FUNCTIONS: Record<FunctionPromptKey, string> = {
   affixes: "词缀后果用灰烬、旧蜡与铜锈的语汇。",
-  story: "用克制的第三人称过去时讲述。",
+  recap: "用克制的第三人称过去时讲述。",
   "compact.actor": "压缩时保住灰烬门廊与断钟中殿的原样，并记住角色自己的称呼。",
   "compact.stage": "压缩时保住灰烬门廊与断钟中殿的原样。",
   "compact.world": "压缩时保住灰烬门廊与断钟中殿的原样。",

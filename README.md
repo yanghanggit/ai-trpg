@@ -144,7 +144,7 @@ macOS 首次监听 `0.0.0.0` 会弹「允许 node 接受传入连接」，拒绝
 
 | 命令 | 说明 |
 | --- | --- |
-| `pnpm agent:game` | 数据库驱动的 agent CLI；建局、分叉、推进、探针、故事与快照 |
+| `pnpm agent:game` | 数据库驱动的 agent CLI；建局、分叉、推进、探针、回顾与快照 |
 | `pnpm agent:api` | 与 agent-game 同能力的 HTTP 版；驱动运行中的服务端 |
 | `pnpm job` | 后台作业队列 CLI；列表、快照与等待 |
 | `pnpm job:worker` | 独立作业 worker；服务端进程内已自带，拆进程时用 |

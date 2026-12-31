@@ -58,7 +58,7 @@ const jobResultSchema = z
         }),
       )
       .optional(),
-    /** 故事总结落盘的位置与读数；其它作业不填。 */
+    /** 本局回顾落盘的位置与读数；其它作业不填。 */
     path: z.string().optional(),
     iterations: z.number().optional(),
     memoriesRead: z.number().optional(),

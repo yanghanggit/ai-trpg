@@ -4,8 +4,9 @@ import { GLOBAL_RULES } from "./global-rules";
 /**
  * 战役级、跨剧本不变的内容。
  *
- * 战役设定给题材与边界；世界职能的题材口径在各自战役目录的 `agents/` 下（压缩口径与题材无关，
- * 放在 `./agents/compact.ts` 共享），共享类型与装配排版在 `./world-function-prompts.ts`。
+ * 战役设定给题材与边界；世界职能中有题材差异的口径在各自战役目录的 `agents/` 下。
+ * 压缩、本局回顾与玩家对话审核与题材无关，放在 `./agents/` 共享；
+ * 共享类型与装配排版在 `./world-function-prompts.ts`。
  */
 export type Campaign = {
   campaignSetting: string;

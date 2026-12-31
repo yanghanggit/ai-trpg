@@ -2,23 +2,23 @@ import GamePageLinks from "../../components/GamePageLinks";
 import Hint from "../../components/Hint";
 import PageHeader from "../../components/PageHeader";
 import { formatAt, formatNumber } from "../../lib/format";
-import type { GameStoriesData } from "./types";
+import type { GameRecapsData } from "./types";
 
 type Props = {
-  data: GameStoriesData;
+  data: GameRecapsData;
   onOpen: (name: string) => void;
   onRefresh: () => Promise<void>;
   onRun: () => Promise<void>;
 };
 
 /**
- * 故事：这一局生成过哪几份总结。
+ * 回顾：这一局生成过哪几份回顾。
  *
  * 「跑一次」是真的起一个 agent：读全部记忆 + 事件流、多次迭代 LLM，回来才落一份 .md，
- * 并在轨迹里留一条 story 回合。所以它带着「跑一次要等一会儿」，也允许刷新后接着看清单。
+ * 并在轨迹里留一条 recap 回合。所以它带着「跑一次要等一会儿」，也允许刷新后接着看清单。
  */
-export default function GameStoriesPage({ data, onOpen, onRefresh, onRun }: Props) {
-  const stories = data.stories ?? [];
+export default function GameRecapsPage({ data, onOpen, onRefresh, onRun }: Props) {
+  const recaps = data.recaps ?? [];
 
   return (
     <main className="admin">
@@ -28,7 +28,7 @@ export default function GameStoriesPage({ data, onOpen, onRefresh, onRun }: Prop
           { label: "局", to: "/games" },
           { label: data.slug, to: `/g/${encodeURIComponent(data.slug)}` },
         ]}
-        nav={<GamePageLinks slug={data.slug} current="stories" />}
+        nav={<GamePageLinks slug={data.slug} current="recaps" />}
         title={<code>{data.slug}</code>}
         onRefresh={() => void onRefresh()}
       >
@@ -47,17 +47,17 @@ export default function GameStoriesPage({ data, onOpen, onRefresh, onRun }: Prop
 
       <section className="panel">
         <h2>
-          故事总结
-          <Hint text="story agent 读全部记忆与事件流、多次迭代 LLM 后交一份故事。落盘在 var/stories；跑它不改局状态，但会在轨迹里留一条 story 回合。" />
+          本局回顾
+          <Hint text="recap agent 读全部记忆与事件流、多次迭代 LLM 后交一份回顾。落盘在 var/recaps；跑它不改局状态，但会在轨迹里留一条 recap 回合。" />
         </h2>
         <p className="muted">
           <code>{data.dir ?? "…"}</code>
         </p>
 
-        {data.stories === undefined ? (
-          <p className="muted">{data.storiesError ?? "读取中…"}</p>
-        ) : stories.length === 0 ? (
-          <p className="muted">这一局还没有故事。点右上角「跑一次」。</p>
+        {data.recaps === undefined ? (
+          <p className="muted">{data.recapsError ?? "读取中…"}</p>
+        ) : recaps.length === 0 ? (
+          <p className="muted">这一局还没有回顾。点右上角「跑一次」。</p>
         ) : (
           <table className="table">
             <thead>
@@ -71,20 +71,20 @@ export default function GameStoriesPage({ data, onOpen, onRefresh, onRun }: Prop
               </tr>
             </thead>
             <tbody>
-              {stories.map((story) => (
-                <tr key={story.name}>
-                  <td>{formatAt(story.createdAt)}</td>
-                  <td>{story.title}</td>
-                  <td>{story.version === null ? "—" : formatNumber(story.version)}</td>
-                  <td>{story.iterations === null ? "—" : formatNumber(story.iterations)}</td>
+              {recaps.map((recap) => (
+                <tr key={recap.name}>
+                  <td>{formatAt(recap.createdAt)}</td>
+                  <td>{recap.title}</td>
+                  <td>{recap.version === null ? "—" : formatNumber(recap.version)}</td>
+                  <td>{recap.iterations === null ? "—" : formatNumber(recap.iterations)}</td>
                   <td>
-                    <code>{story.name}</code>
+                    <code>{recap.name}</code>
                   </td>
                   <td>
                     <button
                       type="button"
                       className="button button--ghost"
-                      onClick={() => onOpen(story.name)}
+                      onClick={() => onOpen(recap.name)}
                     >
                       原文
                     </button>

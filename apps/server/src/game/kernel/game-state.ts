@@ -42,7 +42,7 @@ export type GameState = {
  * 不带宽公共事件流的活状态。
  *
  * 判定与渲染只需要 world / stages / actors / items / visits / 签名称呼；
- * 公共事件流（`messages`）只服务控制面（回合交付、快照、故事整理）。
+ * 公共事件流（`messages`）只服务控制面（回合交付、快照、本局回顾）。
  * 内部读路径用这个切片，不要为了拿一个 id 去装配事件流。
  */
 export type GameStateSlice = Omit<GameState, "messages">;

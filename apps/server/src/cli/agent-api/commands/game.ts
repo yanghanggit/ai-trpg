@@ -378,13 +378,13 @@ export function registerGameCommands(program: Command): void {
   });
 
   addApiCommand(program, {
-    name: "story",
+    name: "recap",
     group: GROUP,
-    summary: "入队一次故事总结并等到落盘（结果里有文件路径）",
+    summary: "入队一次本局回顾并等到落盘（结果里有文件路径）",
     options: [gameOption()],
     schema: z.object({ game: z.string() }),
     run: async (input, client) => {
-      const job = await runJob(client, input.game, "/story", {});
+      const job = await runJob(client, input.game, "/recap", {});
       return job as unknown as Record<string, unknown>;
     },
   });

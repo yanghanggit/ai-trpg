@@ -27,7 +27,7 @@ export type GameBuildData = {
 export type GameSnapshotEntry = components["schemas"]["GameSnapshotEntry"];
 export type GamePromptBundle = components["schemas"]["GamePromptBundle"];
 export type GamePromptFile = components["schemas"]["GamePromptFile"];
-export type GameStoryEntry = components["schemas"]["GameStoryEntry"];
+export type GameRecapEntry = components["schemas"]["GameRecapEntry"];
 
 /** 快照清单页。 */
 export type GameSnapshotsData = {
@@ -53,12 +53,12 @@ export type GameSnapshotData = {
   loading: boolean;
 };
 
-/** 故事清单页。 */
-export type GameStoriesData = {
+/** 回顾清单页。 */
+export type GameRecapsData = {
   slug: string;
   dir?: string;
-  stories?: GameStoryEntry[];
-  storiesError?: string;
+  recaps?: GameRecapEntry[];
+  recapsError?: string;
   busy?: string;
   actionError?: string;
   lastPath?: string;
@@ -102,13 +102,13 @@ export type GamePromptBundleData = {
   bundleError?: string;
 };
 
-/** 一份故事原文。 */
-export type GameStoryData = {
+/** 一份回顾原文。 */
+export type GameRecapData = {
   slug: string;
   name: string;
   content?: string;
   path?: string;
-  storyError?: string;
+  recapError?: string;
 };
 
 /**

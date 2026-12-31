@@ -1,46 +1,46 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { describeApiError } from "../../api/describeApiError";
-import { useStories } from "../../features/games/useDebugFiles";
+import { useRecaps } from "../../features/games/useDebugFiles";
 import { useGameActions } from "../../features/games/useGameActions";
 import { useRefreshGame } from "../../features/games/useRefreshGame";
-import GameStoriesPage from "./GameStoriesPage";
-import type { GameStoriesData } from "./types";
+import GameRecapsPage from "./GameRecapsPage";
+import type { GameRecapsData } from "./types";
 
-export default function GameStoriesContainer({ slug }: { slug: string }) {
+export default function GameRecapsContainer({ slug }: { slug: string }) {
   const navigate = useNavigate();
   const refresh = useRefreshGame(slug);
   const actions = useGameActions(slug);
-  const stories = useStories(slug);
+  const recaps = useRecaps(slug);
 
   const [busy, setBusy] = useState<string>();
   const [actionError, setActionError] = useState<string>();
   const [lastPath, setLastPath] = useState<string>();
 
-  const data: GameStoriesData = {
+  const data: GameRecapsData = {
     slug,
-    dir: stories.data?.dir,
-    stories: stories.data?.stories,
-    storiesError: stories.isError ? describeApiError(stories.error) : undefined,
+    dir: recaps.data?.dir,
+    recaps: recaps.data?.recaps,
+    recapsError: recaps.isError ? describeApiError(recaps.error) : undefined,
     busy,
     actionError,
     lastPath,
   };
 
   return (
-    <GameStoriesPage
+    <GameRecapsPage
       data={data}
       onOpen={(name) =>
-        navigate(`/g/${encodeURIComponent(slug)}/stories/${encodeURIComponent(name)}`)
+        navigate(`/g/${encodeURIComponent(slug)}/recaps/${encodeURIComponent(name)}`)
       }
       onRefresh={refresh}
       onRun={async () => {
-        setBusy("跑故事总结");
+        setBusy("跑一次回顾");
         setActionError(undefined);
         try {
-          const result = (await actions.story()) as { path?: unknown };
+          const result = (await actions.recap()) as { path?: unknown };
           setLastPath(typeof result.path === "string" ? result.path : undefined);
-          await stories.refetch();
+          await recaps.refetch();
         } catch (caught) {
           setActionError(describeApiError(caught));
         } finally {

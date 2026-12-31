@@ -12,7 +12,7 @@ export const PROMPT_SITE_KEYS = [
   "actor-turn",
   "stage-turn",
   "world-turn",
-  "story",
+  "recap",
   "affixes",
   "appearance",
   "effect-settlement",
@@ -77,11 +77,11 @@ export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
     tools: `${AGENT}/world-turn/tools.ts`,
     consumer: `${AGENT}/world-turn/turn.ts:buildWorldTurnPlan`,
   },
-  story: {
-    task: `${AGENT}/story/prompt.ts:buildStoryInput`,
-    system: `${AGENT}/story/prompt.ts:buildStorySystemPrompt`,
-    tools: `${AGENT}/story/tools.ts`,
-    consumer: `${AGENT}/story/turn.ts:runStory`,
+  recap: {
+    task: `${AGENT}/recap/prompt.ts:buildRecapInput`,
+    system: `${AGENT}/recap/prompt.ts:buildRecapSystemPrompt`,
+    tools: `${AGENT}/recap/tools.ts`,
+    consumer: `${AGENT}/recap/turn.ts:runRecap`,
   },
   affixes: {
     task: `${AGENT}/affixes/prompt.ts:buildAffixPrompt`,

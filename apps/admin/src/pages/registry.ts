@@ -4,11 +4,11 @@ import GameMemoryRoute from "./game/GameMemoryRoute";
 import GameMessagesRoute from "./game/GameMessagesRoute";
 import GamePromptBundleRoute from "./game/GamePromptBundleRoute";
 import GamePromptsRoute from "./game/GamePromptsRoute";
+import GameRecapRoute from "./game/GameRecapRoute";
+import GameRecapsRoute from "./game/GameRecapsRoute";
 import GameRoute from "./game/GameRoute";
 import GameSnapshotRoute from "./game/GameSnapshotRoute";
 import GameSnapshotsRoute from "./game/GameSnapshotsRoute";
-import GameStoriesRoute from "./game/GameStoriesRoute";
-import GameStoryRoute from "./game/GameStoryRoute";
 import GamesContainer from "./games/GamesContainer";
 import JobsContainer from "./jobs/JobsContainer";
 import OverviewContainer from "./overview/OverviewContainer";
@@ -64,11 +64,11 @@ export const pages: PageEntry[] = [
     title: "快照 · 内容",
     Route: GameSnapshotRoute,
   },
-  { key: "game-stories", path: "/g/:slug/stories", title: "故事", Route: GameStoriesRoute },
+  { key: "game-recaps", path: "/g/:slug/recaps", title: "回顾", Route: GameRecapsRoute },
   {
-    key: "game-story",
-    path: "/g/:slug/stories/:story",
-    title: "故事 · 原文",
-    Route: GameStoryRoute,
+    key: "game-recap",
+    path: "/g/:slug/recaps/:recap",
+    title: "回顾 · 原文",
+    Route: GameRecapRoute,
   },
 ];

@@ -1,18 +1,17 @@
 import { COMPACT_SPEC } from "../../agents/compact";
+import { DIALOGUE_AUDIT_SPEC } from "../../agents/dialogue-audit";
+import { RECAP_SPEC } from "../../agents/recap";
 import type { WorldFunctions } from "../../world-function-prompts";
 import { AFFIXES_SPEC } from "./affixes";
-import { DIALOGUE_AUDIT_SPEC } from "./dialogue-audit";
-import { STORY_SPEC } from "./story";
 
 /**
- * 本题材的世界职能文本清单：键就是职能名，`WorldFunctions` 保证每个职能恰好一条。
+ * 战役的世界职能文本清单：键就是职能名，`WorldFunctions` 保证每个职能恰好一条。
  *
- * 只在这里做本世界口径到职能名的显式映射（压缩来自共享层）；类型、共享职责与
- * 装配排版归 `../../world-function-prompts`。
+ * 只留本战役有题材差异的口径；压缩、回顾与对话审核来自共享层。
  */
 export const WORLD_FUNCTIONS: WorldFunctions = {
   affixes: AFFIXES_SPEC,
-  story: STORY_SPEC,
+  recap: RECAP_SPEC,
   compact: COMPACT_SPEC,
   dialogueAudit: DIALOGUE_AUDIT_SPEC,
 };

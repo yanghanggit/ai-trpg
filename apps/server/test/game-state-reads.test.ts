@@ -4,7 +4,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { renderEventStream } from "../src/game/agents/story/view";
+import { renderEventStream } from "../src/game/agents/recap/view";
 import { createGame } from "../src/game/create-game";
 import { getGameState, getGameStateSlice } from "../src/game/game-state";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
@@ -125,7 +125,7 @@ describe.skipIf(!testDatabaseUrl)("game state reads", () => {
     expect(new Set(afterFirst.messages.map((message) => message.turnClock))).toEqual(
       new Set([afterFirst.game.turnClock]),
     );
-    // story 读的事件流也带刻。
+    // recap 读的事件流也带刻。
     expect(renderEventStream(afterFirst)).toContain(
       "[1] move | turnClock=1 | audience=stage | stage=断钟中殿",
     );

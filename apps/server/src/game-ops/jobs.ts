@@ -1,7 +1,7 @@
 /**
  * 局内作业的门面：注册表、对外视图，以及按局查/撤作业。
  *
- * 具体作业各自在自己的文件里定义——回合在 `turn-jobs`，收尾、外观重推、故事总结、
+ * 具体作业各自在自己的文件里定义——回合在 `turn-jobs`，收尾、外观重推、本局回顾、
  * 探针、压缩各有自己的模块；这里只回答「这台服务会跑哪些作业」与「这一局的作业长什么样」。
  */
 
@@ -15,8 +15,8 @@ import { appearanceJobDefinition } from "./appearance-jobs";
 import { corpseJobDefinition } from "./corpse-jobs";
 import { type CompactReadout, compactJobDefinition, probeJobDefinition } from "./inspect-jobs";
 import { planJobDefinitions } from "./plan-jobs";
+import { recapJobDefinition } from "./recap-jobs";
 import type { TurnServices } from "./services";
-import { storyJobDefinition } from "./story-jobs";
 import { turnJobDefinitions } from "./turn-jobs";
 
 /** 作业结果只放摘要：活状态与事件流由客户端重读，不塞进作业行。 */
@@ -60,13 +60,13 @@ export type JobResult = {
     /** 扫死者名单没跑起来的原因；这一步会重试，与收尾缺口不是一回事。 */
     deathScan?: string;
   };
-  /** 故事总结落在哪个文件（相对仓库根）；只有 `game.story` 填。 */
+  /** 本局回顾落在哪个文件（相对仓库根）；只有 `game.recap` 填。 */
   path?: string;
-  /** 故事总结跑了几次迭代；只有 `game.story` 填。 */
+  /** 本局回顾跑了几次迭代；只有 `game.recap` 填。 */
   iterations?: number;
-  /** 故事总结读了几份记忆；只有 `game.story` 填。 */
+  /** 本局回顾读了几份记忆；只有 `game.recap` 填。 */
   memoriesRead?: number;
-  /** 故事总结读过事件流没有；只有 `game.story` 填。 */
+  /** 本局回顾读过事件流没有；只有 `game.recap` 填。 */
   eventsRead?: boolean;
   /** 探针的回答；只有 `game.probe` 填。 */
   probe?: ProbeResult;
@@ -92,7 +92,7 @@ export function createJobRegistry(deps: GameJobDeps): JobRegistry {
     .register(world)
     .register(corpseJobDefinition(deps))
     .register(appearanceJobDefinition(deps))
-    .register(storyJobDefinition(deps))
+    .register(recapJobDefinition(deps))
     .register(probeJobDefinition(deps))
     .register(compactJobDefinition(deps))
     .register(planCreate)

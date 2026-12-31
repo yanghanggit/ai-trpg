@@ -5,7 +5,7 @@ import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
 import { MECHANISM_TERMS } from "../src/dev/mechanism-terms";
 
 /**
- * 框架层（内容定义之外）只能写通用规则：故事专名与具体机关样例一旦写进
+ * 框架层（内容定义之外）只能写通用规则：内容专名与具体机关样例一旦写进
  * prompt / 工具描述，就等于把一个剧本的战役设定固化进系统。
  *
  * 这里用当前 seed 的专名做反向守卫；换剧本时自动跟随，不需要改测试。
@@ -50,7 +50,7 @@ const GENRE_SAMPLES = [
  */
 const QUOTES_BLACKLIST = ["src/dev/prompt-audit.ts"];
 
-function storyTokens(): string[] {
+function recapTokens(): string[] {
   // 世界名同样不能出现在框架层提示词里。
   const tokens = new Set<string>([BELL_MONASTERY_WORLD.name]);
   for (const stage of BELL_MONASTERY_WORLD.stages) {
@@ -98,7 +98,7 @@ describe("framework prompts stay content-agnostic", () => {
 
   it("never names the current seed's stages, actors or items", () => {
     const hits = files.flatMap(({ path, body }) =>
-      storyTokens()
+      recapTokens()
         .filter((token) => body.includes(token))
         .map((token) => `${path}: ${token}`),
     );

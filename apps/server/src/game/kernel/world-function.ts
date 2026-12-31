@@ -4,7 +4,7 @@
  * 例外是压缩——它作用于某个主体的记忆，而三类主体记住的东西不同（actor 是感知与认知、
  * stage 是环境仲裁、world 是通知与裁决），所以压缩按主体各有一份独立宪法，三类都必须存在。
  */
-export const WORLD_FUNCTION_TYPES = ["affixes", "story", "compact", "dialogueAudit"] as const;
+export const WORLD_FUNCTION_TYPES = ["affixes", "recap", "compact", "dialogueAudit"] as const;
 
 export type WorldFunction = (typeof WORLD_FUNCTION_TYPES)[number];
 
@@ -16,7 +16,7 @@ export type CompactPromptKey = (typeof COMPACT_PROMPT_KEYS)[number];
 /** 快照里实际存在的宪法键：非压缩职能一份，压缩按主体三份。 */
 export const FUNCTION_PROMPT_KEYS = [
   "affixes",
-  "story",
+  "recap",
   ...COMPACT_PROMPT_KEYS,
   "dialogueAudit",
 ] as const;

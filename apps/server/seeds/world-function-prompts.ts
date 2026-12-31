@@ -8,7 +8,7 @@ import { MEMORY_OWNER_TYPES, type MemoryOwnerType } from "../src/game/memory/typ
 /**
  * 世界职能的内容装配：类型、共享职责与排版只在这里定义一次。
  *
- * 各题材只提供自己的口径（`profile` / `constraints`）；压缩按记忆主体三类各写一份完整口径。
+ * 各职能只提供自己的口径（`profile` / `constraints`）；压缩按记忆主体三类各写一份完整口径。
  * 职能名、职责与 system prompt 的段落顺序属于所有题材共有的形状，不随战役重复。
  */
 export type FunctionText = {
@@ -45,9 +45,9 @@ const WORLD_FUNCTION_BASES = {
     label: "词缀判定",
     duty: "判定一次词缀触发带来了什么后果，并按这个世界的因果写出旁人看得见的变化。",
   },
-  story: {
-    label: "故事整理",
-    duty: "把这局已经发生过的事实整理成一段完整的故事，读起来像这个世界里的人写下的记述。",
+  recap: {
+    label: "本局回顾",
+    duty: "把这局已经发生过的事实整理成一段完整的回顾，读起来像这个世界里的人写下的记述。",
   },
   compact: {
     label: "记忆压缩",
@@ -114,7 +114,7 @@ export function renderFunctionPrompts(
   source: WorldFunctionSource,
 ): FunctionPrompts {
   const prompts = {} as Record<FunctionPromptKey, string>;
-  for (const fn of ["affixes", "story", "dialogueAudit"] as const) {
+  for (const fn of ["affixes", "recap", "dialogueAudit"] as const) {
     prompts[fn] = renderFunctionPrompt(specs[fn], source);
   }
   for (const ownerType of MEMORY_OWNER_TYPES) {

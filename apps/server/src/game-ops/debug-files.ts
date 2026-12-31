@@ -1,5 +1,5 @@
 /**
- * 调试产物的落盘与只读阅览：按局快照（`var/snapshots`）与故事总结（`var/stories`），
+ * 调试产物的落盘与只读阅览：按局快照（`var/snapshots`）与本局回顾（`var/recaps`），
  * 不在数据库；只服务开发期入口（`agent:game` / `agent:api` / 后台）。
  *
  * 读只按清单白名单，不拼路径，避免 `../` 这类输入碰到别的目录。
@@ -11,10 +11,10 @@ import { eq } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import { games, users } from "../db/schema";
 import { safeFileName } from "../debug/prompt-dump";
+import { dumpRecap, recapsRoot } from "../debug/recap-dump";
 import { listSnapshots, snapshotsRoot } from "../debug/snapshot";
-import { dumpStory, storiesRoot } from "../debug/story-dump";
-import { runStory } from "../game/agents/story/turn";
-import type { StoryResult } from "../game/agents/story/types";
+import { runRecap } from "../game/agents/recap/turn";
+import type { RecapResult } from "../game/agents/recap/types";
 import { GameError } from "../game/errors";
 import { findGame } from "../game/persistence/games";
 import type { LlmServices } from "./services";
@@ -40,21 +40,21 @@ export async function snapshotOp(
   };
 }
 
-export async function storyOp(
+export async function recapOp(
   db: Database,
   gameRef: string,
   services: LlmServices,
-): Promise<StoryResult & { path: string }> {
+): Promise<RecapResult & { path: string }> {
   const scope = await debugFileScope(db, gameRef);
-  const result = await runStory(db, gameRef, services.service);
-  const path = await dumpStory({
+  const result = await runRecap(db, gameRef, services.service);
+  const path = await dumpRecap({
     user: scope.username,
     gameName: result.gameName,
     gameSlug: scope.slug,
     gameStatus: result.gameStatus,
     contentVersion: result.contentVersion,
     version: result.version,
-    story: result.story,
+    recap: result.recap,
     iterations: result.iterations,
     memoriesRead: result.memoriesRead,
     eventsRead: result.eventsRead,
@@ -151,7 +151,7 @@ export async function readSnapshotOp(
   return { manifest, part, content };
 }
 
-export type StoryEntry = {
+export type RecapEntry = {
   name: string;
   /** 文件头里的生成时间；解析不出来时退回文件时间。 */
   createdAt: string;
@@ -161,33 +161,33 @@ export type StoryEntry = {
   path: string;
 };
 
-const STORY_TITLE = /^#\s*(.+)$/m;
-const STORY_TIME = /^- 生成时间:\s*(.+)$/m;
-const STORY_VERSION = /^- 游戏版本:\s*(\d+)$/m;
-const STORY_ITERATIONS = /^- agent 迭代数:\s*(\d+)$/m;
+const RECAP_TITLE = /^#\s*(.+)$/m;
+const RECAP_TIME = /^- 生成时间:\s*(.+)$/m;
+const RECAP_VERSION = /^- 游戏版本:\s*(\d+)$/m;
+const RECAP_ITERATIONS = /^- agent 迭代数:\s*(\d+)$/m;
 
-function storyMeta(name: string, path: string, text: string, mtime: Date): StoryEntry {
-  const version = STORY_VERSION.exec(text)?.[1];
-  const iterations = STORY_ITERATIONS.exec(text)?.[1];
+function recapMeta(name: string, path: string, text: string, mtime: Date): RecapEntry {
+  const version = RECAP_VERSION.exec(text)?.[1];
+  const iterations = RECAP_ITERATIONS.exec(text)?.[1];
   return {
     name,
-    createdAt: STORY_TIME.exec(text)?.[1]?.trim() ?? mtime.toISOString(),
-    title: STORY_TITLE.exec(text)?.[1]?.trim() ?? name,
+    createdAt: RECAP_TIME.exec(text)?.[1]?.trim() ?? mtime.toISOString(),
+    title: RECAP_TITLE.exec(text)?.[1]?.trim() ?? name,
     version: version === undefined ? null : Number(version),
     iterations: iterations === undefined ? null : Number(iterations),
     path,
   };
 }
 
-/** 这一局的故事文件：按局目录归属。 */
-export async function listStoriesOp(
+/** 这一局的回顾文件：按局目录归属。 */
+export async function listRecapsOp(
   db: Database,
   gameRef: string,
-): Promise<{ dir: string; stories: StoryEntry[] }> {
+): Promise<{ dir: string; recaps: RecapEntry[] }> {
   const scope = await debugFileScope(db, gameRef);
-  const dir = join(storiesRoot(), safeFileName(scope.username), safeFileName(scope.slug));
+  const dir = join(recapsRoot(), safeFileName(scope.username), safeFileName(scope.slug));
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
-  const stories: StoryEntry[] = [];
+  const recaps: RecapEntry[] = [];
 
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.endsWith(".md")) {
@@ -196,7 +196,7 @@ export async function listStoriesOp(
     const path = join(dir, entry.name);
     try {
       const text = await readFile(path, "utf8");
-      stories.push(storyMeta(entry.name, path, text, new Date()));
+      recaps.push(recapMeta(entry.name, path, text, new Date()));
     } catch {
       // 坏文件不阻塞清单
     }
@@ -204,20 +204,20 @@ export async function listStoriesOp(
 
   return {
     dir,
-    stories: stories.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    recaps: recaps.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
   };
 }
 
-/** 读一份故事原文：名字必须在清单里。 */
-export async function readStoryOp(
+/** 读一份回顾原文：名字必须在清单里。 */
+export async function readRecapOp(
   db: Database,
   gameRef: string,
   name: string,
 ): Promise<{ name: string; path: string; content: string }> {
-  const { stories } = await listStoriesOp(db, gameRef);
-  const found = stories.find((story) => story.name === name);
+  const { recaps } = await listRecapsOp(db, gameRef);
+  const found = recaps.find((recap) => recap.name === name);
   if (found === undefined) {
-    throw new GameError("not_found", `故事不存在: ${name}`);
+    throw new GameError("not_found", `本局回顾不存在: ${name}`);
   }
   return { name: found.name, path: found.path, content: await readFile(found.path, "utf8") };
 }

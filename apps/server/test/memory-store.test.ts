@@ -14,7 +14,7 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 /**
  * 批量投影与单 owner 投影必须同形同序：前者一次取回全部消息，后者按 owner 查。
- * 两边漂移会让日志、审计与故事整理看到不同顺序。
+ * 两边漂移会让日志、审计与本局回顾看到不同顺序。
  */
 describe.skipIf(!testDatabaseUrl)("memory store projections", () => {
   let handle: DatabaseHandle;

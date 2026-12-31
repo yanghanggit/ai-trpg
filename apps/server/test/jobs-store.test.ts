@@ -56,7 +56,7 @@ describe.skipIf(!testDatabaseUrl)("JobStore", () => {
     const otherGame = "22222222-2222-4222-8222-222222222222";
     await store.enqueue({ kind: "test.turn", payload: {}, gameId, queue: "lane" });
     await store.enqueue({ kind: "test.stage", payload: {}, gameId, queue: "lane" });
-    await store.enqueue({ kind: "test.story", payload: {}, gameId: otherGame, queue: "lane" });
+    await store.enqueue({ kind: "test.recap", payload: {}, gameId: otherGame, queue: "lane" });
     await store.enqueue({ kind: "test.housekeeping", payload: {}, queue: "lane" });
 
     const mine = await store.listRecords({ gameId });

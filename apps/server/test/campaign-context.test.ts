@@ -3,7 +3,7 @@ import { buildAffixPrompt } from "../src/game/agents/affixes/prompt";
 import { buildCompactionInput } from "../src/game/agents/compact/prompt";
 import { buildConditionInput } from "../src/game/agents/corpse/condition";
 import { buildDropInput } from "../src/game/agents/drop/input";
-import { buildStoryInput } from "../src/game/agents/story/prompt";
+import { buildRecapInput } from "../src/game/agents/recap/prompt";
 import type { ActorState } from "../src/game/kernel/actor-state";
 import type { GameState } from "../src/game/kernel/game-state";
 import type { StageState } from "../src/game/kernel/stage-state";
@@ -103,8 +103,19 @@ describe("runtime agents carry the campaign setting", () => {
     expect(prompt).toContain("描述：血槽里嵌着旧锈。");
   });
 
-  it("故事整理与记忆压缩的任务提示词只放本回合事实", () => {
-    expect(buildStoryInput(GAME_STATE, [])).not.toContain(TEST_WORLD.campaignSetting);
+  it("本局回顾与记忆压缩的任务提示词只放本回合事实", () => {
+    expect(
+      buildRecapInput({
+        game: {
+          name: GAME_STATE.game.name,
+          slug: GAME_STATE.game.slug,
+          status: GAME_STATE.game.status,
+          contentVersion: GAME_STATE.game.contentVersion,
+          version: GAME_STATE.game.version,
+        },
+        memoryCount: 0,
+      }),
+    ).not.toContain(TEST_WORLD.campaignSetting);
     expect(
       buildCompactionInput({
         owner: { ownerType: "actor", name: "守烬人" },

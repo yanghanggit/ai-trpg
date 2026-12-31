@@ -32,7 +32,7 @@ describe("world function prompt", () => {
   it("other functions take their single constitution", () => {
     const world = worldWith({});
 
-    expect(worldFunctionPrompt(world, "story")).toBe(TEST_WORLD.functionPrompts.story);
+    expect(worldFunctionPrompt(world, "recap")).toBe(TEST_WORLD.functionPrompts.recap);
     expect(worldFunctionPrompt(world, "affixes")).toBe(TEST_WORLD.functionPrompts.affixes);
     expect(worldFunctionPrompt(world, "dialogueAudit")).toBe(
       TEST_WORLD.functionPrompts.dialogueAudit,
@@ -44,7 +44,7 @@ describe("world function prompt", () => {
     const blankActor = worldWith({ "compact.actor": "   " });
     expect(() => worldFunctionPrompt(blankActor, "compact", "actor")).toThrow(/缺少世界职能宪法/);
 
-    const blankStory = worldWith({ story: "  " });
-    expect(() => worldFunctionPrompt(blankStory, "story")).toThrow(/缺少世界职能宪法/);
+    const blankRecap = worldWith({ recap: "  " });
+    expect(() => worldFunctionPrompt(blankRecap, "recap")).toThrow(/缺少世界职能宪法/);
   });
 });

@@ -1,6 +1,6 @@
 /**
  * 建局、读状态与生命周期：`create` / `snapshot-restore` / `status` / `stage-map` /
- * `snapshot` / `story` / `close` / `delete`。
+ * `snapshot` / `recap` / `close` / `delete`。
  *
  * 读命令不调用 LLM、不改状态；`create` 必须显式给出内容来源，不做隐式默认。
  * `snapshot-restore` 从快照分叉出新局，源局自动放弃隐藏；顺位、回合账与角色控制绑定随快照还原，
@@ -17,7 +17,7 @@ import { type ContentPack, parseContentPack, readContentPackFile } from "../../.
 import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
 import { parseWorldContent } from "../../../game/world-definition";
 import type { World } from "../../../game/world-definition/types";
-import { snapshotOp, storyOp } from "../../../game-ops/debug-files";
+import { recapOp, snapshotOp } from "../../../game-ops/debug-files";
 import {
   closeGameOp,
   createGameOp,
@@ -290,12 +290,12 @@ export function registerGameCommands(program: Command, ctx: CommandContext): voi
   });
 
   addCommand(program, ctx, {
-    name: "story",
+    name: "recap",
     group: GROUP,
-    summary: "跑一次故事总结并落盘",
+    summary: "跑一次本局回顾并落盘",
     options: [gameOption()],
     schema: z.object({ game: z.string() }),
     run: async (input, ctx) =>
-      ctx.db((db) => storyOp(db, input.game, { service: DEEPSEEK_SERVICE })),
+      ctx.db((db) => recapOp(db, input.game, { service: DEEPSEEK_SERVICE })),
   });
 }

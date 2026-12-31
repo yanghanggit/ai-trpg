@@ -1106,20 +1106,20 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     }
   });
 
-  it("故事清单按 slug 认领文件，读不到未列出的名字", async () => {
+  it("本局回顾清单按 slug 认领文件，读不到未列出的名字", async () => {
     const listed = await app.inject({
       method: "GET",
-      url: `/api/v1/games/${SLUG}/stories`,
+      url: `/api/v1/games/${SLUG}/recaps`,
       headers: auth,
     });
     expect(listed.statusCode).toBe(200);
-    const body = listed.json() as { dir: string; stories: unknown[] };
+    const body = listed.json() as { dir: string; recaps: unknown[] };
     expect(typeof body.dir).toBe("string");
-    expect(Array.isArray(body.stories)).toBe(true);
+    expect(Array.isArray(body.recaps)).toBe(true);
 
     const missing = await app.inject({
       method: "GET",
-      url: `/api/v1/games/${SLUG}/stories/nope.md`,
+      url: `/api/v1/games/${SLUG}/recaps/nope.md`,
       headers: auth,
     });
     expect(missing.statusCode).toBe(404);
@@ -1639,20 +1639,20 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(afterJobs.map((entry) => entry.job.jobId)).not.toContain(jobId);
   });
 
-  it("故事总结入队一次；同一局还在跑时再入队回 409", async () => {
+  it("本局回顾入队一次；同一局还在跑时再入队回 409", async () => {
     const first = await app.inject({
       method: "POST",
-      url: `/api/v1/games/${SLUG}/story`,
+      url: `/api/v1/games/${SLUG}/recap`,
       headers: adminAuth,
       payload: {},
     });
     expect(first.statusCode).toBe(202);
-    expect(first.json()).toMatchObject({ job: { kind: "game.story", status: "pending" } });
+    expect(first.json()).toMatchObject({ job: { kind: "game.recap", status: "pending" } });
     const jobId = (first.json() as { job: { jobId: string } }).job.jobId;
 
     const second = await app.inject({
       method: "POST",
-      url: `/api/v1/games/${SLUG}/story`,
+      url: `/api/v1/games/${SLUG}/recap`,
       headers: adminAuth,
       payload: {},
     });
@@ -1683,6 +1683,6 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(Object.keys(paths)).toContain("/api/v1/games/{game}/rounds/{round}/complete");
     expect(Object.keys(paths)).toContain("/api/v1/traces");
     expect(Object.keys(paths)).toContain("/api/v1/jobs");
-    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/story");
+    expect(Object.keys(paths)).toContain("/api/v1/games/{game}/recap");
   });
 });

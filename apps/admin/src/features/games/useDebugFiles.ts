@@ -4,7 +4,7 @@ import { api } from "../../api/client";
 import { useAutoRefreshInterval } from "../autoRefresh";
 
 /**
- * 调试产物：磁盘上的快照（`var/snapshots`）与故事（`var/stories`），不是数据库行。
+ * 调试产物：磁盘上的快照（`var/snapshots`）与回顾（`var/recaps`），不是数据库行。
  */
 export function useSnapshots(slug: string) {
   return useQuery({
@@ -32,23 +32,23 @@ export function useSnapshot(slug: string, snapshotId: string, part?: string) {
   });
 }
 
-export function useStories(slug: string) {
+export function useRecaps(slug: string) {
   return useQuery({
-    queryKey: ["games", slug, "stories"],
+    queryKey: ["games", slug, "recaps"],
     queryFn: async () =>
-      unwrap(await api.GET("/api/v1/games/{game}/stories", { params: { path: { game: slug } } })),
+      unwrap(await api.GET("/api/v1/games/{game}/recaps", { params: { path: { game: slug } } })),
     enabled: slug.length > 0,
     refetchInterval: useAutoRefreshInterval(),
   });
 }
 
-export function useStory(slug: string, name: string) {
+export function useRecap(slug: string, name: string) {
   return useQuery({
-    queryKey: ["games", slug, "story", name],
+    queryKey: ["games", slug, "recap", name],
     queryFn: async () =>
       unwrap(
-        await api.GET("/api/v1/games/{game}/stories/{story}", {
-          params: { path: { game: slug, story: name } },
+        await api.GET("/api/v1/games/{game}/recaps/{recap}", {
+          params: { path: { game: slug, recap: name } },
         }),
       ),
     enabled: slug.length > 0 && name.length > 0,

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import Fastify from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import "../src/db/env";
-import { DIALOGUE_AUDIT_SPEC } from "../seeds/dark-fantasy/agents/dialogue-audit";
+import { DIALOGUE_AUDIT_SPEC } from "../seeds/agents/dialogue-audit";
 import { renderFunctionPrompt } from "../seeds/world-function-prompts";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
@@ -37,7 +37,7 @@ const AUDIT_WORLD = {
   functionPrompts: {
     drops: "",
     affixes: "",
-    story: "",
+    recap: "",
     "compact.actor": "",
     "compact.stage": "",
     "compact.world": "",

@@ -6,7 +6,7 @@ import type { AgentMemoryMessageState, AgentMemoryState } from "../../memory/typ
 import { findStage } from "../../stage-state/locate";
 
 /**
- * 故事 agent 的读取视图：把记忆与事件流渲染成它能读的文本。
+ * 本局回顾 agent 的读取视图：把记忆与事件流渲染成它能读的文本。
  *
  * 记忆是分层的（当前摘要 + compact 归档），是否展开由 agent 的 `includeArchived` 决定；
  * 事件流永远是全量、按 sequence 排。渲染只读 state 与已加载的记忆，不碰数据库。
@@ -112,7 +112,7 @@ export function renderMemoryRead(
   )}`;
 }
 
-/** 事件流的输出：全量事件流，id 换成当前名字，带时刻与受众，读得懂才写得进故事。 */
+/** 事件流的输出：全量事件流，id 换成当前名字，带时刻与受众，读得懂才写得进回顾。 */
 export function renderEventStream(state: GameState): string {
   const actors = new Map(
     state.world.stages.flatMap((stage) =>

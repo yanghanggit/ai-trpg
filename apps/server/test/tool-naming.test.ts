@@ -9,8 +9,8 @@ import { APPEARANCE_TOOL_NAMES } from "../src/game/agents/appearance/tool-names"
 import { CORPSE_TOOL_NAMES } from "../src/game/agents/corpse/tool-names";
 import { DROP_TOOL_NAMES } from "../src/game/agents/drop/tool";
 import { EFFECT_SETTLEMENT_TOOL_NAMES } from "../src/game/agents/effect-settlement/tool-names";
+import { RECAP_TOOL_NAMES } from "../src/game/agents/recap/tool-names";
 import { STAGE_TOOL_NAMES } from "../src/game/agents/stage-turn/tool-names";
-import { STORY_TOOL_NAMES } from "../src/game/agents/story/tool-names";
 import { WORLD_TOOL_NAMES } from "../src/game/agents/world-turn/tool-names";
 
 /** 所有工具名表：`name:` 引用表里的哪一项，这里就要有哪一张。 */
@@ -23,7 +23,7 @@ const NAME_TABLES: Record<string, Record<string, string>> = {
   DROP_TOOL_NAMES,
   EFFECT_SETTLEMENT_TOOL_NAMES,
   STAGE_TOOL_NAMES,
-  STORY_TOOL_NAMES,
+  RECAP_TOOL_NAMES,
   WORLD_TOOL_NAMES,
 };
 

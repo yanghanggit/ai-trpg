@@ -54,7 +54,7 @@ export type TraceTurnKind =
   | "death"
   | "appearance"
   | "drop"
-  | "story";
+  | "recap";
 
 /** 落盘的一行：公共字段 + 事件本体；新增事件只加成员，不改已有字段。 */
 export type TraceLine = {
