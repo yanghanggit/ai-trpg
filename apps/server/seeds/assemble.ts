@@ -4,7 +4,8 @@ import { GLOBAL_RULES } from "./global-rules";
 /**
  * 战役级、跨剧本不变的内容。
  *
- * 战役设定给题材与边界；世界职能 agent 的文本在 `dark-fantasy/agents/` 下。
+ * 战役设定给题材与边界；世界职能的题材口径在各自战役目录的 `agents/` 下，
+ * 共享类型与装配排版在 `./world-function-prompts.ts`。
  */
 export type Campaign = {
   campaignSetting: string;

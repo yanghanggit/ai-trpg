@@ -2,6 +2,7 @@ import type { RagEvalSet } from "../src/rag/types";
 import { BELL_MONASTERY_EVAL } from "./dark-fantasy/bell-monastery.eval";
 import { BROKEN_BRIDGE_INN_EVAL } from "./dark-fantasy/broken-bridge-inn.eval";
 import { CROW_GRAVE_EVAL } from "./dark-fantasy/crow-grave.eval";
+import { WOODLAND_HUNTING_GROUND_EVAL } from "./hunting-fantasy/woodland-hunting-ground.eval";
 import type { CONTENT_PACKS } from "./index";
 
 /**
@@ -15,4 +16,5 @@ export const RAG_EVAL_SETS = {
   "dark-fantasy:bell-monastery": BELL_MONASTERY_EVAL,
   "dark-fantasy:crow-grave": CROW_GRAVE_EVAL,
   "dark-fantasy:broken-bridge-inn": BROKEN_BRIDGE_INN_EVAL,
+  "hunting-fantasy:woodland-hunting-ground": WOODLAND_HUNTING_GROUND_EVAL,
 } as const satisfies Partial<Record<keyof typeof CONTENT_PACKS, RagEvalSet>>;

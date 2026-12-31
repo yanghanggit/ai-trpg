@@ -1,7 +1,8 @@
 import { formatForm } from "../../src/game/agents/appearance/form";
 import type { Script } from "../assemble";
 import { GLOBAL_RULES } from "../global-rules";
-import { renderFunctionPrompts } from "./agents";
+import { renderFunctionPrompts } from "../world-function-prompts";
+import { WORLD_FUNCTIONS } from "./agents";
 import { DARK_FANTASY_SETTING } from "./campaign";
 
 /**
@@ -16,7 +17,7 @@ export const BELL_MONASTERY: Script = {
   contentVersion: "bell-monastery.v30",
   key: "bell-monastery",
   name: "枯钟修道院的故事",
-  functionPrompts: renderFunctionPrompts({
+  functionPrompts: renderFunctionPrompts(WORLD_FUNCTIONS, {
     campaignSetting: DARK_FANTASY_SETTING,
     globalRules: GLOBAL_RULES,
   }),

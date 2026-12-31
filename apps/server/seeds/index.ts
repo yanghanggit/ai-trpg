@@ -9,6 +9,9 @@ import {
 import { BROKEN_BRIDGE_INN_SPEECH_EXAMPLES } from "./dark-fantasy/broken-bridge-inn.speech";
 import { CROW_GRAVE_KNOWLEDGE } from "./dark-fantasy/crow-grave.knowledge";
 import { CROW_GRAVE_SPEECH_EXAMPLES } from "./dark-fantasy/crow-grave.speech";
+import { WOODLAND_HUNTING_GROUND_WORLD } from "./hunting-fantasy";
+import { WOODLAND_HUNTING_GROUND_KNOWLEDGE } from "./hunting-fantasy/woodland-hunting-ground.knowledge";
+import { WOODLAND_HUNTING_GROUND_SPEECH_EXAMPLES } from "./hunting-fantasy/woodland-hunting-ground.speech";
 
 /**
  * 显式内容注册表；CLI 通过名称选取，不在框架层写死故事路径。
@@ -33,6 +36,11 @@ export const CONTENT_PACKS = {
     knowledge: BROKEN_BRIDGE_INN_KNOWLEDGE,
     personalKnowledge: BROKEN_BRIDGE_INN_PERSONAL_KNOWLEDGE,
     speechExamples: BROKEN_BRIDGE_INN_SPEECH_EXAMPLES,
+  },
+  "hunting-fantasy:woodland-hunting-ground": {
+    world: WOODLAND_HUNTING_GROUND_WORLD,
+    knowledge: WOODLAND_HUNTING_GROUND_KNOWLEDGE,
+    speechExamples: WOODLAND_HUNTING_GROUND_SPEECH_EXAMPLES,
   },
 } as const satisfies Record<string, ContentPack>;
 
