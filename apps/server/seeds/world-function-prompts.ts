@@ -1,7 +1,8 @@
-import type {
-  FunctionPromptKey,
-  FunctionPrompts,
-  WorldFunction,
+import {
+  type FunctionPromptKey,
+  type FunctionPrompts,
+  WORLD_FUNCTION_TYPES,
+  type WorldFunction,
 } from "../src/game/kernel/world-function";
 import { MEMORY_OWNER_TYPES, type MemoryOwnerType } from "../src/game/memory/types";
 
@@ -59,7 +60,7 @@ const WORLD_FUNCTION_BASES = {
   },
 } satisfies Record<WorldFunction, { label: string; duty: string }>;
 
-/** 用共享职能身份与本题材的口径拼出一份完整职能文本。 */
+/** 用共享职能身份与本职能的口径拼出一份完整职能文本。 */
 export function worldFunctionSpec(
   fn: Exclude<WorldFunction, "compact">,
   definition: FunctionText,
@@ -114,7 +115,10 @@ export function renderFunctionPrompts(
   source: WorldFunctionSource,
 ): FunctionPrompts {
   const prompts = {} as Record<FunctionPromptKey, string>;
-  for (const fn of ["affixes", "recap", "dialogueAudit"] as const) {
+  for (const fn of WORLD_FUNCTION_TYPES) {
+    if (fn === "compact") {
+      continue;
+    }
     prompts[fn] = renderFunctionPrompt(specs[fn], source);
   }
   for (const ownerType of MEMORY_OWNER_TYPES) {
