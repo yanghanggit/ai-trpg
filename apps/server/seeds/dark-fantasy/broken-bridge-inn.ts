@@ -1,8 +1,8 @@
 import { formatForm } from "../../src/game/agents/appearance/form";
+import { WORLD_FUNCTIONS } from "../agents";
 import type { Script } from "../assemble";
 import { GLOBAL_RULES } from "../global-rules";
 import { renderFunctionPrompts } from "../world-function-prompts";
-import { WORLD_FUNCTIONS } from "./agents";
 import { DARK_FANTASY_SETTING } from "./campaign";
 
 /**
