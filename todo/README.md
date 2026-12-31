@@ -6,4 +6,4 @@
 | ----------------------------------------------- | --------------- |
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
-| [actor 工具分层披露](actor-tool-tiered-disclosure.md) | 层次边界待定、新工具待定 |
+| [actor 工具分层披露](actor-tool-tiered-disclosure.md) | push 改索引、look_stage/get_self 改细节层、轮次 4→5 |
