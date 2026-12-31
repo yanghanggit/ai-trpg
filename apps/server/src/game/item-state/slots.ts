@@ -11,7 +11,7 @@ import {
   type EquipmentSlots,
   type ItemKind,
 } from "../kernel/item-kinds";
-import type { WearableItemState } from "../kernel/item-state";
+import type { ItemBaseState, WearableItemState } from "../kernel/item-state";
 
 import { isWearable } from "./project";
 
@@ -56,6 +56,19 @@ export type ActionGrant = {
   itemSeq: number;
 };
 
+/** 一件道具能借出的槽位动作：在大类可授予的表内，且声明在 `actions` 里。 */
+export function itemSlotActions(item: Pick<ItemBaseState, "kind" | "actions">): SlotActionKind[] {
+  const grantable = carriedActionsForKind(item.kind);
+  return item.actions.filter(
+    (kind): kind is SlotActionKind => isSlotActionKind(kind) && grantable.includes(kind),
+  );
+}
+
+/** 一件道具能借出的持有动作：声明了 `affixes.use` 就借出 `use`，与槽位无关。 */
+export function itemHeldActions(item: Pick<ItemBaseState, "affixes">): HeldActionKind[] {
+  return hasAffixesFor(item, "use") ? ["use"] : [];
+}
+
 /** 穿戴中的道具借出槽位动作；大类表外的动作不生效。 */
 export function carriedActions(actor: Pick<ActorState, "items" | "equipment">): ActionGrant[] {
   const grants: ActionGrant[] = [];
@@ -64,11 +77,8 @@ export function carriedActions(actor: Pick<ActorState, "items" | "equipment">): 
     if (!EQUIPMENT_SLOT_KINDS[slot].includes(item.kind)) {
       continue;
     }
-    const grantable = carriedActionsForKind(item.kind);
-    for (const kind of item.actions) {
-      if (isSlotActionKind(kind) && grantable.includes(kind)) {
-        grants.push({ kind, slot, itemId: item.id, itemSeq: item.seq });
-      }
+    for (const kind of itemSlotActions(item)) {
+      grants.push({ kind, slot, itemId: item.id, itemSeq: item.seq });
     }
   }
   return grants;
@@ -90,9 +100,9 @@ export type HeldActionGrant = {
 
 /** 持有携带：身上任何声明了 `affixes.use` 的道具都借出 `use`，与是否穿在槽里无关。 */
 export function heldActions(actor: Pick<ActorState, "items" | "equipment">): HeldActionGrant[] {
-  return actor.items
-    .filter((item) => hasAffixesFor(item, "use"))
-    .map((item) => ({ kind: "use" as const, itemId: item.id, itemSeq: item.seq }));
+  return actor.items.flatMap((item) =>
+    itemHeldActions(item).map((kind) => ({ kind, itemId: item.id, itemSeq: item.seq })),
+  );
 }
 
 export function heldItemActions(actor: Pick<ActorState, "items" | "equipment">): HeldActionKind[] {

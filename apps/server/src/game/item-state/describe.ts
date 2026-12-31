@@ -6,10 +6,13 @@
  */
 
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
+import { ACTION_NAMES, ACTION_SUMMARIES, MULTI_TARGET_ACTION_KINDS } from "../actions";
+import type { CarriedActionKind } from "../kernel/actor-action";
 import type { ActorState } from "../kernel/actor-state";
 import { EQUIPMENT_SLOT_LABELS, EQUIPMENT_SLOTS, ITEM_KIND_LABELS } from "../kernel/item-kinds";
 import type { ItemState } from "../kernel/item-state";
 import { participatesInAppearance } from "./project";
+import { itemHeldActions, itemSlotActions } from "./slots";
 
 /** 道具文本投影：外观必写，特殊描述可选；清单、查看与详情共用这一份。 */
 export function describeItemText(item: Pick<ItemState, "look" | "description">): string {
@@ -17,19 +20,54 @@ export function describeItemText(item: Pick<ItemState, "look" | "description">):
 }
 
 function describeItemLine(item: ItemState, worn: boolean): string {
-  const { damage, block } = item.stats;
-  const notes: string[] = [];
-  if (damage > 0 || block > 0) {
-    notes.push(`${STAT_LABELS.damage} ${damage}`, `${STAT_LABELS.block} ${block}`);
-  }
-  // 道具提供的动作只在穿戴时生效；写出来，模型才知道能否挥击、卸下会失去什么。
-  if (item.actions.length > 0) {
-    notes.push(`提供 ${item.actions.join("、")}`);
-  }
-  const stats = notes.length > 0 ? `（${notes.join("，")}）` : "";
   const wornNote = worn ? "，已穿戴" : "";
   // 大类写中文名：模型读的是同一套词表，不该在中文里夹一个英文枚举。
-  return `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${wornNote}）：${describeItemText(item)}${stats}`;
+  return `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${wornNote}）：${describeItemBrief(item, { worn })}`;
+}
+
+/** 动作名、摘要与上限都取自动作表，和工具、任务提示词同源。 */
+function describeAffordance(item: ItemState, kind: CarriedActionKind): string {
+  const capNote = MULTI_TARGET_ACTION_KINDS.some((candidate) => candidate === kind)
+    ? `，一次最多 ${item.maxTargets} 个目标`
+    : "";
+  return `${ACTION_NAMES[kind]}——${ACTION_SUMMARIES[kind]}${capNote}`;
+}
+
+/** 槽位动作跟着穿戴走，持有动作（`use`）只看是否带在身上。 */
+function describeItemAffordances(item: ItemState, worn: boolean): string[] {
+  const notes: string[] = [];
+  const slotActions = itemSlotActions(item);
+  if (slotActions.length > 0) {
+    const prefix = worn ? "已可用" : "装备后可用";
+    notes.push(
+      `${prefix}：${slotActions.map((kind) => describeAffordance(item, kind)).join("；")}`,
+    );
+  }
+  const heldActions = itemHeldActions(item);
+  if (heldActions.length > 0) {
+    notes.push(
+      `携带即可用：${heldActions.map((kind) => describeAffordance(item, kind)).join("；")}`,
+    );
+  }
+  return notes;
+}
+
+/** 空数组表示没有可写的读数。 */
+function describeItemNotes(item: ItemState, options: { worn?: boolean } = {}): string[] {
+  const notes: string[] = [];
+  const { damage, block } = item.stats;
+  if (damage > 0 || block > 0) {
+    notes.push(`${STAT_LABELS.damage} ${damage}，${STAT_LABELS.block} ${block}`);
+  }
+  notes.push(...describeItemAffordances(item, options.worn === true));
+  return notes;
+}
+
+/** 道具行的外观与读数；背包、查看与舞台挂载共用这一份投影。 */
+export function describeItemBrief(item: ItemState, options: { worn?: boolean } = {}): string {
+  const notes = describeItemNotes(item, options);
+  const suffix = notes.length === 0 ? "" : `（${notes.join("｜")}）`;
+  return `${describeItemText(item)}${suffix}`;
 }
 
 function describeItemList(

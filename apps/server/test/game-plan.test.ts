@@ -569,6 +569,9 @@ describe("read-only descriptions", () => {
     // 道具数值同样用中文名，不再出现 damage / block。
     expect(describeItems(actor)).toContain("伤害 3");
     expect(describeItems(actor)).not.toContain("damage ");
+    // 动作写中文名与机制摘要，不把内部 kind 甩给 actor。
+    expect(describeItems(actor)).toContain("已可用：挥击——用装备的武器攻击同舞台目标");
+    expect(describeItems(actor)).not.toContain("提供 strike");
     expect(describeItems({ items: [], equipment: {} })).toBe("道具：无");
     expect(describeEquipment(actor)).toContain("武器：裂齿短刃");
     expect(describeSelf(actor)).toContain("外观：披着旧斗篷。");
@@ -626,6 +629,49 @@ describe("read-only descriptions", () => {
     expect(describeItems(bag)).not.toContain("灰烬薄片");
     expect(describeItems(bag)).not.toContain("源自");
   });
+
+  it("explains what an item's actions do, including unequipped and held capabilities", () => {
+    const blade = toItemState({
+      id: "item-1",
+      seq: 1,
+      key: "cleave-blade",
+      name: "双锋长刃",
+      look: "刃脊开了一道血槽。",
+      kind: "weapon",
+      count: 1,
+      stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 4, block: 0 },
+      maxTargets: 2,
+      actions: ["strike", "cleave"],
+      affixes: {
+        strike: [{ key: "s", name: "劈", content: "造成伤害" }],
+        cleave: [{ key: "c", name: "扫", content: "造成伤害" }],
+      },
+    });
+    const whistle = toItemState({
+      id: "item-2",
+      seq: 2,
+      key: "bone-whistle",
+      name: "骨哨",
+      look: "磨得发亮。",
+      kind: "special",
+      count: 1,
+      affixes: {
+        use: [{ key: "blow", name: "吹响", content: "哨声传得很远。" }],
+      },
+    });
+    const text = describeItems({ items: [blade, whistle], equipment: {} });
+    // 没穿戴的武器写「装备后可用」，横扫带上武器自己的上限。
+    expect(text).toContain(
+      "装备后可用：挥击——用装备的武器攻击同舞台目标；横扫——用装备的武器同时攻击同舞台的多个目标，一次最多 2 个目标",
+    );
+    // 声明了 use 词缀的道具借出 `use`，不靠 item.actions 里的裸 key。
+    expect(text).toContain("携带即可用：使用——用自己的道具作用于角色、当前舞台或布景");
+    expect(text).not.toContain("提供 ");
+    // 穿上后换成「已可用」。
+    expect(describeItems({ items: [blade], equipment: { weapon: 1 } })).toContain(
+      "已可用：挥击——用装备的武器攻击同舞台目标；",
+    );
+  });
 });
 
 describe("stage zones", () => {
@@ -655,7 +701,7 @@ describe("stage zones", () => {
     const text = describeStageZones(zones);
     expect(text).toContain("- 墙角（key：corner）\n  现状：墙角落着一层新灰。");
     expect(text).toContain(
-      "  - 测试火把（道具序号 7，武器）：外观：一支测试火把，火头缠着干毛。｜描述：点燃后火焰会顺着木柄爬。",
+      "  - 测试火把（道具序号 7，武器）：外观：一支测试火把，火头缠着干毛。｜描述：点燃后火焰会顺着木柄爬。（伤害 8，格挡 0）",
     );
     expect(text).toContain("- 锁孔（key：lock）");
     expect(stageItemNames({ zones })).toEqual(["测试火把"]);

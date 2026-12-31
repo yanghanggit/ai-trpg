@@ -1,4 +1,4 @@
-import { describeItemText } from "../item-state/describe";
+import { describeItemBrief } from "../item-state/describe";
 import { ITEM_KIND_LABELS } from "../kernel/item-kinds";
 import type { ItemState } from "../kernel/item-state";
 
@@ -27,5 +27,5 @@ export function describeAttachedItems(items: readonly ItemState[]): string[] {
 }
 
 function describeAttachedItem(item: ItemState): string {
-  return `${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}）：${describeItemText(item)}`;
+  return `${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}）：${describeItemBrief(item)}`;
 }
