@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CorpseTaskState } from "../src/game/kernel/corpse-task";
 import type { DeathReport } from "../src/game/kernel/death";
+import type { CorpseTaskView } from "../src/game-ops/corpse-tasks";
 import {
   corpseTaskListSchema,
   corpseTaskSchema,
@@ -11,7 +11,7 @@ import {
  * 收尾相关的响应契约：字段名由类型检查，比对解析结果，抓 schema 与类型的漂移。
  */
 describe("corpse settlement schemas", () => {
-  const task: CorpseTaskState = {
+  const task: CorpseTaskView = {
     id: "task-1",
     gameId: "game-1",
     actorId: "actor-1",
@@ -27,6 +27,7 @@ describe("corpse settlement schemas", () => {
     finishedAt: "2026-01-01T00:00:00.000Z",
     error: "条件没写成",
     createdAt: "2026-01-01T00:00:00.000Z",
+    latestJob: null,
   };
 
   it("尸体任务的每一格都留得住", () => {
@@ -34,8 +35,24 @@ describe("corpse settlement schemas", () => {
     expect(corpseTaskListSchema.parse({ corpseTasks: [task] })).toEqual({ corpseTasks: [task] });
   });
 
+  it("收尾作业回执保留状态与失败原因", () => {
+    const withJob: CorpseTaskView = {
+      ...task,
+      latestJob: {
+        jobId: "job-1",
+        status: "failed",
+        error: "掉落超时",
+        errorCode: "timeout",
+        attempts: 1,
+        maxAttempts: 1,
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    };
+    expect(corpseTaskSchema.parse(withJob)).toEqual(withJob);
+  });
+
   it("可空字段为 null 时不被吞掉", () => {
-    const bare: CorpseTaskState = {
+    const bare: CorpseTaskView = {
       ...task,
       triggerActorId: null,
       triggerActorName: null,

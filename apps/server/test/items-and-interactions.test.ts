@@ -19,7 +19,10 @@ import { resolveStageItemBySeq, resolveStageSceneryBySeq } from "../src/game/loo
 import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { moveActorToStage } from "../src/game/persistence/actors";
+import { listCorpseTasks, markCorpseTaskFinished } from "../src/game/persistence/corpse-tasks";
+import { listCorpseTasksOp } from "../src/game-ops/corpse-tasks";
 import { declareDeaths } from "../src/game-ops/death-declare";
+import { cancelJob } from "../src/game-ops/jobs";
 import { submitPlayerAction } from "../src/game-ops/play";
 import { readActorActions } from "../src/game-ops/view";
 import { ChatError } from "../src/llm/errors";
@@ -960,7 +963,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).toThrow("不在当前舞台可见角色里");
   });
 
-  it("死亡宣布把非装备类转入掉落道具，复活对账时全部并回随身道具里", async () => {
+  it("死亡宣布把全部道具转入掉落道具，复活对账时全部并回随身道具里", async () => {
     const world = {
       ...ITEM_WORLD,
       actors: ITEM_WORLD.actors.map((actor) =>
@@ -1021,24 +1024,27 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     if (!gate || !dead || !keeper) {
       throw new Error("缺少灰烬门廊夹具");
     }
-    expect(dead.items.map((item) => item.name).sort()).toEqual(["备用斗篷", "铅封提灯"]);
+    expect(dead.items).toEqual([]);
     expect(dead.droppedItems.map((item) => item.name).sort()).toEqual([
       "半块干粮",
+      "备用斗篷",
       "灰烬符牌",
       "灰烬骨片",
+      "铅封提灯",
     ]);
-    expect(dead.equipment.armor).toBe(dead.items.find((item) => item.name === "铅封提灯")?.seq);
+    expect(dead.equipment.armor).toBe(
+      dead.droppedItems.find((item) => item.name === "铅封提灯")?.seq,
+    );
 
-    // 环境段只列掉落道具索引（名字类加序号与数量），明细由 look_stage 展开；
-    // 随身道具里的备用斗篷不在其中。
+    // 环境段列掉落道具索引（名字、序号与数量），明细由 look_stage 展开。
     const observation = buildActorTurnInput(state, { actor: keeper, stage: gate });
     expect(observation).toMatch(/提灯修士.*（已死亡）/);
     expect(observation).toContain("掉落道具：");
     expect(observation).toMatch(/灰烬符牌（道具序号 \d+，特殊道具，count 1）/);
     expect(observation).toContain("半块干粮");
+    expect(observation).toContain("备用斗篷");
     expect(observation).toMatch(/灰烬骨片（道具序号 \d+，材料，count 1）/);
     expect(observation).not.toContain("外观：一块被烟熏黑的铜牌。");
-    expect(observation).not.toContain("备用斗篷");
     const look = describeStageForActor(
       state,
       { actor: keeper, stage: gate },
@@ -1046,10 +1052,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     );
     expect(look).toContain("掉落道具：");
     expect(look).toContain("灰烬符牌");
+    expect(look).toContain("备用斗篷");
     expect(look).toContain("外观：一块被烟熏黑的铜牌。");
-    expect(look).not.toContain("备用斗篷");
 
-    // 查看尸体只列随身道具，不再重复掉落道具。
+    // 查看尸体仍可指向，但随身道具已空，不再重复掉落道具。
     const examined = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "examine",
       target: "提灯修士",
@@ -1061,10 +1067,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         .find((memory) => memory.name === "守烬人")
         ?.messages.map((item) => item.content)
         .join("\n") ?? "";
-    expect(feedback).toContain("铅封提灯");
-    expect(feedback).toContain("备用斗篷");
+    expect(feedback).toContain("你查看了提灯修士随身携带的东西");
+    expect(feedback).not.toContain("铅封提灯");
+    expect(feedback).not.toContain("备用斗篷");
     expect(feedback).not.toContain("掉落道具");
-    expect(feedback).not.toContain("灰烬符牌");
 
     // 隐匿的尸体连同掉落道具都不进旁人名单。
     const monkId = dead.id;
@@ -1089,6 +1095,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
     expect(revived?.hp).toBe(5);
+    expect(revived?.conditions).toBeNull();
     expect(revived?.droppedItems).toEqual([]);
     expect(revived?.items.map((item) => item.name).sort()).toEqual([
       "半块干粮",
@@ -1097,6 +1104,9 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       "灰烬骨片",
       "铅封提灯",
     ]);
+    expect(revived?.equipment.armor).toBe(
+      revived?.items.find((item) => item.name === "铅封提灯")?.seq,
+    );
   });
 
   it("rejects examining yourself and actors without the action", async () => {
@@ -1134,115 +1144,91 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).rejects.toThrow("拿不走已装备的道具");
   });
 
-  it("loot 只读掉落道具，不碰尸体掉落道具里的装备", async () => {
+  it("loot 搬空尸体全部道具，清掉穿戴引用并记下外观受害者", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "尸体装备不可搜刮测试局",
+      name: "尸体整批搜刮测试局",
       world: CORPSE_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     await declareDeaths(handle.db, created.game.slug, { openTasks: false });
-
-    // 装备类留在随身道具里，不进入掉落道具；点名随身道具里的装备也搜不到。
-    const armorSeq = await actorItemSeq(handle.db, created.game.slug, "提灯修士", "铅封提灯");
-    await expect(
-      playerTurn(handle.db, created.game.slug, "守烬人", {
-        kind: "loot",
-        target: "提灯修士",
-        items: [armorSeq],
-      }),
-    ).rejects.toThrow(`掉落道具里没有这些道具: ${armorSeq}`);
-    await expect(
-      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "loot", target: "提灯修士" }),
-    ).rejects.toThrow("掉落道具里没有可搜刮的道具");
-
-    const state = await getGameState(handle.db, created.game.slug);
-    const actors = state.world.stages.flatMap((stage) => stage.actors);
-    const monk = actors.find((actor) => actor.name === "提灯修士");
-    expect(monk?.items.map((item) => item.name)).toContain("铅封提灯");
-    expect(monk?.droppedItems).toEqual([]);
-    expect(monk?.equipment.armor).toBe(monk?.items.find((item) => item.name === "铅封提灯")?.seq);
-    expect(state.messages.some((message) => message.kind === "loot")).toBe(false);
-  });
-
-  it("loots all dropped items when itemNames is omitted", async () => {
-    const world = {
-      ...ITEM_WORLD,
-      actors: ITEM_WORLD.actors.map((actor) =>
-        actor.name === "提灯修士"
-          ? {
-              ...actor,
-              hp: 0,
-              status: "dead" as const,
-              equipment: { armor: "lead-lantern" },
-              items: [
-                ...actor.items,
-                {
-                  key: "field-ration",
-                  name: "半块干粮",
-                  look: "硬得能砸开瓶口。",
-                  kind: "consumable" as const,
-                  count: 1,
-                },
-              ],
-            }
-          : actor,
-      ),
-    };
-    const created = await createGameWithoutActorControls(handle.db, {
-      username: DEVELOPER_USER.username,
-      name: "搜刮全部测试局",
-      world,
-    });
-    await takeActorControl(handle.db, created.game.slug, "守烬人");
-    await declareDeaths(handle.db, created.game.slug, { openTasks: false });
+    const before = await getGameState(handle.db, created.game.slug);
+    const corpseBefore = before.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!corpseBefore) {
+      throw new Error("缺少提灯修士");
+    }
+    const wornSeq = corpseBefore.equipment.armor;
+    expect(wornSeq).toBeDefined();
 
     const looted = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "loot",
       target: "提灯修士",
     });
     expect(looted.ok).toBe(true);
-    // 不点名 = 搜刮掉落道具全部：计划里不带 itemNames，由解析期展开。
     expect(looted.plan?.actions[0]).toEqual({
       kind: "loot",
       targetSignatureSeq: expect.any(Number),
     });
+    expect(looted.appearanceVictims).toEqual([corpseBefore.id]);
 
     const state = await getGameState(handle.db, created.game.slug);
     const actors = state.world.stages.flatMap((stage) => stage.actors);
     const keeper = actors.find((actor) => actor.name === "守烬人");
     const corpse = actors.find((actor) => actor.name === "提灯修士");
-    // 干粮转入掉落道具后被搬走；装备类提灯留在随身道具里不跟着走。
-    expect(keeper?.items.map((item) => item.name)).toContain("半块干粮");
-    expect(keeper?.items.map((item) => item.name)).not.toContain("铅封提灯");
-    expect(corpse?.items.map((item) => item.name)).toEqual(["铅封提灯"]);
+    expect(keeper?.items.map((item) => item.name)).toContain("铅封提灯");
+    expect(corpse?.items).toEqual([]);
     expect(corpse?.droppedItems).toEqual([]);
-    // 没有搬走，穿戴槽就照旧。
-    expect(corpse?.equipment.armor).toBe(
-      corpse?.items.find((item) => item.name === "铅封提灯")?.seq,
-    );
-
+    expect(corpse?.equipment).toEqual({});
     const lootMessage = state.messages.find((message) => message.kind === "loot");
-    // 一次动作一条消息，道具用顿号并列，不拆成多条。
-    expect(lootMessage?.content).toContain("搜走了半块干粮");
-    expect(lootMessage?.content).not.toContain("铅封提灯");
+    expect(lootMessage?.content).toContain("搜走了");
+    expect(lootMessage?.content).toContain("铅封提灯");
   });
 
-  it("rejects a loot list that names an item the corpse does not have", async () => {
+  it("待收尾的尸体拒绝搜刮；被拒回合顺手补入队，收尾完成后才能搬空", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "搜刮点名测试局",
+      name: "待收尾尸体拒绝搜刮测试局",
       world: CORPSE_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
+    await declareDeaths(handle.db, created.game.slug);
+    const tasks = await listCorpseTasks(handle.db, created.game.id, { includeFinished: false });
+    expect(tasks.map((task) => task.actorName)).toEqual(["提灯修士"]);
+    // 模拟入队失败：任务在，但还没有收尾作业。
+    const before = await listCorpseTasksOp(handle.db, created.game.slug);
+    expect(before.corpseTasks[0]).toMatchObject({ status: "pending", latestJob: null });
 
     await expect(
-      playerTurn(handle.db, created.game.slug, "守烬人", {
-        kind: "loot",
-        target: "提灯修士",
-        items: [999],
-      }),
-    ).rejects.toThrow("掉落道具里没有这些道具: 999");
+      submitPlayerAction(
+        handle.db,
+        created.game.slug,
+        "守烬人",
+        { actions: [{ kind: "loot", target: "提灯修士" }] },
+        { service: silentService, inferenceService: silentService },
+      ),
+    ).rejects.toThrow("尸体收尾还没完成");
+
+    // 被拒回合的收尾段把它重新入队，控制面能看到最近一条作业。
+    const afterReject = await listCorpseTasksOp(handle.db, created.game.slug);
+    const latestJob = afterReject.corpseTasks[0]?.latestJob;
+    expect(latestJob).toMatchObject({ status: "pending", error: null });
+    if (latestJob === null || latestJob === undefined) {
+      throw new Error("没有补入队的收尾作业");
+    }
+    await cancelJob(handle.db, created.game.slug, latestJob.jobId);
+
+    const task = tasks[0];
+    if (!task) {
+      throw new Error("缺少尸体收尾任务");
+    }
+    await markCorpseTaskFinished(handle.db, task.id, { error: null });
+    const looted = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "loot",
+      target: "提灯修士",
+    });
+    expect(looted.ok).toBe(true);
   });
 
   it("keeps steal and loot apart by target: corpses are not stealable", async () => {
@@ -1270,7 +1256,6 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       playerTurn(handle.db, livingGame.game.slug, "守烬人", {
         kind: "loot",
         target: "提灯修士",
-        items: [await actorItemSeq(handle.db, livingGame.game.slug, "提灯修士", "铅封提灯")],
       }),
     ).rejects.toThrow("还活着，搜刮只对尸体");
   });

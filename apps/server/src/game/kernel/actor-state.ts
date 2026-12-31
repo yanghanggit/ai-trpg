@@ -59,7 +59,7 @@ export type ActorRuntimeFields = {
    */
   statusEffects: readonly StatusEffect[];
   items: ItemState[];
-  /** 尸体掉落道具；装备类留在随身道具里，不进入这里。 */
+  /** 掉落道具：死亡时从随身转入的全部道具，被搜走前仍算未离身。 */
   droppedItems: ItemState[];
 };
 

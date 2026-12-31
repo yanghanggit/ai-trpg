@@ -5,7 +5,7 @@ import { actorItems, actors, droppedItems, stageItems, stages, worlds } from "..
 import { normalizeEntityName } from "../entity-identity/normalize";
 import { recordItemIdentity } from "../entity-identity/registry";
 import { GameError } from "../errors";
-import { type ItemKind, isEquipmentKind, isStackableKind } from "../kernel/item-kinds";
+import { type ItemKind, isStackableKind } from "../kernel/item-kinds";
 import type { Item } from "../kernel/item-state";
 import { allocateEntitySeq } from "./entity-seq";
 import { type ItemClassRef, sameItemClass } from "./item-identity";
@@ -292,8 +292,8 @@ export async function moveDroppedItemToActor(
   await executor.insert(actorItems).values(copyItemValues(item, actorId));
 }
 
-/** 死亡宣布时把非装备类道具转入掉落道具；装备类留在随身道具里。 */
-export async function moveNonEquipmentItemsToDroppedItems(
+/** 死亡宣布时把全部随身道具转入掉落道具；穿戴索引不动，仍引用同一批 `seq`。 */
+export async function moveAllItemsToDroppedItems(
   executor: Executor,
   actorId: string,
 ): Promise<void> {
@@ -303,9 +303,6 @@ export async function moveNonEquipmentItemsToDroppedItems(
     .where(eq(actorItems.actorId, actorId))
     .orderBy(asc(actorItems.seq));
   for (const item of rows) {
-    if (isEquipmentKind(item.kind)) {
-      continue;
-    }
     const existing = await findMergeableDroppedItem(executor, actorId, item);
     await executor.delete(actorItems).where(eq(actorItems.id, item.id));
     if (existing) {

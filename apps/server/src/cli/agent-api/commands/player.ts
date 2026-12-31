@@ -106,7 +106,6 @@ const useInput = z
 const lootInput = z.object({
   ...gameAndActor,
   target: targetSeq,
-  item: z.array(itemSeqArg).optional(),
 });
 const equipInput = z.object({
   ...gameAndActor,
@@ -375,15 +374,10 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-loot",
     kind: "loot",
-    summary: "搜刮同舞台的尸体；不给 --item 就搜刮全部",
-    options: [
-      gameOption(),
-      actorOption(),
-      target(),
-      optionalOption("--item <seqs...>", "要搜刮的道具序号；省略表示搜刮全部"),
-    ],
+    summary: "把同舞台尸体的掉落道具整批搬空",
+    options: [gameOption(), actorOption(), target()],
     schema: lootInput,
-    body: (input) => ({ target: input.target, items: input.item }),
+    body: (input) => ({ target: input.target }),
   });
 
   actionCommand(program, {

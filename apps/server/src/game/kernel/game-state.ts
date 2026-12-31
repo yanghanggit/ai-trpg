@@ -84,6 +84,8 @@ export type ActorTurnResult = TurnDelivery & {
   killed?: readonly DeathTrigger[];
   /** 这一回合之后该重算外观；渲染与失败处理归编排层。 */
   appearanceDue?: boolean;
+  /** 被这次落账顺带改变穿戴引用的其他角色 id；外观由编排层重算。 */
+  appearanceVictims?: readonly string[];
   /** 这一回合要补的词缀判定；跑哪一份、失败怎么记归编排层。 */
   affixFollowUps?: readonly AffixFollowUp[];
 };

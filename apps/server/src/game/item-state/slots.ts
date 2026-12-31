@@ -11,7 +11,7 @@ import {
   type EquipmentSlots,
   type ItemKind,
 } from "../kernel/item-kinds";
-import type { ItemBaseState, WearableItemState } from "../kernel/item-state";
+import type { ItemBaseState, ItemState, WearableItemState } from "../kernel/item-state";
 
 import { isWearable } from "./project";
 
@@ -26,14 +26,26 @@ export type EquippedItemState = {
   item: WearableItemState;
 };
 
+/** 穿戴索引只引用未离身的道具：随身与掉落两个容器都算。 */
+export type ItemHolder = Pick<ActorState, "items" | "equipment"> & {
+  droppedItems?: readonly ItemState[];
+};
+
+/** 角色未离身的全部道具：随身道具在前，掉落道具在后。 */
+export function onBodyItems(
+  actor: Pick<ActorState, "items"> & { droppedItems?: readonly ItemState[] },
+): ItemState[] {
+  return [...actor.items, ...(actor.droppedItems ?? [])];
+}
+
 /**
  * 从 actor 的槽位索引解析出当前穿戴中的道具。
  *
- * 槽里只存道具序号；道具自身不记录 `equipped`。道具被转移后，
- * 索引可能暂时指向不存在的道具，这里直接跳过。
+ * 槽里只存道具序号；道具自身不记录 `equipped`。解析范围是随身 ∪ 掉落；
+ * 指向不存在的道具时直接跳过。
  */
-export function equippedItems(actor: Pick<ActorState, "items" | "equipment">): EquippedItemState[] {
-  const bySeq = new Map(actor.items.map((item) => [item.seq, item]));
+export function equippedItems(actor: ItemHolder): EquippedItemState[] {
+  const bySeq = new Map(onBodyItems(actor).map((item) => [item.seq, item]));
   const equipped: EquippedItemState[] = [];
   for (const slot of EQUIPMENT_SLOTS) {
     const seq = actor.equipment[slot];
@@ -70,7 +82,7 @@ export function itemHeldActions(item: Pick<ItemBaseState, "affixes">): HeldActio
 }
 
 /** 穿戴中的道具借出槽位动作；大类表外的动作不生效。 */
-export function carriedActions(actor: Pick<ActorState, "items" | "equipment">): ActionGrant[] {
+export function carriedActions(actor: ItemHolder): ActionGrant[] {
   const grants: ActionGrant[] = [];
   for (const { slot, item } of equippedItems(actor)) {
     // 槽位与大类不匹配的行（旧数据）不授予任何动作。
@@ -85,9 +97,7 @@ export function carriedActions(actor: Pick<ActorState, "items" | "equipment">): 
 }
 
 /** 穿戴中的道具提供的动作；槽位索引指向不存在的道具时不授予。 */
-export function equippedItemActions(
-  actor: Pick<ActorState, "items" | "equipment">,
-): SlotActionKind[] {
+export function equippedItemActions(actor: ItemHolder): SlotActionKind[] {
   return carriedActions(actor).map((grant) => grant.kind);
 }
 
@@ -99,13 +109,13 @@ export type HeldActionGrant = {
 };
 
 /** 持有携带：身上任何声明了 `affixes.use` / `affixes.fit` 的道具都借出 `use` / `fit`，与是否穿在槽里无关。 */
-export function heldActions(actor: Pick<ActorState, "items" | "equipment">): HeldActionGrant[] {
-  return actor.items.flatMap((item) =>
+export function heldActions(actor: ItemHolder): HeldActionGrant[] {
+  return onBodyItems(actor).flatMap((item) =>
     itemHeldActions(item).map((kind) => ({ kind, itemId: item.id, itemSeq: item.seq })),
   );
 }
 
-export function heldItemActions(actor: Pick<ActorState, "items" | "equipment">): HeldActionKind[] {
+export function heldItemActions(actor: ItemHolder): HeldActionKind[] {
   return heldActions(actor).map((grant) => grant.kind);
 }
 
@@ -115,10 +125,7 @@ export function heldItemActions(actor: Pick<ActorState, "items" | "equipment">):
  * 槽位携带的口径全在 `carriedActions` / `itemSlotActions` 里，这里只按 `kind` 取一条；
  * 非槽位动作（固有、持有携带）查不到。
  */
-export function grantOf(
-  actor: Pick<ActorState, "items" | "equipment">,
-  kind: ActionKind,
-): ActionGrant | undefined {
+export function grantOf(actor: ItemHolder, kind: ActionKind): ActionGrant | undefined {
   return carriedActions(actor).find((candidate) => candidate.kind === kind);
 }
 
@@ -130,15 +137,12 @@ export function grantOf(
  * 持有携带写不进 `actions`，而 `maxTargets` 只对声明了 `actions` 的道具成立，上限恒为 1。
  * 多件道具授予同一动作时取第一件。
  */
-export function actionMaxTargets(
-  actor: Pick<ActorState, "items" | "equipment">,
-  kind: ActionKind,
-): number {
+export function actionMaxTargets(actor: ItemHolder, kind: ActionKind): number {
   const grant = grantOf(actor, kind);
   if (!grant) {
     return 1;
   }
-  return actor.items.find((item) => item.id === grant.itemId)?.maxTargets ?? 1;
+  return onBodyItems(actor).find((item) => item.id === grant.itemId)?.maxTargets ?? 1;
 }
 
 /**

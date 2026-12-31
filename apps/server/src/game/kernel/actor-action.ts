@@ -97,7 +97,7 @@ export type ExamineAction = {
 };
 
 /**
- * 从同舞台的尸体上搜走道具；不点名就搜刮全部。
+ * 把同舞台尸体的掉落道具整批搬空。
  *
  * 与 `steal` 按对象分工：`steal` 只对活人，`loot` 只对尸体；
  * 尸体上什么都能拿（含穿戴），而且是在场可见的公开行为。
@@ -105,8 +105,6 @@ export type ExamineAction = {
 export type LootAction = {
   kind: "loot";
   targetSignatureSeq: SignatureSeq;
-  /** 要取走的道具序号；省略表示搜刮尸体身上的全部道具。 */
-  itemSeqs?: ItemSeq[];
 };
 
 /** 把自己持有的一件道具交给同舞台的一个角色；尸体也可以是接收方。 */

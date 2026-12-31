@@ -1,6 +1,5 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
-import { participatesInAppearance } from "../item-state/project";
 import { equippedSlotOf, withoutEquippedItem } from "../item-state/slots";
 import type { GiveAction } from "../kernel/actor-action";
 import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
@@ -122,6 +121,6 @@ export async function applyGive(
   );
   return {
     feedback: `你把${item.name}交给了${actionRef(address(target.id))}。`,
-    affectsAppearance: wasWorn && participatesInAppearance(item),
+    affectsAppearance: wasWorn,
   };
 }

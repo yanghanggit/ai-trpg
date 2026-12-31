@@ -111,13 +111,12 @@ describe.skipIf(!testDatabaseUrl)("actor status", () => {
       world: DEAD_CONTENT_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    // 死亡宣布把非装备类道具转进掉落道具；装备类留在随身道具里，不在这条通道上。
+    // 死亡宣布把全部道具转进掉落道具；loot 整批搬空。
     await declareDeaths(handle.db, created.game.slug, { openTasks: false });
 
     const looted = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "loot",
       target: "提灯修士",
-      items: [await droppedItemSeq(handle.db, created.game.slug, "提灯修士", "灰烬符牌")],
     });
     expect(looted.ok).toBe(true);
 
@@ -981,9 +980,9 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
       playerTurn(handle.db, created.game.slug, "提灯修士", {
         kind: "give",
         target: "守烬人",
-        item: await actorItemSeq(handle.db, created.game.slug, "提灯修士", "铅封提灯"),
+        item: await droppedItemSeq(handle.db, created.game.slug, "提灯修士", "铅封提灯"),
       }),
-    ).rejects.toThrow("没有玩家端绑定");
+    ).rejects.toThrow("已死亡");
 
     await takeActorControl(handle.db, created.game.slug, "提灯修士");
     await expect(

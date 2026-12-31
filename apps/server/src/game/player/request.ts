@@ -103,7 +103,6 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("loot"),
     ...actorTargetFields,
-    items: z.array(itemSeq).optional(),
   }),
   z.object({ kind: z.literal("pickup"), item: itemSeq }),
   z.object({

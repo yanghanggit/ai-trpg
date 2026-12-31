@@ -13,7 +13,7 @@ import { setActorConcealed } from "./persistence/actors";
 import { claimDeath, type PendingDeath } from "./persistence/death-declarations";
 import { appendPublicMessage } from "./persistence/game-messages";
 import { bumpGameVersion } from "./persistence/games";
-import { moveNonEquipmentItemsToDroppedItems } from "./persistence/items";
+import { moveAllItemsToDroppedItems } from "./persistence/items";
 import { loadWorldByGame } from "./persistence/worlds";
 
 /**
@@ -48,8 +48,8 @@ export async function declareDeath(
     if (!(await claimDeath(tx, actor.id, now))) {
       return null;
     }
-    // 装备类留在随身道具里；其余大类转入掉落道具，与死亡宣布同事务完成。
-    await moveNonEquipmentItemsToDroppedItems(tx, actor.id);
+    // 全部道具转入掉落道具，与死亡宣布同事务完成；穿戴索引不动。
+    await moveAllItemsToDroppedItems(tx, actor.id);
     // 死亡是终点：隐匿者倒下后必须能被发现与搜刮，尸体不再继承隐匿。
     await setActorConcealed(tx, actor.id, false, now);
     await appendPublicMessage(tx, gameId, null, {

@@ -41,11 +41,12 @@ export async function settleDeathsAfterTurn(
   db: Database,
   gameId: string,
   trigger: DeathDeclareTrigger,
-  params: CorpseDispatchParams,
+  params: CorpseDispatchParams & { inferenceService?: ChatCompletionService },
 ): Promise<DeathTurnResult> {
   const declared = await declareDeathsAfterAction(db, gameId, trigger, {
     ...(params.logger === undefined ? {} : { logger: params.logger }),
     ...(params.trace === undefined ? {} : { trace: params.trace }),
+    ...(params.inferenceService === undefined ? {} : { inferenceService: params.inferenceService }),
     openTasks: true,
   });
   await dispatchDeclaredCorpses(db, gameId, declared.deaths, params);
@@ -77,6 +78,9 @@ export async function settleTurnDeaths(
   const base = {
     ...(options.logger === undefined ? {} : { logger: options.logger }),
     ...(options.trace === undefined ? {} : { trace: options.trace }),
+    ...(options.inferenceService === undefined
+      ? {}
+      : { inferenceService: options.inferenceService }),
   };
   if (deathDispatchOf(options) === "job") {
     return settleDeathsAfterTurn(db, gameId, trigger, { dispatch: "job", ...base });

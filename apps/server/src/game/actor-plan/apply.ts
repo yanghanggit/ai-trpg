@@ -322,6 +322,7 @@ async function runActorPlanTransaction(
       ...recallMessages,
     ];
     const killed = new Map<string, DeathTrigger>();
+    const appearanceVictims = new Set<string>();
     let needsStage = false;
     let expressStage: { id: string; name: string } | null = null;
     // 落点只随真正搬运 actor 的位移动作改变。
@@ -354,6 +355,9 @@ async function runActorPlanTransaction(
         rules,
         trace,
       );
+      for (const victim of result.appearanceVictims ?? []) {
+        appearanceVictims.add(victim);
+      }
       if (waitFallbackNote !== undefined && actionIndex === 0 && action.kind === "wait") {
         result.feedback = `${result.feedback}\n\n${waitFallbackNote}`;
       }
@@ -541,6 +545,7 @@ async function runActorPlanTransaction(
       needsStage,
       stage: expressStage,
       ...(killed.size === 0 ? {} : { killed: [...killed.values()] }),
+      ...(appearanceVictims.size === 0 ? {} : { appearanceVictims: [...appearanceVictims] }),
     };
   });
 }

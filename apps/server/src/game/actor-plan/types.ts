@@ -62,13 +62,15 @@ export type ApplyActorPlanResult = {
     event: "applied";
     actionKind: string;
     feedback: string;
-    /** 这次落账是否可能改变可见外观；见 `ActionResult.affectsAppearance`。 */
+    /** 这次落账是否改变了行动者的穿戴引用；见 `ActionResult.affectsAppearance`。 */
     affectsAppearance?: boolean;
     /** 这次动作是否先解除了隐匿；自动现身不额外占行动名额。 */
     revealed?: boolean;
   }[];
-  /** 这一回合之后该重算外观（可见穿戴或效果变了）；渲染与状态效果那一条归编排层。 */
+  /** 这一回合之后该重算外观（穿戴引用或效果变了）；渲染与状态效果那一条归编排层。 */
   appearanceDue?: boolean;
+  /** 被这次落账顺带改变穿戴引用的其他角色 id（离身自动脱装）；外观由编排层重算。 */
+  appearanceVictims?: string[];
   /** 本次落账中被击杀的目标；登记与收尾由编排层决定。 */
   killed?: DeathTrigger[];
 };

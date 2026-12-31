@@ -122,11 +122,10 @@ const targetItemInput = z.object({
   item: itemSeqArg,
 });
 
-/** 搜刮不传 `--item` 就是搬空尸体：列表可重复给，也可一次给多个序号。 */
+/** 搜刮就是把尸体的掉落道具整批搬空。 */
 const lootInput = z.object({
   ...gameAndActor,
   target: targetSeq,
-  item: z.array(itemSeqArg).optional(),
 });
 
 const useInput = z
@@ -491,14 +490,8 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-loot",
     group: GROUP,
-    summary: "搜刮同舞台的尸体；不给 --item 就搜刮全部",
-    options: [
-      gameOption(),
-      actorOption(),
-
-      targetOption(),
-      optionalOption("--item <seqs...>", "要搜刮的道具序号；省略表示搜刮全部"),
-    ],
+    summary: "把同舞台尸体的掉落道具整批搬空",
+    options: [gameOption(), actorOption(), targetOption()],
     schema: lootInput,
     run: (input, ctx) =>
       ctx.db((db) =>
@@ -506,11 +499,7 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
           db,
           input.game,
           input.actor,
-          turnOf({
-            kind: "loot",
-            target: input.target,
-            ...(input.item === undefined ? {} : { items: input.item }),
-          }),
+          turnOf({ kind: "loot", target: input.target }),
           services,
         ),
       ),

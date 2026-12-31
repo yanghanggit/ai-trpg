@@ -1,5 +1,5 @@
 import { and, eq, gt, inArray, isNull, lte, not } from "drizzle-orm";
-import { actors, stages, worlds } from "../../db/schema";
+import { actorConditions, actors, stages, worlds } from "../../db/schema";
 import { restoreDroppedItemsToActor } from "./items";
 import type { Executor } from "./rows";
 
@@ -51,6 +51,14 @@ export async function reconcileRevivedActors(
     )
     .returning({ id: actors.id });
   const revived = rows.map((row) => row.id);
+  if (revived.length === 0) {
+    return revived;
+  }
+  // 复活后条件行不再是当前行：活着的人没有情景条件。
+  await executor
+    .update(actorConditions)
+    .set({ supersededAt: new Date() })
+    .where(and(inArray(actorConditions.actorId, revived), isNull(actorConditions.supersededAt)));
   for (const actorId of revived) {
     await restoreDroppedItemsToActor(executor, actorId);
   }

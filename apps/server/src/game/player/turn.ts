@@ -256,27 +256,7 @@ function actionOf(
         request.targetSignatureSeq,
         request.kind,
       );
-      if (request.items === undefined) {
-        return { kind: "loot", targetSignatureSeq };
-      }
-      const target = visibleTargetActor(stage, actor, targetSignatureSeq);
-      if (target.hp > 0) {
-        throw new GameError("invalid_action", `${target.name}还活着，搜刮只对尸体`);
-      }
-      const missing = request.items.filter(
-        (seq) => !target.droppedItems.some((candidate) => candidate.seq === seq),
-      );
-      if (missing.length > 0) {
-        throw new GameError(
-          "invalid_action",
-          `${target.name}的掉落道具里没有这些道具: ${missing.join("、")}`,
-        );
-      }
-      const itemSeqs = request.items.map((seq) => itemSeqOf(seq));
-      return parseLoot({
-        targetSignatureSeq,
-        ...(itemSeqs.length === 0 ? {} : { itemSeqs }),
-      });
+      return parseLoot({ targetSignatureSeq });
     }
     case "pickup":
       return { kind: "pickup", itemSeq: itemSeqOf(request.item) };
@@ -542,6 +522,9 @@ export async function submitPlayerTurn(
         : { dialogueBlocked: built.meta.dialogueBlocked }),
       ...(result.killed === undefined ? {} : { killed: result.killed }),
       ...(result.appearanceDue === undefined ? {} : { appearanceDue: result.appearanceDue }),
+      ...(result.appearanceVictims === undefined
+        ? {}
+        : { appearanceVictims: result.appearanceVictims }),
       ...(result.affixFollowUps === undefined ? {} : { affixFollowUps: result.affixFollowUps }),
     };
   } catch (error) {

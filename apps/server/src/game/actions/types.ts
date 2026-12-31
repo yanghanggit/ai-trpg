@@ -150,7 +150,7 @@ export type ResolvedLoot = {
   action: LootAction;
   stage: StageRow;
   target: ActorRow;
-  /** 本次从掉落道具搜走的道具，按请求顺序；省略名单时是全部掉落道具。 */
+  /** 本次从掉落道具搬走的全部道具。 */
   items: DroppedItemRow[];
 };
 

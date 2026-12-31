@@ -84,11 +84,10 @@ export type ActionResult = {
   staticResult?: AffixStaticResult;
   /** 每个目标的实际结果；单体动作至多一项，多目标动作一项一个。 */
   outcomes?: readonly HitResult[];
-  /**
-   * 这次落账是否可能改变角色可见外观。只有换装会设置它，且由道具是否参与外观决定——
-   * 落账之后的结算靠它决定要不要重算外观，而不是看动作名。
-   */
+  /** 这次落账是否改变了行动者自己的穿戴引用；结算层靠它决定要不要重算外观。 */
   affectsAppearance?: boolean;
+  /** 这次落账顺带改变了穿戴引用的其他角色（离身自动脱装）；外观由编排层重算。 */
+  appearanceVictims?: readonly string[];
 };
 
 export type AffixFollowUpInput = {
@@ -433,16 +432,16 @@ export const ACTOR_ACTIONS = {
         action,
         await context.visible(action.targetSignatureSeq),
       ),
-    apply: feedbackOnly<Extract<ResolvedAction, { kind: "loot" }>>(async (context, resolved) =>
+    apply: (context, resolved) =>
       applyLoot(
         context.executor,
         context.gameId,
         context.actorRow,
         resolved,
+        context.now,
         context.address,
         context.trace,
       ),
-    ),
   },
   give: {
     needsStage: false,

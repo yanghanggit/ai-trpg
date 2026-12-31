@@ -6,6 +6,7 @@ import { allActors, findActorByName } from "../actor-state/locate";
 import { isPerceivedBy, perceivedActorsFor } from "../actor-state/perception";
 import { sealedVisitedStagesForActor, visitedStageIds } from "../actor-state/visit";
 import { getGameStateSlice } from "../game-state";
+import { onBodyItems } from "../item-state/slots";
 import type { ActorState } from "../kernel/actor-state";
 import { addressLookupFor, nameOf } from "../kernel/addressing/projection";
 import { signatureSeqOf, stageSeqOf, UNNAMED_STAGE_LABEL } from "../kernel/addressing/refs";
@@ -177,7 +178,7 @@ export function actorSheetOf(
     hp: actor.hp,
     stats: statPanelOf(actor, rules),
     finals: finalsPanelOf(actor, rules),
-    items: actor.items.map((item) => actorItemOf(item, actor.equipment)),
+    items: onBodyItems(actor).map((item) => actorItemOf(item, actor.equipment)),
     equipmentSlots: EQUIPMENT_SLOTS.map(slotOf),
     statusEffects: actor.statusEffects.map((effect) => effectOf(effect, rules)),
     concealed: actor.concealed,

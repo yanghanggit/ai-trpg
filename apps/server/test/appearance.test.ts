@@ -6,7 +6,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { actorSignatureNames, appearances } from "../src/db/schema";
+import { actorSignatureNames, actors, appearances } from "../src/db/schema";
 import { appearanceKey } from "../src/game/agents/appearance/key";
 import { buildAppearanceFormula, parseAppearance } from "../src/game/agents/appearance/prompt";
 import type {
@@ -22,6 +22,7 @@ import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { setActorConcealed, setActorStatusEffects } from "../src/game/persistence/actors";
 import { listGameMessages } from "../src/game/persistence/game-messages";
 import { advanceAppearance, rebuildAppearance, updateAppearance } from "../src/game-ops/appearance";
+import { declareDeaths } from "../src/game-ops/death-declare";
 import { emptyTurn, submitPlayerAction } from "../src/game-ops/play";
 import { completeRoundOp, createRoundOp } from "../src/game-ops/round";
 import type { ChatCompletionService } from "../src/llm/protocol";
@@ -431,6 +432,10 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       world,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
+    // 先用一次运行时渲染把当前外观从 seed 行推进到公式快照，之后穿戴隐藏饰品才有可复用的 key。
+    const seedRender = new AppearanceService("只穿旧衬衣，手背沾着新土。");
+    await updateAppearance(handle.db, created.game.slug, "守烬人", { service: seedRender });
+    expect(seedRender.calls).toBe(1);
     const service = new AppearanceService("不应被调用。");
 
     const hiddenEquip = await submitPlayerAction(
@@ -526,6 +531,71 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     // 新穿的那件不进输入，旧的那件也不再在槽里。
     expect(service.observation).not.toContain("测试护符");
     expect(service.observation).not.toContain("胸口的铁泵");
+  });
+
+  it("死亡转移后穿戴引用仍指向掉落道具，搜走时清引用并重算尸体外观", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "尸体穿戴引用测试局",
+      world: TEST_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const monk = created.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
+    await declareDeaths(handle.db, created.game.slug, { openTasks: false });
+
+    const dead = await getGameState(handle.db, created.game.slug);
+    const corpseBefore = dead.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!corpseBefore) {
+      throw new Error("缺少提灯修士");
+    }
+    expect(corpseBefore.items).toEqual([]);
+    expect(corpseBefore.droppedItems.map((item) => item.name)).toEqual(["铅封提灯"]);
+    expect(
+      buildAppearanceFormula(corpseBefore, { kind: "given", text: "仰面倒在石阶上。" }).worn,
+    ).toEqual([expect.objectContaining({ name: "铅封提灯" })]);
+
+    const service = new AppearanceService("仰面倒在石阶上，身上的提灯已被取走。");
+    const looted = await submitPlayerAction(
+      handle.db,
+      created.game.slug,
+      "守烬人",
+      { actions: [{ kind: "loot", target: "提灯修士" }] },
+      { service, inferenceService: service },
+    );
+    expect(looted.ok).toBe(true);
+    expect(service.calls).toBe(1);
+    expect(service.observation).toContain("当前穿戴");
+    expect(service.observation).not.toContain("铅封提灯");
+
+    const after = await getGameState(handle.db, created.game.slug);
+    const corpse = after.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    expect(corpse?.equipment).toEqual({});
+    expect(corpse?.droppedItems).toEqual([]);
+    expect(corpse?.appearance.text).toBe("仰面倒在石阶上，身上的提灯已被取走。");
+
+    // 复活对账作废条件行，并按活人公式重推一次外观。
+    await handle.db.update(actors).set({ hp: 10 }).where(eq(actors.id, corpseBefore.id));
+    await declareDeaths(handle.db, created.game.slug, {
+      openTasks: false,
+      inferenceService: service,
+    });
+    expect(service.calls).toBe(2);
+    const revivedState = await getGameState(handle.db, created.game.slug);
+    const revived = revivedState.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    expect(revived?.conditions).toBeNull();
+    expect(service.observation).not.toContain("仰面倒在石阶上");
   });
 
   it("recomputes when a worn item is given away", async () => {

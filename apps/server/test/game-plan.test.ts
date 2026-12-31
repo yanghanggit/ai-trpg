@@ -379,18 +379,7 @@ describe("action parsers", () => {
       kind: "loot",
       targetSignatureSeq: seq2,
     });
-    expect(parseLoot({ targetSignatureSeq: seq2, itemSeqs: [itemSeqOf(11)] })).toEqual({
-      kind: "loot",
-      targetSignatureSeq: seq2,
-      itemSeqs: [itemSeqOf(11)],
-    });
-    // 空列表与省略等价：都是搜刮全部。
-    expect(parseLoot({ targetSignatureSeq: seq2, itemSeqs: [] })).toEqual({
-      kind: "loot",
-      targetSignatureSeq: seq2,
-    });
-    expect(() => parseLoot({ itemSeqs: [11] })).toThrow(/targetSignatureSeq/);
-    expect(() => parseLoot({ targetSignatureSeq: seq2, itemSeqs: [11, 11] })).toThrow(/不能重复/);
+    expect(() => parseLoot({})).toThrow(/targetSignatureSeq/);
     expect(parseGive({ targetSignatureSeq: seq2, itemSeq: itemSeqOf(11) })).toEqual({
       kind: "give",
       targetSignatureSeq: seq2,

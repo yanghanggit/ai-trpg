@@ -66,6 +66,16 @@ async function findPendingCorpseTask(
   return row;
 }
 
+/** 这个 actor 是否有待收尾任务；搜刮据此等尸体收尾先完成。 */
+export async function hasPendingCorpseTask(executor: Executor, actorId: string): Promise<boolean> {
+  const [row] = await executor
+    .select({ id: corpseTasks.id })
+    .from(corpseTasks)
+    .where(and(eq(corpseTasks.actorId, actorId), eq(corpseTasks.status, "pending")))
+    .limit(1);
+  return row !== undefined;
+}
+
 /**
  * 已宣布、待收尾的任务：join 一次 `actors` 读宣布标记。
  * 宣布失败留下的 pending 行读不到，下次扫描会重新认领。

@@ -19,7 +19,7 @@ import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult } from "../src/llm/types";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { declaredNames, failureReasons, strike } from "./death-report";
-import { actorItemSeq, droppedItemSeq } from "./item-seq";
+import { actorItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -234,7 +234,6 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     const looted = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "loot",
       target: "提灯修士",
-      items: [await droppedItemSeq(handle.db, created.game.slug, "提灯修士", "浸血的灰袍碎片")],
     });
     expect(looted.ok).toBe(true);
     const afterLoot = await getGameState(handle.db, created.game.slug);

@@ -1,6 +1,8 @@
 import type { Database } from "../db/pool";
 import { type TraceContext, traceEvent } from "../debug/trace";
+import { allActors } from "../game/actor-state/locate";
 import { declareDeath } from "../game/deaths";
+import { getGameStateSlice } from "../game/game-state";
 import type { CorpseTaskState } from "../game/kernel/corpse-task";
 import type { DeathDeclaration, DeathReport, DeathTrigger } from "../game/kernel/death";
 import {
@@ -16,7 +18,9 @@ import {
 } from "../game/persistence/death-declarations";
 import { getGameMeta } from "../game/persistence/games";
 import { readRound } from "../game/round/read";
+import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
+import { rebuildAppearance } from "./appearance";
 import type { DeclaredDeath } from "./death-report";
 
 /**
@@ -37,6 +41,8 @@ export type DeathDeclareOptions = {
   trace?: TraceContext;
   /** 是否开收尾任务行（默认开）：开行等于承诺有人来推。 */
   openTasks?: boolean;
+  /** 复活后按活人公式重算外观；不给只清条件与标记。 */
+  inferenceService?: ChatCompletionService;
 };
 
 export type DeathDeclareResult = {
@@ -80,16 +86,20 @@ export async function declareDeathsAfterAction(
   options: DeathDeclareOptions = {},
 ): Promise<DeathDeclareResult> {
   let pending: PendingDeath[];
+  let revived: string[];
   try {
-    pending = await db.transaction(async (tx) => {
-      const revived = await reconcileRevivedActors(tx, gameId);
-      await failPendingCorpseTasks(tx, gameId, revived);
-      return listDeathsToSettle(tx, gameId);
-    });
+    ({ pending, revived } = await db.transaction(async (tx) => {
+      const revivedIds = await reconcileRevivedActors(tx, gameId);
+      await failPendingCorpseTasks(tx, gameId, revivedIds);
+      return { pending: await listDeathsToSettle(tx, gameId), revived: revivedIds };
+    }));
   } catch (error) {
     const deathScanError = error instanceof Error ? error.message : String(error);
     options.logger?.warn("死亡名单读取失败，下次调用会重试", error);
     return { deaths: [], deathScanError };
+  }
+  if (revived.length > 0 && options.inferenceService !== undefined) {
+    await rebuildRevivedAppearances(db, gameId, revived, options);
   }
   if (pending.length === 0) {
     return { deaths: [] };
@@ -120,6 +130,39 @@ export async function declareDeathsAfterAction(
   }
 
   return { deaths };
+}
+
+/** 复活后按活人公式重推外观：失败只记日志，不回滚复活对账。 */
+async function rebuildRevivedAppearances(
+  db: Database,
+  gameId: string,
+  actorIds: readonly string[],
+  options: DeathDeclareOptions,
+): Promise<void> {
+  const service = options.inferenceService;
+  if (service === undefined) {
+    return;
+  }
+  try {
+    const state = await getGameStateSlice(db, gameId);
+    const byId = new Map(allActors(state).map(({ actor }) => [actor.id, actor] as const));
+    for (const actorId of actorIds) {
+      const actor = byId.get(actorId);
+      if (actor === undefined) {
+        continue;
+      }
+      try {
+        await rebuildAppearance(db, gameId, actor.name, {
+          service,
+          ...(options.logger === undefined ? {} : { logger: options.logger }),
+        });
+      } catch (error) {
+        options.logger?.warn(`复活后外观重算失败: ${actor.name}`, error);
+      }
+    }
+  } catch (error) {
+    options.logger?.warn("复活后外观重算失败", error);
+  }
 }
 
 /**

@@ -77,8 +77,10 @@ import {
 import {
   refreshAppearanceAfterEffects,
   refreshAppearanceForStageEffects,
+  refreshAppearanceForVictims,
   refreshTurnAppearance,
 } from "./appearance";
+import { tryEnqueueCorpseTasks } from "./corpse-jobs";
 import { settleTurnDeaths } from "./death-after-turn";
 import type { LlmServices, TurnServices } from "./services";
 
@@ -400,6 +402,7 @@ export async function submitPlayerAction(
       actor.name,
       result.appearanceDue === true || settled.effectsChangedAppearance,
       services,
+      result.appearanceVictims ?? [],
     );
     return {
       ...actorTurnOutput(result),
@@ -420,6 +423,8 @@ export async function submitPlayerAction(
       await recordDispatch({ trace, round, actorId: actor.id, actorName: actor.name });
     }
     releaseAdvances(claims);
+    // 被拒也补：入队失败或作业失败留下的待收尾尸体靠后续回合重新入队。
+    await tryEnqueueCorpseTasks(db, state.game.id, services.logger);
     await auditTurnNames(db, state.game.id, auditSince, services, trace);
   }
 }
@@ -530,16 +535,17 @@ export async function auditTurnNames(
   });
 }
 
-/** 回合之后的外观：结算层只交意图，生死门在编排层。 */
+/** 回合之后的外观：结算层只交意图，生死门在编排层；连带被脱装的其他角色一并重算。 */
 export async function applyTurnAppearance(
   db: Database,
   state: GameStateSlice,
   actorName: string,
   due: boolean,
   services: TurnServices,
+  victimIds: readonly string[] = [],
 ): Promise<{ appearanceError?: string; appearanceNotified?: boolean }> {
   const { actor } = findActorByName(state, actorName);
-  return refreshTurnAppearance(
+  const own = await refreshTurnAppearance(
     db,
     state.game.slug,
     actor.name,
@@ -549,6 +555,22 @@ export async function applyTurnAppearance(
       ...(services.logger === undefined ? {} : { logger: services.logger }),
     },
   );
+  const victimOutcome =
+    victimIds.length === 0
+      ? {}
+      : await refreshAppearanceForVictims(db, state.game.slug, state, victimIds, {
+          service: services.inferenceService,
+          ...(services.logger === undefined ? {} : { logger: services.logger }),
+        });
+  const errors = [own.appearanceError, victimOutcome.appearanceError].filter(
+    (reason): reason is string => reason !== undefined,
+  );
+  return {
+    ...(errors.length === 0 ? {} : { appearanceError: errors.join("；") }),
+    ...(own.appearanceNotified === true || victimOutcome.appearanceNotified === true
+      ? { appearanceNotified: true }
+      : {}),
+  };
 }
 
 function stageTurnOutput(result: StageTurnResult): StageTurnOutput {
@@ -707,6 +729,7 @@ export async function advanceAgentTurns(
           actor.name,
           result.appearanceDue === true || settled.effectsChangedAppearance,
           services,
+          result.appearanceVictims ?? [],
         );
         results.push({
           ...actorTurnOutput(result),
@@ -725,6 +748,7 @@ export async function advanceAgentTurns(
           await recordDispatch({ trace, round, actorId: actor.id, actorName: actor.name });
         }
       } finally {
+        await tryEnqueueCorpseTasks(db, game.id, services.logger);
         await auditTurnNames(db, game.id, auditSince, services, trace);
       }
     }
@@ -847,6 +871,8 @@ export async function emptyTurn(
       ...(notified ? { stage: { id: stage.id, name: stage.name } } : {}),
     });
   }
+  // 空回合也可能是待收尾任务在入队失败后遇到的下一回合：同样补一次。
+  await tryEnqueueCorpseTasks(db, state.game.id, options.logger);
   return { results };
 }
 

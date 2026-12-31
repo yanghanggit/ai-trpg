@@ -434,6 +434,7 @@ async function executeActorPlanRecord(
       actor.name,
       applied.appearanceDue === true || settled.effectsChangedAppearance,
       services,
+      applied.appearanceVictims ?? [],
     );
     if (round !== null) {
       await recordDispatch({ trace, round, actorId: actor.id, actorName: actor.name });

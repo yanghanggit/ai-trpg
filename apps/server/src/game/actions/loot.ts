@@ -1,40 +1,37 @@
 import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
 import { GameError } from "../errors";
+import { withoutEquippedItem } from "../item-state/slots";
 import type { LootAction } from "../kernel/actor-action";
 import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
 import type { SignatureSeq } from "../kernel/addressing/refs";
 import { assertNotSelf, isAlive, listDroppedItems } from "../lookup";
 import { appendItemObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
+import { setActorEquipment } from "../persistence/actors";
+import { hasPendingCorpseTask } from "../persistence/corpse-tasks";
 import { appendPublicMessage } from "../persistence/game-messages";
 import { moveDroppedItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
-import { parseItemSeqList } from "./item-seqs";
-import { itemSeqListSchema } from "./item-targets";
+import type { ActionResult } from "./registry";
 import { parseTargetSeq, targetSeqSchema } from "./targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 import type { ResolvedLoot } from "./types";
 
 /**
- * 搜刮尸体：只能从尸体的掉落道具里取物，同舞台、公开。
- * 装备类留在随身道具里，不在这条通道上；不传道具序号即搬空掉落道具。
+ * 搜刮尸体：把同舞台尸体的掉落道具整批搬空，公开；
+ * 正穿在尸体上的装备被拿走时同时脱装。
  */
 export function buildLootTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {
   return {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.loot,
-      description: "从同舞台尸体的掉落道具里取走道具，在场的人都看得见。",
+      description: "把同舞台尸体的掉落道具全部取走，在场的人都看得见。",
       parameters: {
         type: "object",
         properties: {
           targetSignatureSeq: targetSeqSchema(targetSignatureSeqs, "被搜刮的同舞台尸体的目标序号"),
-          itemSeqs: itemSeqListSchema(
-            [],
-            "要取走的道具序号列表；省略或留空表示把尸体的掉落道具全拿走，按列表顺序结算",
-            { minItems: 1 },
-          ),
         },
         required: ["targetSignatureSeq"],
       },
@@ -42,18 +39,8 @@ export function buildLootTool(targetSignatureSeqs: readonly SignatureSeq[]): Too
   };
 }
 
-/** 省略与空列表等价：都表示搜刮全部；给了序号就必须非空且不重复。 */
 export function parseLoot(args: Record<string, unknown>): LootAction {
-  const targetSignatureSeq = parseTargetSeq(args, ACTION_TOOL_NAMES.loot);
-  const raw = args.itemSeqs;
-  if (raw === undefined) {
-    return { kind: "loot", targetSignatureSeq };
-  }
-  const itemSeqs = parseItemSeqList(raw, "loot");
-  if (itemSeqs.length === 0) {
-    return { kind: "loot", targetSignatureSeq };
-  }
-  return { kind: "loot", targetSignatureSeq, itemSeqs };
+  return { kind: "loot", targetSignatureSeq: parseTargetSeq(args, ACTION_TOOL_NAMES.loot) };
 }
 
 export async function resolveLoot(
@@ -67,29 +54,14 @@ export async function resolveLoot(
   if (isAlive(target)) {
     throw new GameError("invalid_action", `${target.name}还活着，搜刮只对尸体`);
   }
-  const owned = await listDroppedItems(executor, target.id);
-  const bySeq = new Map(owned.map((row) => [row.seq, row] as const));
-  if (action.itemSeqs === undefined) {
-    if (owned.length === 0) {
-      throw new GameError("invalid_action", `${target.name}的掉落道具里没有可搜刮的道具`);
-    }
-    return { kind: "loot", action, stage, target, items: owned };
+  // 收尾未完成的尸体不搜：保证尸体外观与掉落都已落定，不与收尾作业并发。
+  if (await hasPendingCorpseTask(executor, target.id)) {
+    throw new GameError("invalid_action", `${target.name}的尸体收尾还没完成，稍后再搜刮`);
   }
-  const missing = action.itemSeqs.filter((seq) => !bySeq.has(seq));
-  if (missing.length > 0) {
-    throw new GameError(
-      "invalid_action",
-      `${target.name}的掉落道具里没有这些道具序号: ${missing.join("、")}`,
-    );
+  const items = await listDroppedItems(executor, target.id);
+  if (items.length === 0) {
+    throw new GameError("invalid_action", `${target.name}的掉落道具里没有可搜刮的道具`);
   }
-  const items = action.itemSeqs.map((seq) => {
-    const item = bySeq.get(seq);
-    if (!item) {
-      // 上面已整批校验过，这里只防同一事务里被写走。
-      throw new GameError("invalid_action", `${target.name}的掉落道具里没有这件道具序号: ${seq}`);
-    }
-    return item;
-  });
   return { kind: "loot", action, stage, target, items };
 }
 
@@ -98,16 +70,27 @@ export async function applyLoot(
   gameId: string,
   actorRow: ActorWithStageRow,
   resolved: ResolvedLoot,
+  now: Date,
   address: AddressLookup,
   trace?: TraceContext,
-): Promise<string> {
+): Promise<ActionResult> {
   const looter = { id: actorRow.actor.id, name: actorRow.actor.name };
   const corpse = { id: resolved.target.id, name: resolved.target.name };
   const itemNames = resolved.items.map((item) => item.name);
 
-  // 只从掉落道具搬行：装备类不在掉落道具里，尸体穿戴槽不需要动。
   for (const item of resolved.items) {
     await moveDroppedItemToActor(executor, item, looter.id);
+  }
+  // 拿走的若是尸体正穿着的装备，槽位引用同事务清掉。
+  let corpseEquipment = resolved.target.equipment;
+  for (const item of resolved.items) {
+    corpseEquipment = withoutEquippedItem(corpseEquipment, item.seq);
+  }
+  const wornTaken = resolved.items.some((item) =>
+    Object.values(resolved.target.equipment).includes(item.seq),
+  );
+  if (wornTaken) {
+    await setActorEquipment(executor, corpse.id, corpseEquipment, now);
   }
 
   // 搜刮是公开行为：在场者都能看见。
@@ -141,5 +124,8 @@ export async function applyLoot(
     },
     trace,
   );
-  return `你从${actionRef(address(corpse.id))}的尸体上搜走了${itemNames.join("、")}。`;
+  return {
+    feedback: `你从${actionRef(address(corpse.id))}的尸体上搜走了${itemNames.join("、")}。`,
+    ...(wornTaken ? { appearanceVictims: [corpse.id] } : {}),
+  };
 }

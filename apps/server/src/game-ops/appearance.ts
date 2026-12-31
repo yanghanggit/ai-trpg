@@ -6,7 +6,7 @@
 
 import type { Database } from "../db/pool";
 import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
-import { findActorByName } from "../game/actor-state/locate";
+import { allActors, findActorByName } from "../game/actor-state/locate";
 import { writeAppearanceSnapshot } from "../game/agents/appearance/record";
 import { renderAppearance } from "../game/agents/appearance/run";
 import { loadAppearanceSubject } from "../game/agents/appearance/subject";
@@ -17,7 +17,7 @@ import type {
 } from "../game/agents/appearance/types";
 import { describeError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
-import type { StageTurnResult } from "../game/kernel/game-state";
+import type { GameStateSlice, StageTurnResult } from "../game/kernel/game-state";
 import { DEATH_SENTENCE } from "../game/kernel/observation-text/death";
 import { isAlive } from "../game/lookup";
 import type { LlmServices } from "./services";
@@ -170,6 +170,53 @@ export async function refreshTurnAppearance(
     status: failure === undefined ? "ok" : "failed",
     ...(failure === undefined ? {} : { detail: { reason: failure } }),
   });
+  return {
+    ...(failure === undefined ? {} : { appearanceError: failure }),
+    ...(notified ? { appearanceNotified: true } : {}),
+  };
+}
+
+/** 一次行动顺带改变其他角色穿戴引用之后：活人重算并广播，尸体按条件重算（不写变化事件）。 */
+export async function refreshAppearanceForVictims(
+  db: Database,
+  gameRef: string,
+  state: GameStateSlice,
+  actorIds: readonly string[],
+  services: LlmServices & { trace?: TraceContext },
+): Promise<{ appearanceError?: string; appearanceNotified?: boolean }> {
+  const params = {
+    service: services.service,
+    ...(services.logger === undefined ? {} : { logger: services.logger }),
+    ...(services.trace === undefined ? {} : { trace: services.trace }),
+  };
+  const byId = new Map(allActors(state).map(({ actor }) => [actor.id, actor] as const));
+  let failure: string | undefined;
+  let notified = false;
+  for (const actorId of new Set(actorIds)) {
+    const actor = byId.get(actorId);
+    if (actor === undefined) {
+      continue;
+    }
+    try {
+      const outcome = isAlive(actor)
+        ? await updateAppearance(db, gameRef, actor.name, params)
+        : await refreshCorpseAppearance(
+            db,
+            gameRef,
+            actor.name,
+            actor.conditions?.text ?? null,
+            params,
+          );
+      if (outcome.ok) {
+        notified ||= outcome.notified;
+      } else {
+        failure ??= outcome.reason ?? "未生成外观";
+      }
+    } catch (error) {
+      failure ??= describeError(error);
+      services.logger?.warn(`连带外观重算失败: ${actor.name}`, error);
+    }
+  }
   return {
     ...(failure === undefined ? {} : { appearanceError: failure }),
     ...(notified ? { appearanceNotified: true } : {}),

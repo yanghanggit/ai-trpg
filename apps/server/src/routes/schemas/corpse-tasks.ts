@@ -1,6 +1,17 @@
 import { z } from "zod";
-import type { CorpseTaskState } from "../../game/kernel/corpse-task";
 import type { DeathReport } from "../../game/kernel/death";
+import type { CorpseTaskView } from "../../game-ops/corpse-tasks";
+
+/** 收尾作业回执：最近一条 `turn.corpse` 的状态与失败原因。 */
+export const corpseTaskJobSchema = z.object({
+  jobId: z.string(),
+  status: z.enum(["pending", "running", "succeeded", "failed", "canceled"]),
+  error: z.string().nullable(),
+  errorCode: z.string().nullable(),
+  attempts: z.number(),
+  maxAttempts: z.number(),
+  updatedAt: z.string(),
+});
 
 /** 尸体任务投影：控制台读它，不参与「谁该行动」。 */
 export const corpseTaskSchema = z
@@ -21,8 +32,10 @@ export const corpseTaskSchema = z
     finishedAt: z.string().nullable(),
     error: z.string().nullable(),
     createdAt: z.string(),
+    /** 最近一条收尾作业；从没入过队为 null。 */
+    latestJob: corpseTaskJobSchema.nullable(),
   })
-  .meta({ id: "CorpseTask" }) satisfies z.ZodType<CorpseTaskState>;
+  .meta({ id: "CorpseTask" }) satisfies z.ZodType<CorpseTaskView>;
 
 export const corpseTaskListSchema = z.object({ corpseTasks: z.array(corpseTaskSchema) });
 

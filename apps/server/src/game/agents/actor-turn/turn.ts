@@ -452,6 +452,9 @@ export async function runAgentTurn(
       ...(applied.stage == null ? {} : { stage: applied.stage }),
       ...(applied.killed === undefined ? {} : { killed: applied.killed }),
       ...(applied.appearanceDue === undefined ? {} : { appearanceDue: applied.appearanceDue }),
+      ...(applied.appearanceVictims === undefined
+        ? {}
+        : { appearanceVictims: applied.appearanceVictims }),
       ...(applied.affixFollowUps === undefined ? {} : { affixFollowUps: applied.affixFollowUps }),
     };
   } catch (error) {

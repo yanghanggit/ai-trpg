@@ -63,7 +63,7 @@ export type ResolvedWearChange =
       item: WearItem;
       /** 同槽原本那件；外观重算也要看它。 */
       replaced?: WearItem;
-      /** 是否可能改变可见外观；舞台观察与外观重算共用。 */
+      /** 是否参与外观；只决定写给旁人的观察与舞台记忆。 */
       affectsAppearance: boolean;
     }
   | {
@@ -75,12 +75,13 @@ export type ResolvedWearChange =
       affectsAppearance: boolean;
     };
 
-/** 逐件改动、落账后的索引与要不要重算外观。 */
+/** 逐件改动与落账后的索引；`equipmentChanged` 只看索引是否变了。 */
 export type WearOutcome = {
   /** 顺序即提交顺序。 */
   changes: ResolvedWearChange[];
   equipment: EquipmentSlots;
-  affectsAppearance: boolean;
+  /** 穿戴引用变了就为真；不参与外观的饰品也算，key 缓存负责复用。 */
+  equipmentChanged: boolean;
 };
 
 function itemsBySeqOf(rows: readonly WearItem[]): Map<number, WearItem> {
@@ -121,7 +122,6 @@ export function resolveEquipChangesFrom(
   let next: EquipmentSlots = { ...equipment };
   const changes: ResolvedWearChange[] = [];
   const filled = new Set<EquipmentSlot>();
-  let affectsAppearance = false;
 
   for (const itemSeq of itemSeqs) {
     const item = itemBySeq(bySeq, itemSeq);
@@ -150,12 +150,9 @@ export function resolveEquipChangesFrom(
       affectsAppearance: changeAffects,
     });
     filled.add(slot);
-    if (changeAffects) {
-      affectsAppearance = true;
-    }
   }
 
-  return { changes, equipment: next, affectsAppearance };
+  return { changes, equipment: next, equipmentChanged: changes.length > 0 };
 }
 
 /** 道具序号与槽位都翻成槽；同一个槽说两遍只是同一件事。 */
@@ -192,7 +189,6 @@ export function resolveUnequipChangesFrom(
 
   const changes: ResolvedWearChange[] = [];
   let next: EquipmentSlots = { ...equipment };
-  let affectsAppearance = false;
   for (const slot of EQUIPMENT_SLOTS.filter((candidate) => targets.has(candidate))) {
     const itemSeq = equipment[slot];
     if (itemSeq === undefined) {
@@ -208,12 +204,9 @@ export function resolveUnequipChangesFrom(
       affectsAppearance: changeAffects,
     });
     next = unequipSlot(next, slot);
-    if (changeAffects) {
-      affectsAppearance = true;
-    }
   }
 
-  return { changes, equipment: next, affectsAppearance };
+  return { changes, equipment: next, equipmentChanged: changes.length > 0 };
 }
 
 /** 从一个索引到另一个索引的净差量；每个变化的槽最多一笔。 */
@@ -237,7 +230,6 @@ export function diffEquipmentChanges(
 
   const changes: ResolvedWearChange[] = [];
   let next: EquipmentSlots = { ...current };
-  let affectsAppearance = false;
   for (const slot of EQUIPMENT_SLOTS) {
     const from = current[slot];
     const to = target[slot];
@@ -258,9 +250,6 @@ export function diffEquipmentChanges(
         affectsAppearance: changeAffects,
       });
       next = unequipSlot(next, slot);
-      if (changeAffects) {
-        affectsAppearance = true;
-      }
       continue;
     }
     const item = bySeq.get(to);
@@ -285,11 +274,8 @@ export function diffEquipmentChanges(
       ...(replaced === undefined ? {} : { replaced }),
       affectsAppearance: changeAffects,
     });
-    if (changeAffects) {
-      affectsAppearance = true;
-    }
   }
-  return { changes, equipment: next, affectsAppearance };
+  return { changes, equipment: next, equipmentChanged: changes.length > 0 };
 }
 
 export async function resolveEquipChanges(
@@ -395,5 +381,5 @@ export async function applyWearChanges(
     );
   }
 
-  return { feedback: lines.join("\n"), affectsAppearance: outcome.affectsAppearance };
+  return { feedback: lines.join("\n"), affectsAppearance: outcome.equipmentChanged };
 }
