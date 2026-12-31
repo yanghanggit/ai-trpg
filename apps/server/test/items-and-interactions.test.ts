@@ -826,7 +826,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).not.toContain("铅封提灯");
   });
 
-  it("inspects with a trace, and leaves the list to the inspector", async () => {
+  it("examines with a trace, and leaves the list to the examiner", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "查看随身道具测试局",
@@ -834,19 +834,19 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const inspected = await playerTurn(handle.db, created.game.slug, "守烬人", {
-      kind: "inspect",
+    const examined = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "examine",
       target: "提灯修士",
     });
-    expect(inspected.ok).toBe(true);
-    expect(inspected.plan?.actions[0]).toEqual({
-      kind: "inspect",
+    expect(examined.ok).toBe(true);
+    expect(examined.plan?.actions[0]).toEqual({
+      kind: "examine",
       targetSignatureSeq: expect.any(Number),
     });
 
     const state = await getGameState(handle.db, created.game.slug);
     // 查看是公开动作，但清单不进公共事件：只写「有人在看」。
-    const message = state.messages.find((item) => item.kind === "inspect");
+    const message = state.messages.find((item) => item.kind === "examine");
     expect(message?.content).toBe("守烬人查看了提灯修士随身携带的东西。");
     expect(message?.content).not.toContain("铅封提灯");
 
@@ -874,18 +874,18 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(monk?.equipment.armor).toBe(monk?.items.find((item) => item.name === "铅封提灯")?.seq);
   });
 
-  it("lets the target notice an inspection even when agility is higher", async () => {
+  it("lets the target notice an examination even when agility is higher", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "查看被察觉测试局",
       world: withAgility(ARMORED_MONK_WORLD, "提灯修士", 1),
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    const inspected = await playerTurn(handle.db, created.game.slug, "守烬人", {
-      kind: "inspect",
+    const examined = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "examine",
       target: "提灯修士",
     });
-    expect(inspected.ok).toBe(true);
+    expect(examined.ok).toBe(true);
 
     const memories = await getGameMemories(handle.db, created.game.id);
     expect(
@@ -900,7 +900,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).toBe(true);
   });
 
-  it("inspects a corpse's own items only", async () => {
+  it("examines a corpse's own items only", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "查看尸体测试局",
@@ -908,11 +908,11 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    const inspected = await playerTurn(handle.db, created.game.slug, "守烬人", {
-      kind: "inspect",
+    const examined = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "examine",
       target: "提灯修士",
     });
-    expect(inspected.ok).toBe(true);
+    expect(examined.ok).toBe(true);
 
     const memories = await getGameMemories(handle.db, created.game.id);
     const feedback =
@@ -1050,11 +1050,11 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(look).not.toContain("备用斗篷");
 
     // 查看尸体只列随身道具，不再重复掉落道具。
-    const inspected = await playerTurn(handle.db, created.game.slug, "守烬人", {
-      kind: "inspect",
+    const examined = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "examine",
       target: "提灯修士",
     });
-    expect(inspected.ok).toBe(true);
+    expect(examined.ok).toBe(true);
     const memories = await getGameMemories(handle.db, created.game.id);
     const feedback =
       memories
@@ -1099,7 +1099,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ]);
   });
 
-  it("rejects inspecting yourself and actors without the action", async () => {
+  it("rejects examining yourself and actors without the action", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "查看限制测试局",
@@ -1107,14 +1107,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     await expect(
-      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "inspect", target: "守烬人" }),
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "examine", target: "守烬人" }),
     ).rejects.toThrow("目标不能是自己");
 
     // 查看是内容声明的能力：没声明的角色连工具都没有，硬提交也要被拒。
     await takeActorControl(handle.db, created.game.slug, "提灯修士");
     await expect(
-      playerTurn(handle.db, created.game.slug, "提灯修士", { kind: "inspect", target: "守烬人" }),
-    ).rejects.toThrow("不能使用动作: inspect");
+      playerTurn(handle.db, created.game.slug, "提灯修士", { kind: "examine", target: "守烬人" }),
+    ).rejects.toThrow("不能使用动作: examine");
   });
 
   it("refuses to take a worn item from a living actor", async () => {

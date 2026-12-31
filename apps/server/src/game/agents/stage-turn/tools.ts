@@ -11,10 +11,8 @@ import { parseStageSeq, type StageSeq } from "../../kernel/addressing/refs";
 import type { StageAction } from "../../kernel/stage-action";
 
 /*
- * stage 对 actor 的只读 inspect 已停用：stage 对本舞台的携带物本来就全知，只搬一份
- * 道具清单没有业务用处；而它真正缺的 stats 与存活状态偏偏没给——看得到的和想看的
- * 正好错开。要恢复时别只搬道具清单：把 `describeStats` 一起带上，并想清楚它和
- * actor 自己的 `inspect`（占一次行动、会惊动目标）差在哪。
+ * stage 工具不提供查看 actor 道具的入口：stage 对本舞台携带物全知；
+ * actor 自己的 `examine` 占一次行动且会惊动目标。
  */
 
 export function buildSubmitEnvironmentTool(): ToolDefinition {

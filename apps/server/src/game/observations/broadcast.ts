@@ -3,11 +3,11 @@ import type { AddressLookup } from "../kernel/addressing/projection";
 import { type ObservationAudience, STAGE_WIDE } from "../kernel/audience";
 import { renderCommunication } from "../kernel/observation-text/communication";
 import { renderDamage } from "../kernel/observation-text/damage";
-import { renderInspect, renderItemEvent } from "../kernel/observation-text/items";
+import { renderExamine, renderItemEvent } from "../kernel/observation-text/items";
 import type {
   CommunicationObservation,
   DamageObservation,
-  InspectObservation,
+  ExamineObservation,
   ItemObservation,
   ObservationView,
   StageRef,
@@ -126,11 +126,11 @@ export async function appendItemObservations(
  * 查看者由行动反馈承载，通常写给目标与在场其余角色；隐匿中的查看只写给目标一条
  * 匿名提示。清单本身既不进公共事件也不进任何观察。
  */
-export async function appendInspectObservations(
+export async function appendExamineObservations(
   executor: Executor,
   gameId: string,
   stage: StageRef,
-  observation: InspectObservation,
+  observation: ExamineObservation,
   trace?: TraceContext,
 ): Promise<void> {
   await writeObservations(
@@ -142,7 +142,7 @@ export async function appendInspectObservations(
       audience: observation.concealed
         ? { type: "private", actorId: observation.target.id }
         : STAGE_WIDE,
-      render: (observerId, address) => renderInspect(stage, observation, observerId, address),
+      render: (observerId, address) => renderExamine(stage, observation, observerId, address),
     },
     trace,
   );

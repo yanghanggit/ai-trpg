@@ -83,7 +83,7 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("reveal") }),
   z.object({ kind: z.literal("strike"), ...actorTargetFields }),
   z.object({ kind: z.literal("brawl"), ...actorTargetFields }),
-  z.object({ kind: z.literal("inspect"), ...actorTargetFields }),
+  z.object({ kind: z.literal("examine"), ...actorTargetFields }),
   z.object({
     kind: z.literal("steal"),
     ...actorTargetFields,
@@ -159,7 +159,7 @@ export const playerActionBodySchema = playerActionSchema.superRefine((action, ct
     action.kind === "brawl" ||
     action.kind === "steal" ||
     action.kind === "give" ||
-    action.kind === "inspect" ||
+    action.kind === "examine" ||
     action.kind === "loot"
   ) {
     if ((action.target === undefined) === (action.targetSignatureSeq === undefined)) {

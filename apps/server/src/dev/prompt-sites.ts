@@ -267,7 +267,7 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
     note: "受伤的观察，按观察者视角分流",
   },
   {
-    entry: "src/game/kernel/observation-text/items.ts:renderInspect",
+    entry: "src/game/kernel/observation-text/items.ts:renderExamine",
     targets: ["actor"],
     note: "查看的观察，目标与旁观者各一份",
   },

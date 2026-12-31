@@ -47,12 +47,12 @@ describe("action sources", () => {
     const actor = {
       actions: ["say", "wait"] as const,
       proficiencies: [
-        { key: "a", name: "甲", description: "一。", actions: ["inspect", "steal"] as const },
+        { key: "a", name: "甲", description: "一。", actions: ["examine", "steal"] as const },
         { key: "b", name: "乙", description: "二。", actions: ["give", "loot"] as const },
       ],
     };
     // 内容校验负责唯一性；物化只做并集，不替内容去重。
-    expect(actorInnateActions(actor)).toEqual(["say", "wait", "inspect", "steal", "give", "loot"]);
+    expect(actorInnateActions(actor)).toEqual(["say", "wait", "examine", "steal", "give", "loot"]);
     expect(actorInnateActions({ actions: ["say"] })).toEqual(["say"]);
     // 固有动作没有隐藏默认值；`wait` 由引擎无条件授予，与声明无关。
     expect(actorInnateActions({ actions: [] })).toEqual([]);

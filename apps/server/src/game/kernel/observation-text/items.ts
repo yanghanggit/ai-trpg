@@ -3,19 +3,14 @@ import { type AddressLookup, mentionOf } from "../addressing/projection";
 import { stageContainerLabel } from "../stage-container";
 import { withAppearances } from "./text";
 import type {
-  InspectObservation,
+  ExamineObservation,
   ItemObservation,
   ObservationMetadata,
   ObservationView,
   StageRef,
 } from "./types";
 
-/**
- * 道具事件与查看随身道具的文案。
- *
- * `steal` 只有当事人视角（写入层已把观察范围收敛成「只有目标」），所以没有旁观分支；
- * 清单只回给查看者自己，`inspect` 的观察不带任何道具名。
- */
+/** 道具事件与查看随身道具的文案；查看的清单只回给查看者，观察不带道具名。 */
 
 /**
  * 查看随身道具：目标收到「你被查看」，旁观者只看到舞台动态。
@@ -23,9 +18,9 @@ import type {
  *
  * 查看者自己不在收件人里——清单走他的行动反馈，同一事实只留一条。
  */
-export function renderInspect(
+export function renderExamine(
   stage: StageRef,
-  observation: InspectObservation,
+  observation: ExamineObservation,
   observerId: string,
   address: AddressLookup,
 ): ObservationView {
@@ -35,7 +30,6 @@ export function renderInspect(
     stageId: stage.id,
     targetActorId: observation.target.id,
   };
-  // 隐匿中的查看者不暴露身份：被察觉时只让目标知道“有人”，不写名字与外观。
   if (observation.concealed) {
     return {
       content:
@@ -64,12 +58,7 @@ export function renderInspect(
   };
 }
 
-/**
- * 道具观察：当事人视角与旁观视角分开给。
- *
- * `steal` 只有当事人视角——它的观察范围在写入层已经收敛成「只有目标」，
- * 所以这里不保留旁观分支。
- */
+/** 道具观察：按观察者视角渲染；`steal` 的观察范围收敛成「只有目标」，没有旁观分支。 */
 export function renderItemEvent(
   stage: StageRef,
   observation: ItemObservation,

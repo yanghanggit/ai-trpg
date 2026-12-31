@@ -164,7 +164,7 @@ export function describeEquipment(actor: Pick<ActorState, "equipment" | "items">
  * 同舞台角色名单里的穿戴摘要：一行只列已穿戴的槽位。
  *
  * 只列别人被动看得见的穿戴：不参与外观的饰品不进名单——它的可见性由内容决定，
- * 想知道就得主动 `inspect`。没穿东西时返回空串。
+ * 想知道就得主动 `examine`。没穿东西时返回空串。
  */
 export function describeEquipmentBrief(actor: Pick<ActorState, "equipment" | "items">): string {
   const bySeq = new Map(actor.items.map((item) => [item.seq, item]));

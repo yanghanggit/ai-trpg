@@ -17,7 +17,7 @@ describe("公共事件的受众", () => {
       "teleport",
       "wait",
       "reveal",
-      "inspect",
+      "examine",
       "pickup",
       "loot",
       "give",

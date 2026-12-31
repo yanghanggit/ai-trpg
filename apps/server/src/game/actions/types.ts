@@ -5,10 +5,10 @@ import type {
   CleaveAction,
   EmanateAction,
   EquipAction,
+  ExamineAction,
   FitAction,
   GiveAction,
   HideAction,
-  InspectAction,
   LootAction,
   MoveAction,
   PickupAction,
@@ -138,9 +138,9 @@ export type ResolvedSteal = {
   transferItem: ItemRow;
 };
 
-export type ResolvedInspect = {
-  kind: "inspect";
-  action: InspectAction;
+export type ResolvedExamine = {
+  kind: "examine";
+  action: ExamineAction;
   stage: StageRow;
   target: ActorRow;
 };
@@ -223,7 +223,7 @@ export type ResolvedAction =
   | ResolvedCleave
   | ResolvedBrawl
   | ResolvedSteal
-  | ResolvedInspect
+  | ResolvedExamine
   | ResolvedLoot
   | ResolvedGive
   | ResolvedPickup

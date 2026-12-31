@@ -116,7 +116,7 @@ export type CallObservation = {
  * 清单只回给查看者自己的行动事实；目标与旁观者看到的只是「有人在翻看」，
  * 所以这条观察不带任何道具名。
  */
-export type InspectObservation = { actor: ActorRef; target: ActorRef; concealed: boolean };
+export type ExamineObservation = { actor: ActorRef; target: ActorRef; concealed: boolean };
 
 /**
  * 换装观察的输入：只给槽位与装备/卸下，不给道具名。

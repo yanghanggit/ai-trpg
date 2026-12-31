@@ -227,9 +227,9 @@ function actionOf(
         ),
         itemSeq: itemSeqIn(actor.items, request.item, (value) => `actor 没有这件道具: ${value}`),
       };
-    case "inspect":
+    case "examine":
       return {
-        kind: "inspect",
+        kind: "examine",
         targetSignatureSeq: actorSeqOf(
           state,
           request.target,

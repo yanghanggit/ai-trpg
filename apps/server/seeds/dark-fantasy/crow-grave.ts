@@ -508,7 +508,7 @@ export const CROW_GRAVE: Script = {
           name: "妙手",
           description:
             "妙手空空：先扫一眼对方囊中有什么，再顺手把那件东西变成自己的；手里的东西该往哪道缝里送，也是同一双手的事。",
-          actions: ["inspect", "steal", "fit"],
+          actions: ["examine", "steal", "fit"],
         },
       ],
       actions: [

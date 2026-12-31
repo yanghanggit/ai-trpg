@@ -346,8 +346,8 @@ export function registerPlayerCommands(program: Command): void {
   });
 
   actionCommand(program, {
-    command: "player-inspect",
-    kind: "inspect",
+    command: "player-examine",
+    kind: "examine",
     summary: "查看目标随身携带的全部道具（占一次行动；会惊动对方）",
     options: [gameOption(), actorOption(), target()],
     schema: targetInput,

@@ -116,7 +116,7 @@ describe("actor 任务提示词", () => {
 
   it("提示不复述单个工具的契约", () => {
     const hints = renderHints(
-      stubContext({ allowed: ["strike", "cleave", "inspect", "steal", "loot", "call", "use"] }),
+      stubContext({ allowed: ["strike", "cleave", "examine", "steal", "loot", "call", "use"] }),
     );
 
     // 这些规则已经住在工具描述里：传音身份、偷与搜刮的分工、只读工具各自看什么、看全自己。
@@ -130,11 +130,11 @@ describe("actor 任务提示词", () => {
 
   it("提示只放跨工具的先后顺序与取舍", () => {
     const hints = renderHints(
-      stubContext({ allowed: ["strike", "cleave", "inspect", "steal", "loot", "use"] }),
+      stubContext({ allowed: ["strike", "cleave", "examine", "steal", "loot", "use"] }),
     );
 
     // 取物前的顺序与代价；尸体掉落道具是现场可见，搜刮不必先查看。
-    expect(hints).toContain("先 inspect 看清");
+    expect(hints).toContain("先 examine 看清");
     expect(hints).toContain("查看会惊动目标");
     expect(hints).toContain("尸体的掉落道具在当前环境里直接列出");
     // 穿着不影响 use：只看那件道具自己有没有使用词缀。
@@ -146,12 +146,12 @@ describe("actor 任务提示词", () => {
   });
 
   it("只有搜刮、没有窃取时不提醒先查看", () => {
-    const hints = renderHints(stubContext({ allowed: ["inspect", "loot"] }));
+    const hints = renderHints(stubContext({ allowed: ["examine", "loot"] }));
     expect(hints).toContain("尸体的掉落道具在当前环境里直接列出");
-    expect(hints).not.toContain("先 inspect 看清");
+    expect(hints).not.toContain("先 examine 看清");
     // 只有窃取、没有搜刮时不提掉落道具。
-    const stealOnly = renderHints(stubContext({ allowed: ["inspect", "steal"] }));
-    expect(stealOnly).toContain("先 inspect 看清");
+    const stealOnly = renderHints(stubContext({ allowed: ["examine", "steal"] }));
+    expect(stealOnly).toContain("先 examine 看清");
     expect(stealOnly).not.toContain("掉落道具");
   });
 

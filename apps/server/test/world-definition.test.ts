@@ -301,7 +301,7 @@ describe("world content validation", () => {
                     key: bad,
                     name: "坏键技艺",
                     description: "用来验证 key 形状。",
-                    actions: ["inspect" as const],
+                    actions: ["examine" as const],
                   },
                 ],
               }
@@ -353,7 +353,7 @@ describe("world content validation", () => {
                     key: bad,
                     name: "坏键技艺",
                     description: "用来验证 key 形状。",
-                    actions: ["inspect" as const],
+                    actions: ["examine" as const],
                   },
                 ],
                 actions: actor.actions.filter((kind) => kind !== "steal"),
@@ -1821,7 +1821,7 @@ describe("world content validation", () => {
         key: "pickpocket",
         name: "探囊",
         description: "先看清，再取走。",
-        actions: ["inspect", "steal"],
+        actions: ["examine", "steal"],
       };
       const parsed = parseWorldContent(withSkill([skill]));
       const keeper = parsed.actors.find((actor) => actor.name === "守烬人");
@@ -1830,7 +1830,7 @@ describe("world content validation", () => {
       if (!keeper) {
         throw new Error("解析结果缺少守烬人");
       }
-      expect(actorInnateActions(keeper)).toEqual(expect.arrayContaining(["inspect", "steal"]));
+      expect(actorInnateActions(keeper)).toEqual(expect.arrayContaining(["examine", "steal"]));
 
       // 同一角色的 actions 自己也不能重复。
       expect(() =>
@@ -1859,8 +1859,8 @@ describe("world content validation", () => {
       expect(() =>
         parseWorldContent(
           withSkill([
-            { key: "a", name: "甲", description: "一。", actions: ["inspect"] },
-            { key: "b", name: "乙", description: "二。", actions: ["inspect"] },
+            { key: "a", name: "甲", description: "一。", actions: ["examine"] },
+            { key: "b", name: "乙", description: "二。", actions: ["examine"] },
           ]),
         ),
       ).toThrow(/已经有来源/);

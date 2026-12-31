@@ -8,7 +8,7 @@ import {
   renderDamage as renderDamageRaw,
 } from "../src/game/kernel/observation-text/damage";
 import {
-  renderInspect as renderInspectRaw,
+  renderExamine as renderExamineRaw,
   renderItemEvent as renderItemEventRaw,
 } from "../src/game/kernel/observation-text/items";
 import type {
@@ -68,13 +68,13 @@ const renderItemEvent = (
     Parameters<typeof renderItemEventRaw>[2],
   ]
 ) => renderItemEventRaw(args[0], args[1], args[2], ADDRESS);
-const renderInspect = (
+const renderExamine = (
   ...args: [
-    Parameters<typeof renderInspectRaw>[0],
-    Parameters<typeof renderInspectRaw>[1],
-    Parameters<typeof renderInspectRaw>[2],
+    Parameters<typeof renderExamineRaw>[0],
+    Parameters<typeof renderExamineRaw>[1],
+    Parameters<typeof renderExamineRaw>[2],
   ]
-) => renderInspectRaw(args[0], args[1], args[2], ADDRESS);
+) => renderExamineRaw(args[0], args[1], args[2], ADDRESS);
 const renderCommunication = (
   ...args: [
     Parameters<typeof renderCommunicationRaw>[0],
@@ -273,14 +273,14 @@ describe("item observations", () => {
 
   it("查看随身道具只写「有人在看」，清单不进观察", () => {
     const observation = { actor: ACTOR, target: OTHER, concealed: false };
-    expect(renderInspect(STAGE, observation, "actor-3").content).toBe(
+    expect(renderExamine(STAGE, observation, "actor-3").content).toBe(
       withAppearances(
         "# 舞台动态\n守烬人查看了提灯修士随身携带的东西。",
         ACTOR_APPEARANCE,
         OTHER_APPEARANCE,
       ),
     );
-    const asTarget = renderInspect(STAGE, observation, OTHER.id);
+    const asTarget = renderExamine(STAGE, observation, OTHER.id);
     expect(asTarget.content).toBe(
       withAppearances("# 有人在查看你的道具\n守烬人查看了你随身携带的东西。", ACTOR_APPEARANCE),
     );

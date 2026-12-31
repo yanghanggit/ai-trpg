@@ -59,7 +59,7 @@ const TARGET_ACTION_KINDS: readonly ActionKind[] = [
   "cleave",
   "brawl",
   "steal",
-  "inspect",
+  "examine",
   "loot",
   "give",
 ];

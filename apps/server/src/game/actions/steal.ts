@@ -31,7 +31,7 @@ export function buildStealTool(targetSignatureSeqs: readonly SignatureSeq[]): To
             targetSignatureSeqs,
             "被取走道具的同舞台角色的目标序号",
           ),
-          itemSeq: itemSeqSchema([], "要取走的道具序号；先用 inspect 看清目标有哪些道具"),
+          itemSeq: itemSeqSchema([], "要取走的道具序号；先用 examine 看清目标有哪些道具"),
         },
         required: ["targetSignatureSeq", "itemSeq"],
       },

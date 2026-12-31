@@ -90,14 +90,9 @@ export type StealAction = {
   itemSeq: ItemSeq;
 };
 
-/**
- * 看同舞台目标随身携带的全部道具；活人与尸体都可以看。
- *
- * 这是一次要占行动的动作，不是免费读取：清单进自己的行动事实（写进记忆），
- * 查看一律留痕，目标会知道。
- */
-export type InspectAction = {
-  kind: "inspect";
+/** 查看同舞台目标随身携带的全部道具，活人与尸体均可；占一次行动、一律留痕，清单只进查看者记忆。 */
+export type ExamineAction = {
+  kind: "examine";
   targetSignatureSeq: SignatureSeq;
 };
 
@@ -201,7 +196,7 @@ export type ActorAction =
   | CleaveAction
   | BrawlAction
   | StealAction
-  | InspectAction
+  | ExamineAction
   | LootAction
   | GiveAction
   | PickupAction

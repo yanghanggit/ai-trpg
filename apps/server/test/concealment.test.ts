@@ -35,7 +35,7 @@ function worldWith(): World {
         return {
           ...actor,
           concealed: true,
-          actions: ["steal", "inspect", "call", ...actor.actions, "reveal"],
+          actions: ["steal", "examine", "call", ...actor.actions, "reveal"],
           proficiencies: [
             ...(actor.proficiencies ?? []),
             {
@@ -268,7 +268,7 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
     await gather(slug);
     await takeControl(slug, "缄默抄经人");
     const result = await playerTurn(handle.db, slug, "缄默抄经人", {
-      kind: "inspect",
+      kind: "examine",
       target: "守烬人",
     });
     expect(result.ok).toBe(true);

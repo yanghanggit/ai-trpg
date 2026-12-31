@@ -547,7 +547,7 @@ export const BELL_MONASTERY: Script = {
           name: "妙手",
           description:
             "妙手空空：在酒气与钟灰里练出来的一双手，先看清对方身上有什么，再让那件东西悄悄换主人；该往哪道槽里送，也瞒不过这双手。",
-          actions: ["inspect", "steal", "fit"],
+          actions: ["examine", "steal", "fit"],
         },
       ],
       actions: [

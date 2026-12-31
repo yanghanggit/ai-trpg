@@ -78,16 +78,16 @@ const movementHint: Hint = (context) => {
 
 // 查看与窃取各占一次行动且都会留痕：这里只说先后，代价写在工具描述里。
 // 尸体掉落道具随当前环境展开，搜刮不需要先查看。
-const inspectHint: Hint = (context) => {
+const examineHint: Hint = (context) => {
   const canSteal = context.allowed.includes("steal");
   const canLoot = context.allowed.includes("loot");
-  if (!context.allowed.includes("inspect") || (!canSteal && !canLoot)) {
+  if (!context.allowed.includes("examine") || (!canSteal && !canLoot)) {
     return "";
   }
   const parts: string[] = [];
   if (canSteal) {
     parts.push(
-      `不知道对方随身携带什么、或者记不准道具序号时，先 ${ACTION_TOOL_NAMES.inspect} 看清，下个回合再取。`,
+      `不知道对方随身携带什么、或者记不准道具序号时，先 ${ACTION_TOOL_NAMES.examine} 看清，下个回合再取。`,
     );
   }
   if (canLoot) {
@@ -103,7 +103,7 @@ const HINTS: readonly Hint[] = [
   identityHint,
   dialogueHint,
   unarmedHint,
-  inspectHint,
+  examineHint,
   movementHint,
 ];
 

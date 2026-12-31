@@ -21,7 +21,7 @@ export const ACTION_TOOL_NAMES = {
   cleave: "cleave",
   brawl: "brawl",
   steal: "steal",
-  inspect: "inspect",
+  examine: "examine",
   loot: "loot",
   give: "give",
   pickup: "pickup",

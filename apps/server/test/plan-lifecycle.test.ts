@@ -259,7 +259,7 @@ describe.skipIf(!testDatabaseUrl)("计划生命周期", () => {
         kind: "actor",
         actor: "守烬人",
         control: "player",
-        turn: { actions: [{ kind: "inspect", target: "提灯修士" }] },
+        turn: { actions: [{ kind: "examine", target: "提灯修士" }] },
       },
       services(waitService),
     );

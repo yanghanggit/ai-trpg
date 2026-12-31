@@ -5,8 +5,8 @@ import { buildBrawlTool, parseBrawl } from "../src/game/actions/brawl";
 import { buildCallTool, parseCall } from "../src/game/actions/call";
 import { buildCleaveTool, parseCleave } from "../src/game/actions/cleave";
 import { buildEquipTool, parseEquip } from "../src/game/actions/equip";
+import { buildExamineTool, parseExamine } from "../src/game/actions/examine";
 import { buildGiveTool, parseGive } from "../src/game/actions/give";
-import { buildInspectTool, parseInspect } from "../src/game/actions/inspect";
 import { buildLootTool, parseLoot } from "../src/game/actions/loot";
 import { buildMoveTool, parseMove } from "../src/game/actions/move";
 import { buildPickupTool, parsePickup } from "../src/game/actions/pickup";
@@ -126,7 +126,7 @@ describe("action tools", () => {
       "itemSeq",
     ]);
     // 查看随身道具只有一个目标参数，对象是谁由参数名说明。
-    expect(buildInspectTool(targets).function.parameters.required).toEqual(["targetSignatureSeq"]);
+    expect(buildExamineTool(targets).function.parameters.required).toEqual(["targetSignatureSeq"]);
     // 搜刮的 itemSeqs 是可选的：不传就是搬空尸体。
     expect(buildLootTool(targets).function.parameters.required).toEqual(["targetSignatureSeq"]);
     expect(buildGiveTool(targets, items).function.parameters.required).toEqual([
@@ -370,11 +370,11 @@ describe("action parsers", () => {
       targetSignatureSeq: seq2,
       itemSeq: itemSeqOf(11),
     });
-    expect(parseInspect({ targetSignatureSeq: seq2 })).toEqual({
-      kind: "inspect",
+    expect(parseExamine({ targetSignatureSeq: seq2 })).toEqual({
+      kind: "examine",
       targetSignatureSeq: seq2,
     });
-    expect(() => parseInspect({ targetSignatureSeq: "  " })).toThrow(/targetSignatureSeq/);
+    expect(() => parseExamine({ targetSignatureSeq: "  " })).toThrow(/targetSignatureSeq/);
     expect(parseLoot({ targetSignatureSeq: seq2 })).toEqual({
       kind: "loot",
       targetSignatureSeq: seq2,

@@ -316,11 +316,11 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "守烬人");
     // 技艺是内容层的写法：物化后角色自己就带着这两个动作。
-    expect(keeper?.actions).toEqual(expect.arrayContaining(["inspect", "steal"]));
+    expect(keeper?.actions).toEqual(expect.arrayContaining(["examine", "steal"]));
     // 内容侧没有重复声明：actions 里没有它们，来源只有技艺。
     const contentKeeper = TEST_WORLD.actors.find((actor) => actor.name === "守烬人");
     expect([...(contentKeeper?.actions ?? [])] as string[]).not.toContain("steal");
-    expect(contentKeeper?.proficiencies?.[0]?.actions).toEqual(["inspect", "steal"]);
+    expect(contentKeeper?.proficiencies?.[0]?.actions).toEqual(["examine", "steal"]);
   });
 
   it("暂存动作后下一次迭代只保留同类动作工具，回执写明动作段已锁定", async () => {
@@ -386,10 +386,10 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(keeperService.tools).toContain("brawl");
     // 探囊把查看随身道具与偷窃成对给出。
     expect(keeperService.tools).toContain("steal");
-    expect(keeperService.tools).toContain("inspect");
+    expect(keeperService.tools).toContain("examine");
     expect(keeperService.tools).toContain("loot");
     expect(keeperService.input).toContain("loot");
-    expect(keeperService.input).toContain("inspect");
+    expect(keeperService.input).toContain("examine");
     expect(keeperService.input).toContain("查看同舞台目标随身携带的全部道具");
     // 察觉与代价写在任务提示词里：工具描述不再替别的工具或编排说话。
     expect(keeperService.input).toContain("查看会惊动目标");
@@ -418,7 +418,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(corpseService.tools).toContain("brawl");
     expect(corpseService.tools).toContain("loot");
     expect(corpseService.tools).not.toContain("steal");
-    expect(corpseService.tools).not.toContain("inspect");
+    expect(corpseService.tools).not.toContain("examine");
     expect(corpseService.input).toContain("loot");
     expect(corpseService.input).not.toContain("查看同舞台目标随身携带的全部道具");
     expect(corpseService.tools).toContain("equip");
@@ -432,8 +432,8 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     await runAgentTurn(handle.db, created.game.slug, "缄默抄经人", muteService);
     expect(muteService.tools).toContain("say");
     expect(muteService.tools).toContain("query");
-    expect(muteService.tools).not.toContain("inspect");
-    expect(muteService.input).not.toContain("inspect");
+    expect(muteService.tools).not.toContain("examine");
+    expect(muteService.input).not.toContain("examine");
     expect(muteService.tools).not.toContain("equip");
     expect(muteService.tools).not.toContain("unequip");
     expect(muteService.tools).not.toContain("wear");

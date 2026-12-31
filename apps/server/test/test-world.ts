@@ -139,7 +139,7 @@ export const TEST_WORLD: World = {
           key: "pickpocket",
           name: "探囊",
           description: "先看清，再取走：这两个动作在测试世界里成对出现。",
-          actions: ["inspect", "steal"],
+          actions: ["examine", "steal"],
         },
       ],
       actions: [

@@ -28,10 +28,10 @@ import { applyCall, buildCallTool, parseCall, resolveCall } from "./call";
 import { applyCleave, buildCleaveTool, parseCleave, resolveCleave } from "./cleave";
 import { applyEmanate, buildEmanateTool, parseEmanate } from "./emanate";
 import { applyEquip, buildEquipTool, parseEquip, resolveEquip } from "./equip";
+import { applyExamine, buildExamineTool, parseExamine, resolveExamine } from "./examine";
 import { applyFit, buildFitTool, parseFit, resolveFit } from "./fit";
 import { applyGive, buildGiveTool, parseGive, resolveGive } from "./give";
 import { applyHide, buildHideTool, parseHide, resolveHide } from "./hide";
-import { applyInspect, buildInspectTool, parseInspect, resolveInspect } from "./inspect";
 import { applyLoot, buildLootTool, parseLoot, resolveLoot } from "./loot";
 import { applyMove, buildMoveTool, parseMove, resolveMove } from "./move";
 import { applyPickup, buildPickupTool, parsePickup, resolvePickup } from "./pickup";
@@ -399,19 +399,19 @@ export const ACTOR_ACTIONS = {
       ),
     ),
   },
-  inspect: {
+  examine: {
     needsStage: false,
-    buildTool: (context) => buildInspectTool(context.targets),
-    parse: parseInspect,
+    buildTool: (context) => buildExamineTool(context.targets),
+    parse: parseExamine,
     resolve: async (context, action) =>
-      resolveInspect(
+      resolveExamine(
         context.stage,
         context.actorRow,
         action,
         await context.visible(action.targetSignatureSeq),
       ),
-    apply: feedbackOnly<Extract<ResolvedAction, { kind: "inspect" }>>(async (context, resolved) =>
-      applyInspect(
+    apply: feedbackOnly<Extract<ResolvedAction, { kind: "examine" }>>(async (context, resolved) =>
+      applyExamine(
         context.executor,
         context.gameId,
         context.actorRow,
