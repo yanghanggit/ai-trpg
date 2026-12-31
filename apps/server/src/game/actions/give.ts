@@ -6,12 +6,12 @@ import type { GiveAction } from "../kernel/actor-action";
 import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
 import type { SignatureSeq } from "../kernel/addressing/refs";
 import type { ItemChoice } from "../kernel/item-state";
-import { assertNotSelf, resolveActorItemBySeq } from "../lookup";
+import { assertNotSelf, isAlive, resolveActorItemBySeq } from "../lookup";
 import { appendItemObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { setActorEquipment } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
-import { transferItemToActor } from "../persistence/items";
+import { transferItemToActor, transferItemToDroppedItem } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import type { ActionResult } from "./registry";
@@ -77,7 +77,12 @@ export async function applyGive(
   // 交出的可能正是身上那件：索引会跟着变，外观输入也跟着变。
   const wasWorn = equippedSlotOf(actorRow.actor.equipment, item.seq) !== undefined;
 
-  await transferItemToActor(executor, item, target.id);
+  // 死者不随身携带：交给死者的道具直接落进掉落道具。
+  if (isAlive(resolved.target)) {
+    await transferItemToActor(executor, item, target.id);
+  } else {
+    await transferItemToDroppedItem(executor, item, target.id);
+  }
   await setActorEquipment(
     executor,
     giver.id,

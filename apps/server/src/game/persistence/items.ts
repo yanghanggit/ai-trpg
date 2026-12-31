@@ -241,6 +241,27 @@ export async function transferItemToActor(
   await executor.delete(actorItems).where(eq(actorItems.id, item.id));
 }
 
+/** 道具转给死亡角色（give）：写进对方的掉落道具，可堆叠的同 `key` 并入 `count`，其余改写归属。 */
+export async function transferItemToDroppedItem(
+  executor: Executor,
+  item: ItemRow,
+  actorId: string,
+): Promise<void> {
+  const existing = await findDroppedItemBySameIdentity(executor, actorId, item, item.id);
+  if (existing) {
+    assertStackableMerge(existing, item);
+  }
+  await executor.delete(actorItems).where(eq(actorItems.id, item.id));
+  if (existing) {
+    await executor
+      .update(droppedItems)
+      .set({ count: existing.count + item.count })
+      .where(eq(droppedItems.id, existing.id));
+    return;
+  }
+  await executor.insert(droppedItems).values(copyItemValues(item, actorId));
+}
+
 /** 掉落道具转入 actor 随身道具（loot）；可堆叠同 key 合并，保留已有行字段与来源。 */
 export async function moveDroppedItemToActor(
   executor: Executor,

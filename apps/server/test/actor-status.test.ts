@@ -870,7 +870,7 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
 
     const monk = await findMonk(created.game.slug);
     expect(monk?.hp).toBe(0);
-    expect(monk?.items.map((item) => item.name)).toContain("裂齿短刃");
+    expect(monk?.droppedItems.map((item) => item.name)).toContain("裂齿短刃");
   });
 
   it("NPC 的工具目标与观察文本都包含尸体（只有一套规则）", async () => {
