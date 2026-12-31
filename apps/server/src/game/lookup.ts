@@ -8,8 +8,9 @@ import {
   stages,
   worlds,
 } from "../db/schema";
-import { carriedActionsForKind, HELD_ACTION_KINDS, isSlotActionKind } from "./actions";
+import { HELD_ACTION_KINDS } from "./actions";
 import { GameError } from "./errors";
+import { itemSlotActions } from "./item-state/slots";
 import type { HeldActionKind, SlotActionKind } from "./kernel/actor-action";
 import { type AddressLookup, makeAddressLookup, withSelf } from "./kernel/addressing/projection";
 import { type SignatureSeq, type StageSeq, signatureSeqOf } from "./kernel/addressing/refs";
@@ -262,11 +263,8 @@ export async function resolveActionSources(
     if (!row) {
       return [];
     }
-    // 与 `carriedActions` 同口径：动作还要在该大类可授予的范围内。
-    const grantable = carriedActionsForKind(row.kind);
-    return row.actions.filter(
-      (kind): kind is SlotActionKind => isSlotActionKind(kind) && grantable.includes(kind),
-    );
+    // 与 `carriedActions` 同口径，判定只写在 `itemSlotActions`。
+    return itemSlotActions(row);
   });
   const held: HeldActionKind[] = HELD_ACTION_KINDS.filter((kind) =>
     rows.some((row) => hasAffixesFor(row, kind)),

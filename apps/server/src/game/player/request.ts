@@ -82,6 +82,12 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("hide") }),
   z.object({ kind: z.literal("reveal") }),
   z.object({ kind: z.literal("strike"), ...actorTargetFields }),
+  // 上限与重复由结算层复核；入口只收目标列表，不写死上限。
+  z.object({
+    kind: z.literal("cleave"),
+    targets: z.array(text("target")).min(1).optional(),
+    targetSignatureSeqs: z.array(seq("targetSignatureSeq")).min(1).optional(),
+  }),
   z.object({ kind: z.literal("brawl"), ...actorTargetFields }),
   z.object({ kind: z.literal("examine"), ...actorTargetFields }),
   z.object({
@@ -148,6 +154,15 @@ export const playerActionBodySchema = playerActionSchema.superRefine((action, ct
       ctx.addIssue({
         code: "custom",
         message: "use 的 targetItem 只能与 stage 一起使用",
+      });
+    }
+    return;
+  }
+  if (action.kind === "cleave") {
+    if ((action.targets === undefined) === (action.targetSignatureSeqs === undefined)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "cleave 需要 targets 或 targetSignatureSeqs 二选一",
       });
     }
     return;

@@ -110,19 +110,31 @@ export function heldItemActions(actor: Pick<ActorState, "items" | "equipment">):
 }
 
 /**
- * 一个动作最多能指向几个目标：读授予它的那件道具自己的 `maxTargets`。
+ * 这个槽位动作由哪件道具授予：展示形状与结算侧共用这一条判定。
  *
- * 授予者不分槽位携带与持有携带——动作的来源就是道具，上限跟着来源走。没有授予者
- * （固有动作）或道具没声明时为 1，这也是工具形状的描述值：真正的授权由
- * `allowedActionKinds` 与结算端复核决定。多件道具授予同一动作时取第一件。
+ * 槽位携带的口径全在 `carriedActions` / `itemSlotActions` 里，这里只按 `kind` 取一条；
+ * 非槽位动作（固有、持有携带）查不到。
+ */
+export function grantOf(
+  actor: Pick<ActorState, "items" | "equipment">,
+  kind: ActionKind,
+): ActionGrant | undefined {
+  return carriedActions(actor).find((candidate) => candidate.kind === kind);
+}
+
+/**
+ * 一个动作最多能指向几个目标：读授予它的那件道具的 `maxTargets`。
+ *
+ * 没有槽位授予者（固有动作、`use` / `fit` 这类持有携带）或道具没声明时为 1；
+ * 工具形状里的数字只作描述，真正的授权由 `allowedActionKinds` 与结算端复核决定。
+ * 持有携带写不进 `actions`，而 `maxTargets` 只对声明了 `actions` 的道具成立，上限恒为 1。
+ * 多件道具授予同一动作时取第一件。
  */
 export function actionMaxTargets(
   actor: Pick<ActorState, "items" | "equipment">,
   kind: ActionKind,
 ): number {
-  const grant =
-    carriedActions(actor).find((candidate) => candidate.kind === kind) ??
-    heldActions(actor).find((candidate) => candidate.kind === kind);
+  const grant = grantOf(actor, kind);
   if (!grant) {
     return 1;
   }

@@ -68,6 +68,11 @@ const announceInput = z.object({
 });
 const controlInput = z.object({ ...gameAndActor });
 const targetInput = z.object({ ...gameAndActor, target: targetSeq });
+/** 横扫一次指多个目标：`--target` 可重复，也可一次给多个。 */
+const targetsInput = z.object({
+  ...gameAndActor,
+  target: z.array(z.string().trim().min(1)).min(1),
+});
 const targetItemInput = z.object({ ...gameAndActor, target: targetSeq, item: itemSeqArg });
 const moveInput = z.object({
   ...gameAndActor,
@@ -325,6 +330,19 @@ export function registerPlayerCommands(program: Command): void {
     options: [gameOption(), actorOption(), target()],
     schema: targetInput,
     body: (input) => ({ target: input.target }),
+  });
+
+  actionCommand(program, {
+    command: "player-cleave",
+    kind: "cleave",
+    summary: "用 weapon 槽的武器同时攻击同舞台的多个目标",
+    options: [
+      gameOption(),
+      actorOption(),
+      requiredOption("--target <actorName|id...>", "目标真名或 id，可重复用或一次给多个"),
+    ],
+    schema: targetsInput,
+    body: (input) => ({ targets: input.target }),
   });
 
   actionCommand(program, {

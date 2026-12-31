@@ -7,6 +7,8 @@ import { getGameState } from "../src/game/game-state";
 import { type SignatureSeq, signatureSeqOf } from "../src/game/kernel/addressing/refs";
 import type { ActorPlan } from "../src/game/kernel/plan/actor";
 import { getGameMemories } from "../src/game/memory/store";
+import { takeActorControl } from "../src/game/persistence/actor-controls";
+import { submitPlayerTurn } from "../src/game/player/turn";
 import type { World } from "../src/game/world-definition/types";
 import { settleAfterCommit } from "../src/game-ops/play";
 import { DEVELOPER_USER } from "../src/identity";
@@ -365,6 +367,41 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
     );
     expect(result.ok).toBe(false);
     expect(result.rejection).toContain("不能使用动作: cleave");
+  });
+
+  it("accepts cleave from the player entry by names or by signature seqs", async () => {
+    const byName = await startGame(CLEAVE_WORLD, "横扫玩家入口测试局（名字）");
+    await takeActorControl(handle.db, byName.created.game.slug, "守烬人");
+    const namedTurn = await submitPlayerTurn(handle.db, byName.created.game.slug, "守烬人", {
+      actions: [{ kind: "cleave", targets: ["提灯修士", "缄默抄经人"] }],
+    });
+    expect(namedTurn.ok).toBe(true);
+    const namedState = await stateOf(byName.created.game.slug);
+    expect(namedState.messages.filter((message) => message.kind === "cleave")).toHaveLength(2);
+
+    const bySeq = await startGame(CLEAVE_WORLD, "横扫玩家入口测试局（序号）");
+    await takeActorControl(handle.db, bySeq.created.game.slug, "守烬人");
+    const seqState = await stateOf(bySeq.created.game.slug);
+    const seqTurn = await submitPlayerTurn(handle.db, bySeq.created.game.slug, "守烬人", {
+      actions: [
+        {
+          kind: "cleave",
+          targetSignatureSeqs: [seqOf(seqState, "提灯修士"), seqOf(seqState, "缄默抄经人")],
+        },
+      ],
+    });
+    expect(seqTurn.ok).toBe(true);
+    const seqMessages = (await stateOf(bySeq.created.game.slug)).messages.filter(
+      (message) => message.kind === "cleave",
+    );
+    expect(seqMessages).toHaveLength(2);
+
+    // 上限仍由结算层复核：玩家入口给三个目标一样被拒。
+    await expect(
+      submitPlayerTurn(handle.db, byName.created.game.slug, "守烬人", {
+        actions: [{ kind: "cleave", targets: ["提灯修士", "缄默抄经人", "执灯人"] }],
+      }),
+    ).rejects.toThrow(/一次最多横扫 2 个目标/);
   });
 
   it("applies a static ambush bonus only when the strike breaks concealment", async () => {

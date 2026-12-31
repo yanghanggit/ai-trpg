@@ -5,6 +5,8 @@ import { applyHitSettlement } from "../hit-settlement/apply";
 import { settleHit } from "../hit-settlement/settle";
 import { buildHitActorSnapshot } from "../hit-settlement/snapshot";
 import type { HitResult } from "../hit-settlement/types";
+import { toItemState } from "../item-state/project";
+import { grantOf } from "../item-state/slots";
 import type { CleaveAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import { parseSignatureSeq, type SignatureSeq } from "../kernel/addressing/refs";
@@ -74,7 +76,7 @@ export function parseCleave(args: Record<string, unknown>): CleaveAction {
  * 目标不要求存活：尸体也能被扫到，伤害结算会在 `isAlive` 处空转；
  * 唯一的存活要求是行动者自己。
  *
- * 武器只来自 `weapon` 槽，必须声明 `cleave`，且必须带 `maxTargets` 约束目标数。
+ * 武器由 `grantOf` 定位，必须声明 `cleave` 词缀，且带 `maxTargets` 约束目标数。
  * `maxTargets` 之外还有两条静态约束：目标不能重复、不能包含自己。
  */
 export async function resolveCleave(
@@ -84,17 +86,15 @@ export async function resolveCleave(
   action: CleaveAction,
   targets: readonly ActorRow[],
 ): Promise<ResolvedCleave> {
-  const weaponSeq = actorRow.actor.equipment.weapon;
   const equipped = await resolveEquippedItems(executor, actorRow.actor);
-  const weapon = equipped.find((row) => row.seq === weaponSeq);
-  const item = equipped.find((row) => row.seq === weaponSeq && row.actions.includes("cleave"));
+  // 授予只看穿戴槽里的道具：用已取出的装备行拼最小状态视图。
+  const grant = grantOf(
+    { equipment: actorRow.actor.equipment, items: equipped.map(toItemState) },
+    "cleave",
+  );
+  const item = grant ? equipped.find((row) => row.seq === grant.itemSeq) : undefined;
   if (!item) {
-    throw new GameError(
-      "invalid_action",
-      weaponSeq === undefined
-        ? "没有装备武器，无法横扫"
-        : `weapon 槽的武器没有提供 cleave: ${weapon?.name ?? weaponSeq}`,
-    );
+    throw new GameError("invalid_action", "没有能提供 cleave 的装备（weapon 槽）");
   }
   // 横扫有自己的触发：同一个动作最多引用一件道具，后果全由该触发的词缀承担。
   if (!hasAffixesFor(item, "cleave")) {

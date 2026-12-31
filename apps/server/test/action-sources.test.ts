@@ -9,6 +9,7 @@ import {
   actionMaxTargets,
   carriedActions,
   equippedItemActions,
+  grantOf,
   heldActions,
   heldItemActions,
 } from "../src/game/item-state/slots";
@@ -73,6 +74,12 @@ describe("action sources", () => {
       { kind: "cleave", slot: "weapon", itemId: "item-blade", itemSeq: 1 },
     ]);
     expect(equippedItemActions(actor)).toEqual(["strike", "cleave"]);
+    expect(grantOf(actor, "cleave")).toEqual({
+      kind: "cleave",
+      slot: "weapon",
+      itemId: "item-blade",
+      itemSeq: 1,
+    });
     // 上限属于那把武器，不属于动作本身。
     expect(actionMaxTargets(actor, "cleave")).toBe(2);
     expect(actionMaxTargets(actor, "strike")).toBe(2);
@@ -80,7 +87,7 @@ describe("action sources", () => {
     expect(actionMaxTargets({ equipment: {}, items: [] }, "cleave")).toBe(1);
     // 固有动作也有一条：上限是「指向几个目标」的通用形状，不属于某个动作名。
     expect(actionMaxTargets({ equipment: {}, items: [] }, "say")).toBe(1);
-    // 上限跟着授予者走，与授予来自槽位还是持有无关。
+    // 持有携带不贡献上限：`use` / `fit` 写不进 `actions`，内容校验也就不会让它们带 `maxTargets`。
     const whistle = toItemState({
       id: "item-whistle",
       seq: 2,
@@ -103,7 +110,7 @@ describe("action sources", () => {
         ],
       },
     });
-    expect(actionMaxTargets({ equipment: {}, items: [whistle] }, "use")).toBe(3);
+    expect(actionMaxTargets({ equipment: {}, items: [whistle] }, "use")).toBe(1);
   });
 
   it("only grants what the carrier table allows", () => {
@@ -116,11 +123,14 @@ describe("action sources", () => {
       kind: "armor",
       count: 1,
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 1 },
-      actions: ["strike"],
+      actions: ["cleave"],
+      maxTargets: 3,
     });
     const actor = { equipment: { armor: 2 }, items: [apron] };
     expect(carriedActions(actor)).toEqual([]);
     expect(equippedItemActions(actor)).toEqual([]);
+    expect(grantOf(actor, "cleave")).toBeUndefined();
+    expect(actionMaxTargets(actor, "cleave")).toBe(1);
   });
 
   // 双用途武器：既借 strike 又借 use。
@@ -147,6 +157,9 @@ describe("action sources", () => {
     expect(heldActions(armed)).toEqual([{ kind: "use", itemId: "item-blade", itemSeq: 1 }]);
     expect(heldItemActions(armed)).toEqual(["use"]);
     expect(equippedItemActions(armed)).toEqual(["strike", "cleave"]);
+    // `use` 是持有携带，不是授予者，也不读 maxTargets。
+    expect(grantOf(armed, "use")).toBeUndefined();
+    expect(actionMaxTargets(armed, "use")).toBe(1);
 
     const sheathed = { equipment: {}, items: [dual] };
     expect(heldItemActions(sheathed)).toEqual(["use"]);

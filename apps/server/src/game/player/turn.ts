@@ -192,6 +192,18 @@ function actionOf(
           request.kind,
         ),
       };
+    case "cleave": {
+      // 引擎只收签名序号，名字/id 在这里归一。
+      const targetSignatureSeqs =
+        request.targetSignatureSeqs !== undefined
+          ? request.targetSignatureSeqs.map((value) =>
+              parseSignatureSeq(value, "cleave 的 targetSignatureSeqs"),
+            )
+          : (request.targets ?? []).map((ref) =>
+              signatureSeqOf(findActorByRef(state, ref).signature.seq),
+            );
+      return { kind: "cleave", targetSignatureSeqs };
+    }
     case "brawl":
       return {
         kind: "brawl",

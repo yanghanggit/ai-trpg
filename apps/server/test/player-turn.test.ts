@@ -90,6 +90,18 @@ describe("player turn request", () => {
     expect(playerTurnSchema.safeParse({ routes: [{ to: "断钟中殿" }] }).success).toBe(false);
   });
 
+  it("横扫按列表收目标：名字与签名序号二选一，至少一个", () => {
+    const cleave = (fields: Record<string, unknown>) =>
+      playerTurnSchema.safeParse({ actions: [{ kind: "cleave", ...fields }] }).success;
+    expect(cleave({ targets: ["提灯修士", "缄默抄经人"] })).toBe(true);
+    expect(cleave({ targetSignatureSeqs: [1, 2] })).toBe(true);
+    expect(cleave({ targets: ["提灯修士"] })).toBe(true);
+    // 两种写法只能给一种，且不能为空列表。
+    expect(cleave({})).toBe(false);
+    expect(cleave({ targets: [] })).toBe(false);
+    expect(cleave({ targets: ["提灯修士"], targetSignatureSeqs: [1] })).toBe(false);
+  });
+
   it("动作列表：对话段与动作段各自成立，动作只有列表一种写法", () => {
     const announce = (message: string) => ({ kind: "announce" as const, message });
 
