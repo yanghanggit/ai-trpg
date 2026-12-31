@@ -303,7 +303,7 @@ export async function resolveActorItemById(
   return requireActorItem(await loadActorItemById(executor, actorId, itemId), itemId);
 }
 
-/** 按内容 key 取 actor 名下的一件道具。 */
+/** 按内容 key 取 actor 名下的道具；同 key 有多行时取 `seq` 最小的一行。 */
 export async function resolveActorItemByKey(
   executor: Executor,
   actorId: string,

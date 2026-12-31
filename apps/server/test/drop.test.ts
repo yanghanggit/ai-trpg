@@ -408,7 +408,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(corpse?.droppedItems.filter((item) => item.kind === "material")).toEqual([]);
   });
 
-  it("同 key 已过合并原则时并进已有行，保留已有定义与组合", async () => {
+  it("同 key 同类的材料并进已有行并拼接组合", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "掉落合并测试局",
@@ -447,7 +447,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       {
         key: "ash-bone",
         name: "灰烬骨片",
-        look: "另一段描述。",
+        look: "碎得只剩边角。",
         kind: "material",
         count: 2,
       },
@@ -461,6 +461,48 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(rows[0]?.count).toBe(3);
     expect(rows[0]?.look).toBe("碎得只剩边角。");
     expect(rows[0]?.components).toEqual(existing);
+  });
+
+  it("同 key 但内容不同的材料各自成行", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "掉落同类分列测试局",
+      world: TEST_WORLD,
+    });
+    const monk = (await getGameState(handle.db, created.game.slug)).world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    await writeDroppedItems(handle.db, created.game.id, monk.id, [
+      {
+        key: "ash-bone",
+        name: "灰烬骨片",
+        look: "碎得只剩边角。",
+        kind: "material",
+        count: 1,
+      },
+    ]);
+    await writeDroppedItems(handle.db, created.game.id, monk.id, [
+      {
+        key: "ash-bone",
+        name: "灰烬骨片",
+        look: "另一段描述。",
+        kind: "material",
+        count: 2,
+      },
+    ]);
+
+    const after = (await getGameState(handle.db, created.game.slug)).world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    const rows = after?.droppedItems.filter((item) => item.key === "ash-bone") ?? [];
+    expect(rows).toHaveLength(2);
+    expect(rows.map((item) => [item.look, item.count]).sort()).toEqual([
+      ["另一段描述。", 2],
+      ["碎得只剩边角。", 1],
+    ]);
   });
 
   it("不同 key 不同名的材料各自成行并存", async () => {

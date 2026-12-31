@@ -610,7 +610,7 @@ const itemContentColumns = () => ({
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** 角色随身道具：`key` 是定义身份，同一 actor 的随身道具内同 key 合并为一行；名字按定义唯一。 */
+/** 角色随身道具：`key` 是定义身份；同作用域同类的可堆叠道具合并为一行，其余每个实例各占一行。 */
 export const actorItems = pgTable("actor_items", {
   ...itemIdentityColumns(),
   actorId: uuid("actor_id")

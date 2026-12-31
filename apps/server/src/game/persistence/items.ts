@@ -8,7 +8,7 @@ import { GameError } from "../errors";
 import { type ItemKind, isEquipmentKind, isStackableKind } from "../kernel/item-kinds";
 import type { Item } from "../kernel/item-state";
 import { allocateEntitySeq } from "./entity-seq";
-import { type ItemKeyRef, sameItem } from "./item-identity";
+import { type ItemClassRef, sameItemClass } from "./item-identity";
 import { itemColumnValues } from "./item-values";
 import type { DroppedItemRow, Executor, ItemRow, StageItemRow } from "./rows";
 
@@ -52,7 +52,7 @@ export async function loadActorItemById(
   return loadActorItemWhere(executor, actorId, eq(actorItems.id, itemId));
 }
 
-/** 按内容 key 读某个 actor 名下的一件道具。 */
+/** 按内容 key 读某个 actor 名下的道具；同 key 有多行时取 `seq` 最小的一行。 */
 export async function loadActorItemByKey(
   executor: Executor,
   actorId: string,
@@ -144,42 +144,49 @@ export async function loadStageSceneryBySeq(
   return item?.kind === "scenery" ? item : undefined;
 }
 
-async function findActorItemBySameIdentity(
+/** 可并入计数的已有行：只在可堆叠大类里找同类行。 */
+async function findMergeableActorItem(
   executor: Executor,
   actorId: string,
-  identity: ItemKeyRef,
+  identity: ItemClassRef,
   excludeId?: string,
 ): Promise<ItemRow | undefined> {
+  if (!isStackableKind(identity.kind)) {
+    return undefined;
+  }
   const rows = await executor
     .select()
     .from(actorItems)
     .where(eq(actorItems.actorId, actorId))
     .orderBy(asc(actorItems.seq));
-  return rows.find((row) => row.id !== excludeId && sameItem(row, identity));
+  return rows.find(
+    (row) => row.id !== excludeId && isStackableKind(row.kind) && sameItemClass(row, identity),
+  );
 }
 
-async function findDroppedItemBySameIdentity(
+/** 与 `findMergeableActorItem` 同口径，作用域是尸体的掉落道具。 */
+async function findMergeableDroppedItem(
   executor: Executor,
   actorId: string,
-  identity: ItemKeyRef,
+  identity: ItemClassRef,
   excludeId?: string,
 ): Promise<DroppedItemRow | undefined> {
+  if (!isStackableKind(identity.kind)) {
+    return undefined;
+  }
   const rows = await executor
     .select()
     .from(droppedItems)
     .where(eq(droppedItems.actorId, actorId))
     .orderBy(asc(droppedItems.seq));
-  return rows.find((row) => row.id !== excludeId && sameItem(row, identity));
+  return rows.find(
+    (row) => row.id !== excludeId && isStackableKind(row.kind) && sameItemClass(row, identity),
+  );
 }
 
-/** 不可堆叠大类不允许合并进同 key 的已有行。 */
-function assertStackableMerge(
-  existing: { kind: ItemKind; name: string },
-  incoming: { kind: ItemKind },
-): void {
-  if (!isStackableKind(existing.kind) || !isStackableKind(incoming.kind)) {
-    throw new GameError("invalid_action", `不可堆叠的道具不能合并: ${existing.name}`);
-  }
+/** 合并两行同类可堆叠道具：组件按顺序拼接，总件数由调用方累加。 */
+function mergedComponents(existing: readonly Item[], incoming: readonly Item[]): Item[] {
+  return [...existing, ...incoming];
 }
 
 type CopyableItem = Omit<ItemRow, "id" | "actorId" | "createdAt">;
@@ -195,7 +202,7 @@ function copyItemValues(item: CopyableItem, actorId: string) {
 }
 
 /**
- * 舞台道具转入 actor 随身道具：可堆叠的同 `key` 并入已有行的 `count`，其余新建一行。
+ * 舞台道具转入 actor 随身道具：同类可堆叠并入已有行，其余新建一行。
  */
 export async function moveStageItemToActor(
   executor: Executor,
@@ -205,15 +212,15 @@ export async function moveStageItemToActor(
   if (stageItem.kind === "scenery") {
     throw new GameError("invalid_action", "布景不能转移或拾取");
   }
-  const existing = await findActorItemBySameIdentity(executor, actorId, stageItem);
-  if (existing) {
-    assertStackableMerge(existing, stageItem);
-  }
+  const existing = await findMergeableActorItem(executor, actorId, stageItem);
   await executor.delete(stageItems).where(eq(stageItems.id, stageItem.id));
   if (existing) {
     await executor
       .update(actorItems)
-      .set({ count: existing.count + stageItem.count })
+      .set({
+        count: existing.count + stageItem.count,
+        components: mergedComponents(existing.components, stageItem.components),
+      })
       .where(eq(actorItems.id, existing.id));
     return;
   }
@@ -221,62 +228,64 @@ export async function moveStageItemToActor(
 }
 
 /**
- * 道具在 actor 之间转移（give / steal）：可堆叠的同 `key` 并入已有行的 `count`，其余改归属。
+ * 道具在 actor 之间转移（give / steal）：同类可堆叠并入已有行，其余改归属。
  */
 export async function transferItemToActor(
   executor: Executor,
   item: ItemRow,
   actorId: string,
 ): Promise<void> {
-  const existing = await findActorItemBySameIdentity(executor, actorId, item, item.id);
+  const existing = await findMergeableActorItem(executor, actorId, item, item.id);
   if (!existing) {
     await executor.update(actorItems).set({ actorId }).where(eq(actorItems.id, item.id));
     return;
   }
-  assertStackableMerge(existing, item);
   await executor
     .update(actorItems)
-    .set({ count: existing.count + item.count })
+    .set({
+      count: existing.count + item.count,
+      components: mergedComponents(existing.components, item.components),
+    })
     .where(eq(actorItems.id, existing.id));
   await executor.delete(actorItems).where(eq(actorItems.id, item.id));
 }
 
-/** 道具转给死亡角色（give）：写进对方的掉落道具，可堆叠的同 `key` 并入 `count`，其余改写归属。 */
+/** 道具转给死亡角色（give）：写进对方的掉落道具，同类可堆叠并入已有行，其余改写归属。 */
 export async function transferItemToDroppedItem(
   executor: Executor,
   item: ItemRow,
   actorId: string,
 ): Promise<void> {
-  const existing = await findDroppedItemBySameIdentity(executor, actorId, item, item.id);
-  if (existing) {
-    assertStackableMerge(existing, item);
-  }
+  const existing = await findMergeableDroppedItem(executor, actorId, item, item.id);
   await executor.delete(actorItems).where(eq(actorItems.id, item.id));
   if (existing) {
     await executor
       .update(droppedItems)
-      .set({ count: existing.count + item.count })
+      .set({
+        count: existing.count + item.count,
+        components: mergedComponents(existing.components, item.components),
+      })
       .where(eq(droppedItems.id, existing.id));
     return;
   }
   await executor.insert(droppedItems).values(copyItemValues(item, actorId));
 }
 
-/** 掉落道具转入 actor 随身道具（loot）；可堆叠同 key 合并，保留已有行字段与来源。 */
+/** 掉落道具转入 actor 随身道具（loot）；同类可堆叠合并计数并拼接组件，保留已有行字段与来源。 */
 export async function moveDroppedItemToActor(
   executor: Executor,
   item: DroppedItemRow,
   actorId: string,
 ): Promise<void> {
-  const existing = await findActorItemBySameIdentity(executor, actorId, item, item.id);
-  if (existing) {
-    assertStackableMerge(existing, item);
-  }
+  const existing = await findMergeableActorItem(executor, actorId, item, item.id);
   await executor.delete(droppedItems).where(eq(droppedItems.id, item.id));
   if (existing) {
     await executor
       .update(actorItems)
-      .set({ count: existing.count + item.count })
+      .set({
+        count: existing.count + item.count,
+        components: mergedComponents(existing.components, item.components),
+      })
       .where(eq(actorItems.id, existing.id));
     return;
   }
@@ -297,15 +306,15 @@ export async function moveNonEquipmentItemsToDroppedItems(
     if (isEquipmentKind(item.kind)) {
       continue;
     }
-    const existing = await findDroppedItemBySameIdentity(executor, actorId, item);
-    if (existing) {
-      assertStackableMerge(existing, item);
-    }
+    const existing = await findMergeableDroppedItem(executor, actorId, item);
     await executor.delete(actorItems).where(eq(actorItems.id, item.id));
     if (existing) {
       await executor
         .update(droppedItems)
-        .set({ count: existing.count + item.count })
+        .set({
+          count: existing.count + item.count,
+          components: mergedComponents(existing.components, item.components),
+        })
         .where(eq(droppedItems.id, existing.id));
       continue;
     }
@@ -433,7 +442,7 @@ async function listGameItemDefinitions(
   return collectItemDefinitions([...actorItemRows, ...droppedItemRows, ...stageItemRows]);
 }
 
-/** 新写入的 key 与名字不能占用另一个已有道具定义；同 key 同名是同一份定义，可堆叠。 */
+/** 新写入的 key 与名字不能占用另一个已有道具定义；同 key 同名是同一份定义。 */
 function assertItemDefinitionAvailable(
   definitions: readonly ExistingItemRow[],
   draft: ItemDraft,
@@ -486,9 +495,8 @@ export async function writeDroppedItems(
     if (draft.count > 1 && !isStackableKind(draft.kind)) {
       throw new GameError("invalid_action", `不可堆叠的道具 count 只能为 1: ${draft.kind}`);
     }
-    const existing = await findDroppedItemBySameIdentity(executor, actorId, { key });
+    const existing = await findMergeableDroppedItem(executor, actorId, { ...draft, key });
     if (existing) {
-      assertStackableMerge(existing, draft);
       await executor
         .update(droppedItems)
         .set({ count: existing.count + draft.count })

@@ -30,7 +30,7 @@ export const ITEM_KIND_LABELS: Record<ItemKind, string> = {
   scenery: "布景",
 };
 
-/** 可堆叠大类：同一角色或同一区域内同 key 合并计数；其余大类同 key 只能出现一件。 */
+/** 可堆叠大类：同作用域同类的道具合并计数为一行；其余大类不合并，每个实例各占一行。 */
 export function isStackableKind(kind: ItemKind): boolean {
   return kind === "consumable" || kind === "material" || kind === "currency";
 }
