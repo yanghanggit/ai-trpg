@@ -18,7 +18,7 @@ import {
   actors,
   agentMemories,
   agentMemoryMessages,
-  dropBagItems,
+  droppedItems,
   gameMessages,
   gamePlayers,
   games,
@@ -123,7 +123,7 @@ const actorSchema = z.object({
   statusEffects: z.array(jsonObject),
   knowledgeAccess: z.array(z.string()),
   items: z.array(itemSchema),
-  dropBagItems: z.array(itemSchema).default([]),
+  droppedItems: z.array(itemSchema).default([]),
   actions: z.array(z.string()),
 });
 
@@ -548,8 +548,8 @@ export async function restoreSnapshotOp(
             .insert(actorItems)
             .values({ ...snapshotItemValues(item), id: remap(item.id), actorId });
         }
-        for (const item of actor.dropBagItems) {
-          await tx.insert(dropBagItems).values({
+        for (const item of actor.droppedItems) {
+          await tx.insert(droppedItems).values({
             ...snapshotItemValues(item),
             id: remap(item.id),
             actorId,
@@ -854,7 +854,7 @@ function registerIds(state: SnapshotState, ids: Map<string, string>): void {
       for (const item of actor.items) {
         register(item.id);
       }
-      for (const item of actor.dropBagItems) {
+      for (const item of actor.droppedItems) {
         register(item.id);
       }
     }
@@ -882,7 +882,7 @@ function highestEntitySeq(state: SnapshotState): number {
       for (const item of actor.items) {
         highest = Math.max(highest, item.seq);
       }
-      for (const item of actor.dropBagItems) {
+      for (const item of actor.droppedItems) {
         highest = Math.max(highest, item.seq);
       }
     }

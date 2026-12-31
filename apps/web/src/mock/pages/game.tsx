@@ -427,8 +427,8 @@ export const innMock = defineMockPage<InnState>({
   notes: {
     active: "开局：两个人在炉厅，两个出口都开着",
     ready: "轮到旅人：先部署再推进，看主角与 NPC 两段事件弹窗",
-    packed: "行囊塞满：用来看手牌滚动，记录是空的",
-    changed: "换装之后：羊毛斗篷上身，旧斗篷退回背包",
+    packed: "随身道具塞满：用来看手牌滚动，记录是空的",
+    changed: "换装之后：羊毛斗篷上身，旧斗篷退回随身道具",
     named: "记过称呼：卡面换成旅人自己的叫法",
     sameName: "两个人都被叫成同一个称呼：标题仍写称呼，标记 unnamed",
     kitchen: "进了灶房：只有自己跟过来，画布上只剩一张卡",

@@ -207,7 +207,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
           ? {
               ...actor,
               equipment: { ...actor.equipment, accessory: "visible-charm" },
-              inventory: [...actor.inventory, spareCloak, visibleCharm, hiddenCharm],
+              items: [...actor.items, spareCloak, visibleCharm, hiddenCharm],
             }
           : actor,
       ),
@@ -239,7 +239,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
       { key: "accessory", label: "饰品" },
     ]);
 
-    // 穿着的道具不离开背包，所以它仍在清单里。
+    // 穿着的道具仍留在随身道具里，所以它仍在清单里。
     expect(byName.get("旧羊毛斗篷")?.wornSlot).toEqual({ key: "armor", label: "护甲" });
     expect(byName.get("备用斗篷")).toMatchObject({
       wearableSlot: { key: "armor", label: "护甲" },

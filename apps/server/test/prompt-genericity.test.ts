@@ -63,7 +63,7 @@ function recapTokens(): string[] {
   }
   for (const actor of BELL_MONASTERY_WORLD.actors) {
     tokens.add(actor.name);
-    for (const item of actor.inventory) {
+    for (const item of actor.items) {
       tokens.add(item.name);
     }
   }

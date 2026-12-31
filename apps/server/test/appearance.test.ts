@@ -57,14 +57,14 @@ const APPEARANCE_WORLD = {
   ),
   actors: TEST_WORLD.actors.map((actor) => {
     if (actor.name === "守烬人") {
-      return { ...actor, inventory: [...actor.inventory, TEST_KEY] };
+      return { ...actor, items: [...actor.items, TEST_KEY] };
     }
     if (actor.name === "缄默抄经人") {
       return {
         ...actor,
         stageKey: "gate",
         equipment: { ...actor.equipment, accessory: "test-charm" },
-        inventory: [...actor.inventory, TEST_CHARM],
+        items: [...actor.items, TEST_CHARM],
       };
     }
     return actor;
@@ -422,7 +422,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const world = {
       ...APPEARANCE_WORLD,
       actors: APPEARANCE_WORLD.actors.map((actor) =>
-        actor.name === "守烬人" ? { ...actor, inventory: [...actor.inventory, hiddenPump] } : actor,
+        actor.name === "守烬人" ? { ...actor, items: [...actor.items, hiddenPump] } : actor,
       ),
     };
     const created = await createGame(handle.db, {
@@ -493,9 +493,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     const world = {
       ...APPEARANCE_WORLD,
       actors: APPEARANCE_WORLD.actors.map((actor) =>
-        actor.name === "缄默抄经人"
-          ? { ...actor, inventory: [...actor.inventory, hiddenPump] }
-          : actor,
+        actor.name === "缄默抄经人" ? { ...actor, items: [...actor.items, hiddenPump] } : actor,
       ),
     };
     const created = await createGame(handle.db, {

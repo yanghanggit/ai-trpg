@@ -29,7 +29,7 @@ export type DropOutcome = {
  * 尸体掉落：借死者的记忆跑一次推理，交出该留下的材料。
  *
  * 只吃 `actorRef`，输入从状态自读：与尸体收尾的契约是「条件行已写下」，不是某个类型。
- * 不写状态：写背包与 `dropped_at` 归编排，两件事在同一个事务里。
+ * 不写状态：写掉落道具与 `dropped_at` 归编排，两件事在同一个事务里。
  */
 export async function inferCorpseDrops(
   db: Database,

@@ -119,7 +119,7 @@ const gameGraphActorSchema = z
     signature: z.object({ id: z.string(), seq: z.number(), form: z.string() }),
     equipment: entitySchema,
     items: z.array(entitySchema),
-    dropBagItems: z.array(entitySchema),
+    droppedItems: z.array(entitySchema),
     statusEffects: z.array(entitySchema),
     knowledgeAccess: z.array(z.string()),
     actions: z.array(z.string()),

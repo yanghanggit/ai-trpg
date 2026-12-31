@@ -47,7 +47,7 @@ function actor(
     signature: { id: `sig-${id}`, seq: 1, form: "人类" },
     equipment: {},
     items: [],
-    dropBagItems: [],
+    droppedItems: [],
     statusEffects: [],
     knowledgeAccess: [],
     actions: [],

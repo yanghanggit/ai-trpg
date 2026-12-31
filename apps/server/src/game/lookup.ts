@@ -4,7 +4,7 @@ import {
   actorSignatures,
   actors,
   appearances,
-  dropBagItems,
+  droppedItems,
   stages,
   worlds,
 } from "../db/schema";
@@ -29,7 +29,7 @@ import {
 } from "./persistence/items";
 import type {
   ActorRow,
-  DropBagItemRow,
+  DroppedItemRow,
   Executor,
   ItemRow,
   StageItemRow,
@@ -330,16 +330,16 @@ export async function listActorItems(executor: Executor, actorId: string): Promi
     .orderBy(asc(actorItems.seq));
 }
 
-/** 某个角色尸体掉落背包里的全部道具；按序号稳定排序。 */
-export async function listDropBagItems(
+/** 某个角色尸体的全部掉落道具；按序号稳定排序。 */
+export async function listDroppedItems(
   executor: Executor,
   actorId: string,
-): Promise<DropBagItemRow[]> {
+): Promise<DroppedItemRow[]> {
   return executor
     .select()
-    .from(dropBagItems)
-    .where(eq(dropBagItems.actorId, actorId))
-    .orderBy(asc(dropBagItems.seq));
+    .from(droppedItems)
+    .where(eq(droppedItems.actorId, actorId))
+    .orderBy(asc(droppedItems.seq));
 }
 
 function requireStageItem(

@@ -353,7 +353,7 @@ export const BELL_MONASTERY: Script = {
         weapon: "gravedigger-shovel",
         armor: "patched-cloak",
       },
-      inventory: [
+      items: [
         {
           key: "gate-key",
           name: "闸门钥匙",
@@ -448,7 +448,7 @@ export const BELL_MONASTERY: Script = {
       },
       hp: 10,
       stats: { maxHp: 10, strength: 14, wisdom: 1, agility: 7, damage: 0, block: 0 },
-      inventory: [],
+      items: [],
       // 动物：对同族用 whisper 密语，对非同族用 emanate 公开表示；不声明 say / announce / call。
       actions: ["emanate", "whisper", "move", "wait", "brawl", "drop"],
     },
@@ -472,7 +472,7 @@ export const BELL_MONASTERY: Script = {
       },
       hp: 4,
       stats: { maxHp: 4, strength: 2, wisdom: 0, agility: 10, damage: 0, block: 0 },
-      inventory: [],
+      items: [],
       // 幼崽：对同族用 whisper 密语，对非同族用 emanate 公开表示；不声明 say / announce / call。
       actions: ["emanate", "whisper", "move", "wait", "drop"],
     },
@@ -502,7 +502,7 @@ export const BELL_MONASTERY: Script = {
         armor: "yellow-shroud",
         accessory: "broken-neck-chain",
       },
-      inventory: [
+      items: [
         {
           key: "yellow-shroud",
           name: "发黄的裹尸布",
@@ -585,7 +585,7 @@ export const BELL_MONASTERY: Script = {
       hp: 120,
       // 鼠王是「沉睡 → 猎杀」与火把词缀追加伤害的测试对象；皮糙肉厚写成本体 block。
       stats: { maxHp: 120, strength: 120, wisdom: 100, agility: 8, damage: 0, block: 100 },
-      inventory: [],
+      items: [],
       // 动物：沉睡时由 openingBriefing 约束留在原地；苏醒后可移动与肉搏；对同族用 whisper 密语，对非同族用 emanate 公开表示。
       actions: ["emanate", "whisper", "move", "wait", "brawl", "drop"],
     },

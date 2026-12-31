@@ -113,7 +113,7 @@ export type GameGraphActor = {
   signature: { id: string; seq: number; form: string };
   equipment: GameGraphEntity;
   items: GameGraphEntity[];
-  dropBagItems: GameGraphEntity[];
+  droppedItems: GameGraphEntity[];
   statusEffects: GameGraphEntity[];
   knowledgeAccess: string[];
   /** 角色固有的动作；武器授予的不在这里。 */
@@ -209,7 +209,7 @@ export async function readGameGraph(db: Database, gameRef: string): Promise<Game
         signature: actor.signature,
         equipment: actor.equipment,
         items: actor.items,
-        dropBagItems: actor.dropBagItems,
+        droppedItems: actor.droppedItems,
         statusEffects: [...actor.statusEffects],
         knowledgeAccess: [...actor.knowledgeAccess],
         actions: [...actor.actions],

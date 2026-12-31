@@ -25,7 +25,7 @@ import type {
 import type { StageContainerKind } from "../kernel/stage-container";
 import type {
   ActorRow,
-  DropBagItemRow,
+  DroppedItemRow,
   ItemRow,
   StageItemRow,
   StageRow,
@@ -150,8 +150,8 @@ export type ResolvedLoot = {
   action: LootAction;
   stage: StageRow;
   target: ActorRow;
-  /** 本次从掉落背包搜走的道具，按请求顺序；省略名单时是掉落背包全部。 */
-  items: DropBagItemRow[];
+  /** 本次从掉落道具搜走的道具，按请求顺序；省略名单时是全部掉落道具。 */
+  items: DroppedItemRow[];
 };
 
 export type ResolvedGive = {

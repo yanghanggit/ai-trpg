@@ -17,11 +17,11 @@ import type { ResolvedInspect } from "./types";
 /**
  * 查看他人随身携带的道具：与 `steal` / `loot` 同组的动作，不是免费读取。
  *
- * 理由：背包清单是对方的私有信息，白拿清单等于让窃取没有风险。把它做成动作之后，
+ * 理由：随身道具清单是对方的私有信息，白拿清单等于让窃取没有风险。把它做成动作之后，
  * 一次查看要占掉本回合唯一的行动，而且一定惊动目标——先侦察再动手的代价被摆回台面上。
  * 清单本身只有查看者自己知道。
  *
- * 只列目标原背包；掉落背包随现场观察展开，不在这里重复。
+ * 只列目标随身道具；掉落道具随现场观察展开，不在这里重复。
  *
  * 动作名不带对象：`targetSignatureSeq` 已经说明这次看的是角色，以后要看区域或舞台，
  * 在参数里加对应的 target 即可，不需要再添一个 `inspect_xxx` 动作。
@@ -32,7 +32,7 @@ export function buildInspectTool(targetSignatureSeqs: readonly SignatureSeq[]): 
     function: {
       name: ACTION_TOOL_NAMES.inspect,
       description:
-        "把一次查看加入计划：看同舞台目标原背包里的全部道具（含已穿戴的），活人与尸体都能看。看过之后对方会知道你在翻他的东西。",
+        "把一次查看加入计划：看同舞台目标随身携带的全部道具（含已穿戴的），活人与尸体都能看。看过之后对方会知道你在翻他的东西。",
       parameters: {
         type: "object",
         properties: {
@@ -75,7 +75,7 @@ export async function applyInspect(
   const target = { id: resolved.target.id, name: resolved.target.name };
 
   // 查看不改道具归属，但它是发生过的事：公共事件流与舞台记忆都记一笔，
-  // 目标与旁观者也因此知道有人翻看过行囊。
+  // 目标与旁观者也因此知道有人翻看了目标的随身道具。
   const content = `${inspector.name}查看了${target.name}随身携带的东西。`;
   await appendPublicMessage(executor, gameId, inspector.id, {
     kind: "inspect",
@@ -99,7 +99,7 @@ export async function applyInspect(
     trace,
   );
 
-  // 清单只回给查看者；它随行动事实写进记忆，下一回合仍然记得对方原背包里有什么。
+  // 清单只回给查看者；它随行动事实写进记忆，下一回合仍然记得对方随身携带什么。
   const items = await listActorItems(executor, target.id);
   return `你查看了${actionRef(address(target.id))}随身携带的东西；${actionRef(
     address(target.id),

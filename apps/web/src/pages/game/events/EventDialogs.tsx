@@ -86,7 +86,7 @@ export function MovementEventDialog(props: EventDialogProps) {
   );
 }
 
-export function InventoryEventDialog(props: EventDialogProps) {
+export function ItemsEventDialog(props: EventDialogProps) {
   const { presented } = props;
   const itemName = payloadText(presented, "itemName");
   const slot = payloadText(presented, "slot");

@@ -282,8 +282,8 @@ describe.skipIf(!testDatabaseUrl)("entity identity (db)", () => {
         actor.key === "ember-keeper"
           ? {
               ...actor,
-              inventory: [
-                ...actor.inventory,
+              items: [
+                ...actor.items,
                 {
                   key: "bone-relic",
                   name: "骨制遗物",

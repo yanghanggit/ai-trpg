@@ -29,7 +29,7 @@ export function pickupLabel(pickup: DraftPickup): string {
 
 /** 从哪个容器（区域或通路）上拾起。 */
 export function pickupHint(pickup: DraftPickup): string {
-  return `从${stageContainerLabel(pickup.containerKind, pickup.containerName)}上拾起${pickup.itemName}，放进背包`;
+  return `从${stageContainerLabel(pickup.containerKind, pickup.containerName)}上拾起${pickup.itemName}，放进随身道具里`;
 }
 
 /** 宣告那一句：键上的那一段。 */

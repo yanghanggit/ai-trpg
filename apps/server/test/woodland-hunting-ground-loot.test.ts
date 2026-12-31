@@ -88,7 +88,7 @@ describe.skipIf(!testDatabaseUrl)("woodland hunting ground loot", () => {
     await handle.pool.end();
   });
 
-  it("击杀野猪后从尸体掉落背包搜走材料", async () => {
+  it("击杀野猪后从尸体掉落道具搜走材料", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "狩猎奇幻 loot 测试局",
@@ -114,7 +114,7 @@ describe.skipIf(!testDatabaseUrl)("woodland hunting ground loot", () => {
     const afterDeath = await getGameState(handle.db, slug);
     const stage = afterDeath.world.stages.find((candidate) => candidate.name === "林间猎场");
     const corpse = stage?.actors.find((actor) => actor.name === "林野野猪");
-    const material = corpse?.dropBagItems.find((item) => item.name === "野猪獠牙");
+    const material = corpse?.droppedItems.find((item) => item.name === "野猪獠牙");
     expect(material?.kind).toBe("material");
     expect(material?.components).toEqual([]);
 
@@ -135,6 +135,6 @@ describe.skipIf(!testDatabaseUrl)("woodland hunting ground loot", () => {
     const corpseAfter = afterLoot.world.stages
       .flatMap((current) => current.actors)
       .find((actor) => actor.name === "林野野猪");
-    expect(corpseAfter?.dropBagItems).toEqual([]);
+    expect(corpseAfter?.droppedItems).toEqual([]);
   });
 });

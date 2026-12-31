@@ -419,13 +419,13 @@ describe.skipIf(!testDatabaseUrl)("corpse tasks", () => {
 
     const again = await settleAllDeaths(handle.db, created.game.slug, { service });
     expect(again.repaired).toEqual(["提灯修士"]);
-    // 掉落那一步跳过了：本次没有产物，背包里也只有第一份。
+    // 掉落那一步跳过了：本次没有产物，随身道具里也只有第一份。
     const [settled] = await listCorpseTasks(handle.db, created.game.id);
     expect(settled?.status).toBe("done");
     const corpse = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    const rows = corpse?.dropBagItems.filter((item) => item.name === "灰烬骨片") ?? [];
+    const rows = corpse?.droppedItems.filter((item) => item.name === "灰烬骨片") ?? [];
     expect(rows).toHaveLength(1);
     expect(rows[0]?.count).toBe(1);
   });

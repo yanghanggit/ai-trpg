@@ -167,7 +167,7 @@ describe.skipIf(!testDatabaseUrl)("crow grave e2e", () => {
     const created = await createCrowGraveGame(handle, "鸦葬岗守夜塔 e2e");
     const slug = created.game.slug;
 
-    // 钥匙在卡尔背包里、不在穿戴槽；活着也能偷。
+    // 钥匙在卡尔随身道具里、不在穿戴槽；活着也能偷。
     const stolen = await playerTurn(handle.db, slug, "拾骨人伊莱", {
       kind: "steal",
       target: "收尸人卡尔",

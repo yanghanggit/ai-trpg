@@ -48,7 +48,7 @@ function wornMark(item: Item): Item {
     : { ...item, wornSlot: { key: slot, label: item.wearableSlot?.label ?? slot } };
 }
 
-/** 把某个槽让给这件：同槽原有的那件摘掉穿戴标记（它仍留在背包里）。 */
+/** 把某个槽让给这件：同槽原有的那件摘掉穿戴标记（它仍留在随身道具里）。 */
 function wearInSlot(items: readonly Item[], item: Item): Item[] {
   const slot = item.wearableSlot?.key;
   return items.map((entry) => {
@@ -329,7 +329,7 @@ export function commitWear(
 }
 
 /**
- * 拾起：容器里少一件，背包里多一件，事件流记一条。
+ * 拾起：容器里少一件，随身道具里多一件，事件流记一条。
  *
  * 与引擎同一步（服务端 `actions/pickup.ts`）：只落拾取，不推进行动轮、不动外观——回合由播放键推。
  */

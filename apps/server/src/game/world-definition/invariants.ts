@@ -179,13 +179,13 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   });
   world.actors.forEach((actor, index) => {
     checkEntityName(actor.name, ["actors", index, "name"], ctx);
-    checkItemNames(actor.inventory, ["actors", index, "inventory"], ctx);
-    for (const [itemIndex, item] of actor.inventory.entries()) {
+    checkItemNames(actor.items, ["actors", index, "items"], ctx);
+    for (const [itemIndex, item] of actor.items.entries()) {
       if (item.kind === "scenery") {
         ctx.addIssue({
           code: "custom",
-          message: "scenery 布景只能挂在区域或通路的 items 里，不能出现在角色背包里",
-          path: ["actors", index, "inventory", itemIndex, "kind"],
+          message: "scenery 布景只能挂在区域或通路的 items 里，不能出现在角色随身道具里",
+          path: ["actors", index, "items", itemIndex, "kind"],
         });
       }
     }
@@ -202,9 +202,9 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   });
 }
 
-/** 初始穿戴只能指向自己背包里的道具 key，且大类要进得去这个槽。 */
+/** 初始穿戴只能指向自己随身道具里的 key，且大类要进得去这个槽。 */
 function checkActorEquipment(actor: Actor, index: number, ctx: z.RefinementCtx): void {
-  const byKey = new Map(actor.inventory.map((item) => [item.key.trim(), item] as const));
+  const byKey = new Map(actor.items.map((item) => [item.key.trim(), item] as const));
   for (const slot of EQUIPMENT_SLOTS) {
     const key = actor.equipment?.[slot];
     if (key === undefined) {
@@ -214,7 +214,7 @@ function checkActorEquipment(actor: Actor, index: number, ctx: z.RefinementCtx):
     if (!item) {
       ctx.addIssue({
         code: "custom",
-        message: `穿戴引用的道具不在背包里: ${key}`,
+        message: `穿戴引用的道具不在随身道具里: ${key}`,
         path: ["actors", index, "equipment", slot],
       });
       continue;
@@ -589,7 +589,7 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
   ];
 
   const pushAffixes = (
-    affixes: World["actors"][number]["inventory"][number]["affixes"] | undefined,
+    affixes: World["actors"][number]["items"][number]["affixes"] | undefined,
     path: (string | number)[],
   ): void => {
     for (const [trigger, list] of Object.entries(affixes ?? {})) {
@@ -646,8 +646,8 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
       path: ["actors", actorIndex, "key"],
       label: "角色",
     });
-    actor.inventory.forEach((item, itemIndex) => {
-      pushItemAffixes(item, ["actors", actorIndex, "inventory", itemIndex]);
+    actor.items.forEach((item, itemIndex) => {
+      pushItemAffixes(item, ["actors", actorIndex, "items", itemIndex]);
     });
     (actor.statusEffects ?? []).forEach((effect, effectIndex) => {
       entries.push({

@@ -59,8 +59,8 @@ export type ActorRuntimeFields = {
    */
   statusEffects: readonly StatusEffect[];
   items: ItemState[];
-  /** 尸体掉落背包；装备类留在原背包，不进入这里。 */
-  dropBagItems: ItemState[];
+  /** 尸体掉落道具；装备类留在随身道具里，不进入这里。 */
+  droppedItems: ItemState[];
 };
 
 /** Actor 的运行时读模型；新增字段先入组（规则见 `docs/state-model.md`）。 */

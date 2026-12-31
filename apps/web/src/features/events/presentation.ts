@@ -13,7 +13,7 @@ export type EventCategory =
   | "dialogue"
   | "combat"
   | "movement"
-  | "inventory"
+  | "items"
   | "appearance"
   | "death"
   | "ambient"
@@ -33,15 +33,15 @@ const CATEGORIES: Readonly<Record<string, EventCategory>> = {
   brawl: "combat",
   move: "movement",
   teleport: "movement",
-  equip: "inventory",
-  unequip: "inventory",
-  pickup: "inventory",
-  loot: "inventory",
-  give: "inventory",
-  steal: "inventory",
-  inspect: "inventory",
-  use: "inventory",
-  fit: "inventory",
+  equip: "items",
+  unequip: "items",
+  pickup: "items",
+  loot: "items",
+  give: "items",
+  steal: "items",
+  inspect: "items",
+  use: "items",
+  fit: "items",
   appearance: "appearance",
   death: "death",
   environment_change: "ambient",

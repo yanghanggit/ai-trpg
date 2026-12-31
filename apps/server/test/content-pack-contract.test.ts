@@ -18,7 +18,7 @@ const packs = Object.entries(CONTENT_PACKS);
 describe.each(packs)("content pack %s", (name, pack) => {
   const world = parseWorldContent(pack.world);
   const items = [
-    ...world.actors.flatMap((actor) => actor.inventory),
+    ...world.actors.flatMap((actor) => actor.items),
     ...world.stages.flatMap((stage) => (stage.zones ?? []).flatMap((zone) => zone.items ?? [])),
   ];
 
@@ -115,7 +115,7 @@ describe.each(packs)("content pack %s", (name, pack) => {
   it("points every equipped slot at an item the actor actually owns", () => {
     for (const actor of world.actors) {
       for (const key of Object.values(actor.equipment ?? {})) {
-        expect(actor.inventory.some((item) => item.key === key)).toBe(true);
+        expect(actor.items.some((item) => item.key === key)).toBe(true);
       }
     }
   });

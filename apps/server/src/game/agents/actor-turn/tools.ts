@@ -257,7 +257,7 @@ export function buildFinishTurnTool(): ToolDefinition {
 /**
  * 当前舞台的角色与道具定点细节：不收舞台名，参数只能是本回合可见范围里的序号。
  *
- * 参数里只带可见候选枚举；越界（别的舞台、隐匿角色、活人原背包）由渲染期再拒绝一次。
+ * 参数里只带可见候选枚举；越界（别的舞台、隐匿角色、活人随身道具）由渲染期再拒绝一次。
  */
 export function buildActorLookStageTool(
   actorSeqs: readonly SignatureSeq[],
@@ -275,7 +275,7 @@ export function buildActorLookStageTool(
   if (items.length > 0) {
     properties.items = itemSeqListSchema(
       items,
-      "要查看细节的舞台道具序号（区域/通路挂载、布景与尸体掉落背包，可多个）",
+      "要查看细节的舞台道具序号（区域/通路挂载、布景与尸体掉落道具，可多个）",
       { minItems: 1 },
     );
   }
@@ -288,7 +288,7 @@ export function buildActorLookStageTool(
     type: "function",
     function: {
       name: ACTOR_TOOL_NAMES.lookStage,
-      description: `定点查看你所在舞台的角色或道具细节：角色给出可见外观、可见穿戴与尸体掉落背包完整道具行，道具给出外观、描述、数值与可用动作。${available}${boundary}`,
+      description: `定点查看你所在舞台的角色或道具细节：角色给出可见外观、可见穿戴与尸体掉落道具完整道具行，道具给出外观、描述、数值与可用动作。${available}${boundary}`,
       parameters: {
         type: "object",
         properties,

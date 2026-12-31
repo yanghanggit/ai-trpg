@@ -118,7 +118,7 @@ export type Actor = {
     form: string;
     appearance?: string;
   };
-  /** 初始穿戴：槽位 → 背包内道具 key；建局时物化为道具实例序号。 */
+  /** 初始穿戴：槽位 → 随身道具的 key；建局时物化为道具实例序号。 */
   equipment?: Partial<Record<EquipmentSlot, string>>;
   /** 源属性与本体 `block`；省略按 0 补齐。`damage` 由源属性与武装现算，写上会被校验拒绝。 */
   stats: Stats;
@@ -129,7 +129,7 @@ export type Actor = {
   /** 开局对旁人隐匿；仍能自己行动。 */
   concealed?: boolean;
   /** 随身携带的道具；建局时物化成 `actor_items` 行。 */
-  inventory: readonly Item[];
+  items: readonly Item[];
   /** 出身带来的知识标签，读取受限知识任一命中即可；建局时冻结，缺省只读无门槛知识。 */
   knowledgeAccess?: readonly string[];
   /** 技艺；建局时并入 `actions`，不落库。同一动作只能有一个来源。 */

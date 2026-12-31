@@ -365,7 +365,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
           return {
             ...actor,
             actions: ["say", "whisper", "announce", "move", "wait"] as const,
-            inventory: [],
+            items: [],
             equipment: {},
           };
         }
@@ -384,13 +384,13 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(keeperService.tools).toContain("strike");
     // 肉搏是固有动作，与武器装备无关。
     expect(keeperService.tools).toContain("brawl");
-    // 探囊把查看行囊与偷窃成对给出。
+    // 探囊把查看随身道具与偷窃成对给出。
     expect(keeperService.tools).toContain("steal");
     expect(keeperService.tools).toContain("inspect");
     expect(keeperService.tools).toContain("loot");
     expect(keeperService.input).toContain("loot");
     expect(keeperService.input).toContain("inspect");
-    expect(keeperService.input).toContain("查看同舞台目标原背包里的全部道具");
+    expect(keeperService.input).toContain("查看同舞台目标随身携带的全部道具");
     // 察觉与代价写在任务提示词里：工具描述不再替别的工具或编排说话。
     expect(keeperService.input).toContain("查看会惊动目标");
     expect(keeperService.input).not.toContain("在场的人都看得见");
@@ -420,7 +420,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(corpseService.tools).not.toContain("steal");
     expect(corpseService.tools).not.toContain("inspect");
     expect(corpseService.input).toContain("loot");
-    expect(corpseService.input).not.toContain("查看同舞台目标原背包里的全部道具");
+    expect(corpseService.input).not.toContain("查看同舞台目标随身携带的全部道具");
     expect(corpseService.tools).toContain("equip");
     expect(corpseService.tools).toContain("unequip");
     // 没有武器，武器动作借不出来。
@@ -1028,7 +1028,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
           },
           hp: 8,
           stats: { maxHp: 8, strength: 2, wisdom: 1, agility: 2, damage: 0, block: 0 },
-          inventory: [],
+          items: [],
           actions: ["say", "whisper", "move", "wait"] as const,
         },
       ],

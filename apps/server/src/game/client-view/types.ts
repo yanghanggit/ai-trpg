@@ -107,7 +107,7 @@ export type ViewerItem = {
    * 有这一项就是能穿，没有就是穿不上（书、钥匙之类）。
    */
   wearableSlot?: ViewerSlot;
-  /** 现在穿在哪个槽。没有这一项就是没穿着。穿着的道具并不离开背包。 */
+  /** 现在穿在哪个槽。没有这一项就是没穿着。穿着的道具仍留在随身道具里。 */
   wornSlot?: ViewerSlot;
 };
 

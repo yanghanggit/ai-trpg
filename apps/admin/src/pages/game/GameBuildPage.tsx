@@ -41,7 +41,7 @@ export default function GameBuildPage({ data, onRefresh }: Props) {
               {formatNumber(build.stagePassages.length)} · actor {formatNumber(build.actors.length)}{" "}
               · 形态 {formatNumber(build.actorSignatures.length)} · 道具{" "}
               {formatNumber(
-                build.actorItems.length + build.dropBagItems.length + build.stageItems.length,
+                build.actorItems.length + build.droppedItems.length + build.stageItems.length,
               )}
             </p>
             <pre className="json json--tall">{JSON.stringify(build, null, 2)}</pre>

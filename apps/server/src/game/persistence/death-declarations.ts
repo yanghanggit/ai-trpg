@@ -1,6 +1,6 @@
 import { and, eq, gt, inArray, isNull, lte, not } from "drizzle-orm";
 import { actors, stages, worlds } from "../../db/schema";
-import { restoreDropBagToActor } from "./items";
+import { restoreDroppedItemsToActor } from "./items";
 import type { Executor } from "./rows";
 
 /**
@@ -32,7 +32,7 @@ async function listStageIdsOfGame(executor: Executor, gameId: string): Promise<s
 }
 
 /**
- * hp 回正后的复活对账：清旧死亡宣布标记、把掉落背包全部并回原背包，等下次死亡重新宣布。
+ * hp 回正后的复活对账：清旧死亡宣布标记、把掉落道具全部并回随身道具，等下次死亡重新宣布。
  * 返回 actor，供调用方作废待收尾任务。
  */
 export async function reconcileRevivedActors(
@@ -52,7 +52,7 @@ export async function reconcileRevivedActors(
     .returning({ id: actors.id });
   const revived = rows.map((row) => row.id);
   for (const actorId of revived) {
-    await restoreDropBagToActor(executor, actorId);
+    await restoreDroppedItemsToActor(executor, actorId);
   }
   return revived;
 }

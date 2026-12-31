@@ -155,7 +155,7 @@ export const TEST_WORLD: World = {
         "equip",
         "unequip",
       ],
-      inventory: [
+      items: [
         {
           key: "cracked-blade",
           name: "裂齿短刃",
@@ -220,7 +220,7 @@ export const TEST_WORLD: World = {
         "unequip",
         "drop",
       ],
-      inventory: [
+      items: [
         {
           key: "lead-lantern",
           name: "铅封提灯",
@@ -256,7 +256,7 @@ export const TEST_WORLD: World = {
         "equip",
         "unequip",
       ],
-      inventory: [
+      items: [
         {
           key: "blank-scripture",
           name: "无字经页",

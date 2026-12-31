@@ -47,7 +47,7 @@ const CLEAVE_WORLD: World = {
   actors: [
     {
       ...KEEPER,
-      inventory: KEEPER.inventory.map((item) =>
+      items: KEEPER.items.map((item) =>
         item.key === "cracked-blade"
           ? {
               ...item,
@@ -90,7 +90,7 @@ const CLEAVE_WORLD: World = {
       hp: 6,
       stats: { maxHp: 6, strength: 2, wisdom: 2, agility: 5, damage: 0, block: 0 },
       actions: ["say", "wait"],
-      inventory: [],
+      items: [],
     },
   ],
 };
@@ -191,7 +191,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
         actor.key === "ember-keeper"
           ? {
               ...actor,
-              inventory: actor.inventory.map((item) =>
+              items: actor.items.map((item) =>
                 item.key === "cracked-blade"
                   ? {
                       ...item,
@@ -377,7 +377,7 @@ describe.skipIf(!testDatabaseUrl)("cleave", () => {
               ...actor,
               concealed,
               actions: concealed ? [...actor.actions, "reveal" as const] : actor.actions,
-              inventory: actor.inventory.map((item) =>
+              items: actor.items.map((item) =>
                 item.key === "cracked-blade"
                   ? {
                       ...item,

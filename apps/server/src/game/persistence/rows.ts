@@ -1,5 +1,5 @@
 import type { Database } from "../../db/pool";
-import type { actorItems, actors, dropBagItems, stageItems, stages, worlds } from "../../db/schema";
+import type { actorItems, actors, droppedItems, stageItems, stages, worlds } from "../../db/schema";
 
 /**
  * 状态层的行投影与事务执行器。
@@ -16,7 +16,7 @@ export type WorldRow = typeof worlds.$inferSelect;
 export type StageRow = typeof stages.$inferSelect;
 export type ActorRow = typeof actors.$inferSelect;
 export type ItemRow = typeof actorItems.$inferSelect;
-export type DropBagItemRow = typeof dropBagItems.$inferSelect;
+export type DroppedItemRow = typeof droppedItems.$inferSelect;
 export type StageItemRow = typeof stageItems.$inferSelect;
 
 /** 「角色 + 它所在的舞台」：动作与仲裁几乎总是同时要这两行。 */

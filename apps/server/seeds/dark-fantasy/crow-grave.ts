@@ -207,7 +207,7 @@ export const CROW_GRAVE: Script = {
         weapon: "sealing-hammer",
         armor: "shroud-apron",
       },
-      inventory: [
+      items: [
         {
           key: "tower-key",
           name: "塔门钥匙",
@@ -313,7 +313,7 @@ export const CROW_GRAVE: Script = {
         weapon: "crow-beak",
         armor: "crow-feather-cloak",
       },
-      inventory: [
+      items: [
         {
           key: "crow-beak",
           name: "鸦啄",
@@ -455,7 +455,7 @@ export const CROW_GRAVE: Script = {
         armor: "bone-dust-apron",
         accessory: "bone-sack",
       },
-      inventory: [
+      items: [
         {
           key: "bone-hook",
           name: "拾骨钩",

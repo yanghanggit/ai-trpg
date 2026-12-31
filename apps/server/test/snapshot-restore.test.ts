@@ -8,7 +8,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { actors, dropBagItems, games } from "../src/db/schema";
+import { actors, droppedItems, games } from "../src/db/schema";
 import { saveSnapshot } from "../src/debug/snapshot";
 import { getGameState } from "../src/game/game-state";
 import type { GameState } from "../src/game/kernel/game-state";
@@ -45,7 +45,7 @@ type Names = {
 function idsToNames(state: GameState): Names {
   const actors = state.world.stages.flatMap((stage) => stage.actors);
   const items = [
-    ...actors.flatMap((actor) => [...actor.items, ...actor.dropBagItems]),
+    ...actors.flatMap((actor) => [...actor.items, ...actor.droppedItems]),
     ...state.world.stages.flatMap((stage) => stage.zones.flatMap((zone) => zone.items)),
   ];
   return {
@@ -155,7 +155,7 @@ function project(state: GameState) {
         conditions: actor.conditions,
         signature: { seq: actor.signature.seq, form: actor.signature.form },
         items: actor.items.map(itemView),
-        dropBagItems: actor.dropBagItems.map(itemView),
+        droppedItems: actor.droppedItems.map(itemView),
       })),
     })),
     passages: state.world.passages
@@ -597,7 +597,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
         components: [],
       },
     ];
-    await handle.db.insert(dropBagItems).values({
+    await handle.db.insert(droppedItems).values({
       id: crypto.randomUUID(),
       seq: 999,
       actorId: victim.id,
@@ -610,7 +610,7 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       affixes: {},
       actions: [],
     });
-    await handle.db.insert(dropBagItems).values({
+    await handle.db.insert(droppedItems).values({
       id: crypto.randomUUID(),
       seq: 1000,
       actorId: victim.id,
@@ -638,9 +638,9 @@ describe.skipIf(!testDatabaseUrl)("snapshot restore", () => {
       .find((actor) => actor.name === "提灯修士");
     expect(corpse?.hp).toBe(0);
     expect(corpse?.conditions?.text).toBe("仰倒在石阶上，血顺着台阶往下淌，胸口塌了一块。");
-    expect(corpse?.dropBagItems.map((item) => item.name)).toEqual(["尸牌", "铜币"]);
-    expect(corpse?.dropBagItems.find((item) => item.kind === "currency")?.count).toBe(12);
-    expect(corpse?.dropBagItems.find((item) => item.name === "尸牌")?.components).toEqual(
+    expect(corpse?.droppedItems.map((item) => item.name)).toEqual(["尸牌", "铜币"]);
+    expect(corpse?.droppedItems.find((item) => item.kind === "currency")?.count).toBe(12);
+    expect(corpse?.droppedItems.find((item) => item.name === "尸牌")?.components).toEqual(
       tokenComponents,
     );
 

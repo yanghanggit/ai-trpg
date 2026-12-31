@@ -610,7 +610,7 @@ const itemContentColumns = () => ({
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** 角色随身背包：`key` 是定义身份，同一 actor 背包内同 key 合并为一行；名字按定义唯一。 */
+/** 角色随身道具：`key` 是定义身份，同一 actor 的随身道具内同 key 合并为一行；名字按定义唯一。 */
 export const actorItems = pgTable("actor_items", {
   ...itemIdentityColumns(),
   actorId: uuid("actor_id")
@@ -620,8 +620,8 @@ export const actorItems = pgTable("actor_items", {
   ...itemContentColumns(),
 });
 
-/** 尸体掉落背包：与 `actor_items` 同构；作用域是死亡后的 actor。 */
-export const dropBagItems = pgTable("drop_bag_items", {
+/** 尸体掉落道具：与 `actor_items` 同构；作用域是死亡后的 actor。 */
+export const droppedItems = pgTable("dropped_items", {
   ...itemIdentityColumns(),
   actorId: uuid("actor_id")
     .notNull()
@@ -851,7 +851,7 @@ export const corpseTasks = pgTable(
     /** 致死动作种类；情景条件按它还原死因，作业路径也读它。 */
     cause: text("cause"),
     status: text("status").$type<CorpseTaskStatus>().notNull().default("pending"),
-    /** 掉落写进背包的时刻；与材料同一次事务。 */
+    /** 掉落写进掉落道具的时刻；与材料同一次事务。 */
     droppedAt: timestamp("dropped_at", { withTimezone: true }),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
     error: text("error"),
@@ -1034,7 +1034,7 @@ export const schema = {
   actorSignatures,
   actorSignatureNames,
   actorItems,
-  dropBagItems,
+  droppedItems,
   stageItems,
   gameMessages,
   vectorDocuments,

@@ -31,14 +31,14 @@ export function buildEquipTool(wearableItems: readonly ItemChoice[]): ToolDefini
     function: {
       name: ACTION_TOOL_NAMES.equip,
       description:
-        `把背包里的道具穿上：穿到哪个槽由大类决定（${SLOT_LABELS}），不用指定。` +
-        `一次可以给多件（最多 ${MAX_EQUIP_ITEMS} 件，一个槽一件）；同槽原本那件会被换下来，仍留在背包里。`,
+        `把随身携带的道具穿上：穿到哪个槽由大类决定（${SLOT_LABELS}），不用指定。` +
+        `一次可以给多件（最多 ${MAX_EQUIP_ITEMS} 件，一个槽一件）；同槽原本那件会被换下来，仍留在随身道具里。`,
       parameters: {
         type: "object",
         properties: {
           itemSeqs: itemSeqListSchema(
             wearableItems,
-            "背包里要换上的道具序号（此刻没穿着的那些），按这个顺序占槽",
+            "随身道具中要换上的道具序号（此刻没穿着的那些），按这个顺序占槽",
             { minItems: 1, maxItems: MAX_EQUIP_ITEMS },
           ),
         },

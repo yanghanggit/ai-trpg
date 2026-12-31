@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { dropBagItems } from "../src/db/schema";
+import { droppedItems } from "../src/db/schema";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
@@ -13,13 +13,13 @@ import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { loadAgentMemory } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
-import { writeDropBagItems } from "../src/game/persistence/items";
+import { writeDroppedItems } from "../src/game/persistence/items";
 import { declareDeaths } from "../src/game-ops/death-declare";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult } from "../src/llm/types";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { declaredNames, failureReasons, strike } from "./death-report";
-import { actorItemSeq, dropBagItemSeq } from "./item-seq";
+import { actorItemSeq, droppedItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -205,10 +205,10 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
 
     const state = await getGameState(handle.db, created.game.slug);
     const gate = state.world.stages.find((stage) => stage.name === "灰烬门廊");
-    // 材料在尸体掉落背包里，不在舞台或尸体原背包里：因此不存在 pickup 这条路。
+    // 材料在尸体掉落道具里，不在舞台或尸体随身道具里：因此不存在 pickup 这条路。
     expect(gate?.zones.flatMap((zone) => zone.items)).toEqual([]);
     const corpse = gate?.actors.find((actor) => actor.name === "提灯修士");
-    const material = corpse?.dropBagItems.find((item) => item.name === "浸血的灰袍碎片");
+    const material = corpse?.droppedItems.find((item) => item.name === "浸血的灰袍碎片");
     expect(material?.kind).toBe("material");
     expect(material?.components).toEqual([]);
     expect(material?.count).toBe(2);
@@ -221,10 +221,10 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       throw new Error("缺少灰烬门廊夹具");
     }
     const observation = buildActorTurnInput(state, { actor: observer, stage: gate });
-    expect(observation).toContain("掉落背包：");
+    expect(observation).toContain("掉落道具：");
     expect(observation).toMatch(/浸血的灰袍碎片（道具序号 \d+，材料，count 2）/);
 
-    // 掉落不写过程：材料只进尸体背包，stage 记忆里不会多出一条「尸体遗留」。
+    // 掉落不写过程：材料只进尸体的掉落道具，stage 记忆里不会多出一条「尸体遗留」。
     const memory = await loadAgentMemory(handle.db, created.game.id, "stage", gate?.id ?? "");
     expect(memory?.messages.some((message) => message.content.includes("尸体遗留"))).toBe(false);
     expect(memory?.messages.every((message) => !message.content.includes("浸血的灰袍碎片"))).toBe(
@@ -234,7 +234,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     const looted = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "loot",
       target: "提灯修士",
-      items: [await dropBagItemSeq(handle.db, created.game.slug, "提灯修士", "浸血的灰袍碎片")],
+      items: [await droppedItemSeq(handle.db, created.game.slug, "提灯修士", "浸血的灰袍碎片")],
     });
     expect(looted.ok).toBe(true);
     const afterLoot = await getGameState(handle.db, created.game.slug);
@@ -332,7 +332,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       .find((actor) => actor.name === "提灯修士");
     expect(corpse?.conditions?.text).toBe(conditionText);
     expect(corpse?.appearance.text).toBe(CORPSE_APPEARANCE);
-    expect(corpse?.dropBagItems.some((item) => item.name === "积灰的布片")).toBe(true);
+    expect(corpse?.droppedItems.some((item) => item.name === "积灰的布片")).toBe(true);
   });
 
   it("没有 drop 动作的死者跳过材料推理，条件与外观照常落账", async () => {
@@ -371,10 +371,10 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       .find((actor) => actor.name === "提灯修士");
     expect(corpse?.conditions?.text).toBe("仰面倒在石阶上。灰袍翻起一角。指缝里嵌着冷灰。");
     expect(corpse?.appearance.text).toBe(CORPSE_APPEARANCE);
-    expect(corpse?.dropBagItems.filter((item) => item.kind === "material")).toEqual([]);
+    expect(corpse?.droppedItems.filter((item) => item.kind === "material")).toEqual([]);
   });
 
-  it("关掉掉落时收尾照跑：条件与外观写成，报告 dropped 为空，背包不多材料", async () => {
+  it("关掉掉落时收尾照跑：条件与外观写成，报告 dropped 为空，随身道具不多材料", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "关闭掉落测试局",
@@ -405,7 +405,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
     expect(corpse?.appearance.text).toBe(CORPSE_APPEARANCE);
-    expect(corpse?.dropBagItems.filter((item) => item.kind === "material")).toEqual([]);
+    expect(corpse?.droppedItems.filter((item) => item.kind === "material")).toEqual([]);
   });
 
   it("同 key 已过合并原则时并进已有行，保留已有定义与组合", async () => {
@@ -420,7 +420,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     if (!monk) {
       throw new Error("缺少提灯修士");
     }
-    await writeDropBagItems(handle.db, created.game.id, monk.id, [
+    await writeDroppedItems(handle.db, created.game.id, monk.id, [
       {
         key: "ash-bone",
         name: "灰烬骨片",
@@ -440,10 +440,10 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       },
     ];
     await handle.db
-      .update(dropBagItems)
+      .update(droppedItems)
       .set({ components: existing })
-      .where(and(eq(dropBagItems.actorId, monk.id), eq(dropBagItems.key, "ash-bone")));
-    await writeDropBagItems(handle.db, created.game.id, monk.id, [
+      .where(and(eq(droppedItems.actorId, monk.id), eq(droppedItems.key, "ash-bone")));
+    await writeDroppedItems(handle.db, created.game.id, monk.id, [
       {
         key: "ash-bone",
         name: "灰烬骨片",
@@ -456,7 +456,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     const after = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    const rows = after?.dropBagItems.filter((item) => item.key === "ash-bone") ?? [];
+    const rows = after?.droppedItems.filter((item) => item.key === "ash-bone") ?? [];
     expect(rows).toHaveLength(1);
     expect(rows[0]?.count).toBe(3);
     expect(rows[0]?.look).toBe("碎得只剩边角。");
@@ -475,7 +475,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     if (!monk) {
       throw new Error("缺少提灯修士");
     }
-    await writeDropBagItems(handle.db, created.game.id, monk.id, [
+    await writeDroppedItems(handle.db, created.game.id, monk.id, [
       {
         key: "ash-bone",
         name: "灰烬骨片",
@@ -495,7 +495,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     const after = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    const rows = after?.dropBagItems.filter((item) => item.kind === "material") ?? [];
+    const rows = after?.droppedItems.filter((item) => item.kind === "material") ?? [];
     expect(rows.map((item) => [item.key, item.name, item.count])).toEqual([
       ["ash-bone", "灰烬骨片", 1],
       ["pitch-resin", "松脂块", 2],
@@ -521,19 +521,19 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
       count: 1,
     };
     await expect(
-      writeDropBagItems(handle.db, created.game.id, monk.id, [
+      writeDroppedItems(handle.db, created.game.id, monk.id, [
         { ...base, key: "lead-lantern-copy" },
       ]),
     ).rejects.toThrow(/道具名/);
     await expect(
-      writeDropBagItems(handle.db, created.game.id, monk.id, [
+      writeDroppedItems(handle.db, created.game.id, monk.id, [
         { ...base, key: "lead-lantern", name: "另一盏提灯" },
       ]),
     ).rejects.toThrow(/key/);
     const after = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    expect(after?.dropBagItems.filter((item) => item.kind === "material")).toEqual([]);
+    expect(after?.droppedItems.filter((item) => item.kind === "material")).toEqual([]);
   });
 
   it("模型返回空数组时算成功，不写任何舞台道具", async () => {
@@ -553,7 +553,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     const monk = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    expect(monk?.dropBagItems.filter((item) => item.kind === "material")).toEqual([]);
+    expect(monk?.droppedItems.filter((item) => item.kind === "material")).toEqual([]);
   });
 
   it("掉落物不合法时整批拒绝，死亡宣布不受影响", async () => {
@@ -582,7 +582,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     const monk = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    expect(monk?.dropBagItems.filter((item) => item.kind === "material")).toEqual([]);
+    expect(monk?.droppedItems.filter((item) => item.kind === "material")).toEqual([]);
   });
 
   it("没有外观服务时不跑掉落：只有宣布这一步", async () => {

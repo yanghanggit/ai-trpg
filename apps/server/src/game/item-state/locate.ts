@@ -3,7 +3,7 @@ import { locateUnique } from "../kernel/identity-locate";
 /**
  * 道具集合内的状态层定位。
  *
- * 道具只存在于某个作用域（actor 背包或舞台区域）；调用方传入对应集合，
+ * 道具只存在于某个作用域（actor 随身道具或舞台区域）；调用方传入对应集合，
  * 三个入口按 `id` / `key` / `seq` 并存。名字不是地址，不提供按名定位。
  */
 type LocatableItem = {

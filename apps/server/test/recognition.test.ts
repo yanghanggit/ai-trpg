@@ -69,7 +69,7 @@ const RECOGNITION_WORLD = {
       stats: { maxHp: 10, strength: 3, wisdom: 1, agility: 3, damage: 0, block: 0 },
       isDefaultPlayerActor: true,
       actions: ["say", "whisper", "announce", "move", "wait", "give", "pickup"] as const,
-      inventory: [],
+      items: [],
     },
     {
       stageKey: "nave",
@@ -82,7 +82,7 @@ const RECOGNITION_WORLD = {
       hp: 8,
       stats: { maxHp: 8, strength: 2, wisdom: 2, agility: 2, damage: 0, block: 0 },
       actions: ["say", "whisper", "announce", "move", "wait"] as const,
-      inventory: [],
+      items: [],
     },
   ],
 };

@@ -94,12 +94,12 @@ describe.skipIf(!testDatabaseUrl)("world-face write seams", () => {
       stage.id,
       actor.id,
       { type: "private", actorId: other.id },
-      () => renderAction("# 舞台动态\n你的行囊被翻过。", stage.id),
+      () => renderAction("# 舞台动态\n你的随身道具被翻过。", stage.id),
     );
     const afterOnly = await actorMemory(created.game.id, other.id);
-    expect(afterOnly?.messages.some((message) => message.content.includes("你的行囊被翻过"))).toBe(
-      true,
-    );
+    expect(
+      afterOnly?.messages.some((message) => message.content.includes("你的随身道具被翻过")),
+    ).toBe(true);
   });
 
   it("lets a neutral self observation through and keeps stage memory god-view", async () => {

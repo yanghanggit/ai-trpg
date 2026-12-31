@@ -89,8 +89,8 @@ export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
         }),
       );
     });
-    actor.inventory.forEach((item, itemIndex) => {
-      collectItemAffixes(entries, item, ["actors", actorIndex, "inventory", itemIndex]);
+    actor.items.forEach((item, itemIndex) => {
+      collectItemAffixes(entries, item, ["actors", actorIndex, "items", itemIndex]);
     });
   });
 
@@ -112,7 +112,7 @@ export function collectWorldItemDefinitions(world: World): { key: string; name: 
     }
   };
   for (const actor of world.actors) {
-    for (const item of actor.inventory) {
+    for (const item of actor.items) {
       push(item);
     }
   }

@@ -30,7 +30,7 @@ const SPARE_CLOAK = {
 const WORLD = {
   ...TEST_WORLD,
   actors: TEST_WORLD.actors.map((actor) =>
-    actor.name === "守烬人" ? { ...actor, inventory: [...actor.inventory, SPARE_CLOAK] } : actor,
+    actor.name === "守烬人" ? { ...actor, items: [...actor.items, SPARE_CLOAK] } : actor,
   ),
 };
 

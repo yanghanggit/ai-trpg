@@ -137,7 +137,7 @@ export default function StageSheets({
         );
       case "item": {
         // 穿脱之后这一件换了读数：浮窗按名字重读，手里不留旧快照。
-        // 舞台容器上的那件不在背包里，按 (容器, 名字) 回舞台上重读——拾走之后这里自然就没有了。
+        // 舞台容器上的那件不在随身道具里，按 (容器, 名字) 回舞台上重读——拾走之后这里自然就没有了。
         const containers = opened.containerKind === "gate" ? stage.gates : stage.zones;
         const item =
           opened.from === "stage"

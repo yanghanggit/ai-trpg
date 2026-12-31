@@ -84,7 +84,7 @@ function actionsAt(stageLabels: string[], targets: readonly ActionTarget[]): Vie
     {
       kind: "equip",
       name: "穿上",
-      summary: "穿上背包里的一件道具，同槽那件被换下",
+      summary: "穿上一件随身道具，同槽那件被换下",
       source: { kind: "innate" },
       maxTargets: 1,
     },

@@ -252,12 +252,12 @@ function actionOf(
         throw new GameError("invalid_action", `${target.name}还活着，搜刮只对尸体；活人用 steal`);
       }
       const missing = request.items.filter(
-        (seq) => !target.dropBagItems.some((candidate) => candidate.seq === seq),
+        (seq) => !target.droppedItems.some((candidate) => candidate.seq === seq),
       );
       if (missing.length > 0) {
         throw new GameError(
           "invalid_action",
-          `${target.name}的掉落背包里没有这些道具: ${missing.join("、")}`,
+          `${target.name}的掉落道具里没有这些道具: ${missing.join("、")}`,
         );
       }
       const itemSeqs = request.items.map((seq) => itemSeqOf(seq));

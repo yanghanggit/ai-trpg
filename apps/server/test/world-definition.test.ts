@@ -11,7 +11,7 @@ describe("world content validation", () => {
     expect("extra" in world).toBe(false);
   });
 
-  it("区域与通路都用 items 承载道具，布景可多件；角色背包拒绝 scenery", () => {
+  it("区域与通路都用 items 承载道具，布景可多件；角色随身道具拒绝 scenery", () => {
     const scenery = {
       key: "door-scenery",
       name: "木门",
@@ -64,15 +64,15 @@ describe("world content validation", () => {
     };
     expect(() => parseWorldContent(withZoneScenery)).not.toThrow();
 
-    const sceneryInInventory = {
+    const sceneryInItems = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor, index) =>
         index === 0
-          ? { ...actor, inventory: [...actor.inventory, { ...scenery, key: "bad-inventory" }] }
+          ? { ...actor, items: [...actor.items, { ...scenery, key: "bad-items" }] }
           : actor,
       ),
     };
-    expect(() => parseWorldContent(sceneryInInventory)).toThrow(
+    expect(() => parseWorldContent(sceneryInItems)).toThrow(
       /scenery 布景只能挂在区域或通路的 items 里/,
     );
 
@@ -285,8 +285,8 @@ describe("world content validation", () => {
           actor.name === "守烬人"
             ? {
                 ...actor,
-                inventory: [
-                  ...actor.inventory,
+                items: [
+                  ...actor.items,
                   {
                     key: bad,
                     name: "坏键道具",
@@ -316,12 +316,12 @@ describe("world content validation", () => {
           actor.name === "守烬人"
             ? {
                 ...actor,
-                inventory: [
+                items: [
                   {
-                    ...actor.inventory[0],
+                    ...actor.items[0],
                     key: bad,
                   },
-                  ...actor.inventory.slice(1),
+                  ...actor.items.slice(1),
                 ],
               }
             : actor,
@@ -369,7 +369,7 @@ describe("world content validation", () => {
           actor.name === "守烬人"
             ? {
                 ...actor,
-                inventory: actor.inventory.map((item) =>
+                items: actor.items.map((item) =>
                   item.name === "裂齿短刃"
                     ? {
                         ...item,
@@ -423,7 +423,7 @@ describe("world content validation", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: actor.inventory.map((item) =>
+              items: actor.items.map((item) =>
                 item.name === "旧羊毛斗篷" ? { ...item, stats: { ...item.stats, block: 4 } } : item,
               ),
             }
@@ -432,7 +432,7 @@ describe("world content validation", () => {
     };
     const parsed = parseWorldContent(withItemBlock);
     const keeper = parsed.actors.find((actor) => actor.name === "守烬人");
-    expect(keeper?.inventory.find((item) => item.name === "旧羊毛斗篷")?.stats?.block).toBe(4);
+    expect(keeper?.items.find((item) => item.name === "旧羊毛斗篷")?.stats?.block).toBe(4);
   });
 
   it("状态效果只能调整有读点的源属性，key 在全局定义空间内唯一", () => {
@@ -565,7 +565,7 @@ describe("world content validation", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: actor.inventory.map((item) =>
+              items: actor.items.map((item) =>
                 item.name === "裂齿短刃"
                   ? { ...item, actions: [...(item.actions ?? []), "use" as const] }
                   : item,
@@ -1011,8 +1011,8 @@ describe("world content validation", () => {
         actor.key === "lantern-monk"
           ? {
               ...actor,
-              inventory: [
-                ...actor.inventory,
+              items: [
+                ...actor.items,
                 {
                   key: "second-blade",
                   name: "另一把短刃",
@@ -1053,8 +1053,8 @@ describe("world content validation", () => {
         actor.key === "lantern-monk"
           ? {
               ...actor,
-              inventory: [
-                ...actor.inventory,
+              items: [
+                ...actor.items,
                 {
                   key: "second-key-blade",
                   name: "第二把钥匙刃",
@@ -1093,8 +1093,8 @@ describe("world content validation", () => {
         actor.key === "lantern-monk"
           ? {
               ...actor,
-              inventory: [
-                ...actor.inventory,
+              items: [
+                ...actor.items,
                 {
                   key: "shadow-name",
                   name: "守烬人",
@@ -1141,7 +1141,7 @@ describe("world content validation", () => {
     }
     const world = {
       ...TEST_WORLD,
-      actors: [first, { ...second, inventory: [...second.inventory, ...first.inventory] }, ...rest],
+      actors: [first, { ...second, items: [...second.items, ...first.items] }, ...rest],
     };
     expect(() => parseWorldContent(world)).not.toThrow();
   });
@@ -1153,8 +1153,8 @@ describe("world content validation", () => {
         index === 0
           ? {
               ...actor,
-              inventory: [
-                ...actor.inventory,
+              items: [
+                ...actor.items,
                 {
                   key: "ember-keeper",
                   name: "撞键道具",
@@ -1180,7 +1180,7 @@ describe("world content validation", () => {
     expect(() => parseWorldContent(world)).toThrow(/environment 不能包含/);
   });
 
-  it("rejects equipment that references an item outside the inventory", () => {
+  it("rejects equipment that references an item not in the actor's items", () => {
     const [first, ...rest] = TEST_WORLD.actors;
     if (!first) {
       throw new Error("测试世界缺少角色");
@@ -1189,21 +1189,18 @@ describe("world content validation", () => {
       ...TEST_WORLD,
       actors: [{ ...first, equipment: { weapon: "missing-item" } }, ...rest],
     };
-    expect(() => parseWorldContent(world)).toThrow(/穿戴引用的道具不在背包里/);
+    expect(() => parseWorldContent(world)).toThrow(/穿戴引用的道具不在随身道具里/);
   });
 
   it("does not dedup item names even when keys differ", () => {
     const [first, ...rest] = TEST_WORLD.actors;
-    const item = first?.inventory[0];
+    const item = first?.items[0];
     if (!first || !item) {
       throw new Error("测试世界缺少角色或道具");
     }
     const world = {
       ...TEST_WORLD,
-      actors: [
-        { ...first, inventory: [...first.inventory, { ...item, key: "same-name-copy" }] },
-        ...rest,
-      ],
+      actors: [{ ...first, items: [...first.items, { ...item, key: "same-name-copy" }] }, ...rest],
     };
     expect(() => parseWorldContent(world)).not.toThrow();
   });
@@ -1221,8 +1218,8 @@ describe("world content validation", () => {
       actors: [
         {
           ...first,
-          inventory: [
-            ...first.inventory,
+          items: [
+            ...first.items,
             {
               key: `count-test-${kind}`,
               name: `计数测试${kind}`,
@@ -1252,7 +1249,7 @@ describe("world content validation", () => {
     }
     const withCurrency = (item: Record<string, unknown>) => ({
       ...TEST_WORLD,
-      actors: [{ ...first, inventory: [...first.inventory, item] }, ...rest],
+      actors: [{ ...first, items: [...first.items, item] }, ...rest],
     });
     const coin = {
       key: "test-coin",
@@ -1355,25 +1352,25 @@ describe("world content validation", () => {
   });
 
   it("accepts item look and optional description", () => {
-    const item = TEST_WORLD.actors[0]?.inventory[0];
+    const item = TEST_WORLD.actors[0]?.items[0];
     if (!item) {
       throw new Error("测试世界缺少道具");
     }
     const withItem = (candidate: Record<string, unknown>) => ({
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor, index) =>
-        index === 0 ? { ...actor, inventory: [candidate, ...actor.inventory.slice(1)] } : actor,
+        index === 0 ? { ...actor, items: [candidate, ...actor.items.slice(1)] } : actor,
       ),
     });
     const parsed = parseWorldContent(
       withItem({ ...item, look: "  刃口崩了三处。  ", description: "  握柄缠着发黑的布条。  " }),
     );
-    expect(parsed.actors[0]?.inventory[0]).toMatchObject({
+    expect(parsed.actors[0]?.items[0]).toMatchObject({
       look: "刃口崩了三处。",
       description: "握柄缠着发黑的布条。",
     });
     const withoutDescription = parseWorldContent(withItem({ ...item, look: "刃口崩了三处。" }));
-    expect(withoutDescription.actors[0]?.inventory[0]?.description).toBeUndefined();
+    expect(withoutDescription.actors[0]?.items[0]?.description).toBeUndefined();
     const { look: _look, ...withoutLook } = item;
     const cases = [
       { item: withoutLook, error: /look/ },
@@ -1483,28 +1480,28 @@ describe("world content validation", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: [
-                { ...actor.inventory[0], affixes: { strike: [strikeAffix] } },
-                ...actor.inventory.slice(1),
+              items: [
+                { ...actor.items[0], affixes: { strike: [strikeAffix] } },
+                ...actor.items.slice(1),
               ],
             }
           : actor,
       ),
     };
     const parsedKeeper = parseWorldContent(world).actors.find((actor) => actor.name === "守烬人");
-    expect(parsedKeeper?.inventory[0]?.affixes?.strike?.[0]?.ops).toEqual(strikeAffix.ops);
+    expect(parsedKeeper?.items[0]?.affixes?.strike?.[0]?.ops).toEqual(strikeAffix.ops);
 
     expect(() =>
       parseWorldContent({
         ...world,
         actors: world.actors.map((actor) => ({
           ...actor,
-          inventory: [
+          items: [
             {
-              ...actor.inventory[0],
+              ...actor.items[0],
               affixes: { strike: [{ ...strikeAffix, ops: [] }] },
             },
-            ...actor.inventory.slice(1),
+            ...actor.items.slice(1),
           ],
         })),
       }),
@@ -1518,8 +1515,8 @@ describe("world content validation", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: [
-                ...actor.inventory,
+              items: [
+                ...actor.items,
                 {
                   key: "ash-scrap",
                   name: "灰烬碎片",
@@ -1534,11 +1531,11 @@ describe("world content validation", () => {
     const parsed = parseWorldContent(world);
     expect(
       parsed.actors
-        .flatMap((actor) => actor.inventory)
+        .flatMap((actor) => actor.items)
         .some((item) => item.kind === "material" && item.name === "灰烬碎片"),
     ).toBe(true);
     expect(
-      parsed.actors.flatMap((actor) => actor.inventory).find((item) => item.name === "灰烬碎片")
+      parsed.actors.flatMap((actor) => actor.items).find((item) => item.name === "灰烬碎片")
         ?.components,
     ).toEqual([]);
     expect(() =>
@@ -1546,7 +1543,7 @@ describe("world content validation", () => {
         ...world,
         actors: world.actors.map((actor) => ({
           ...actor,
-          inventory: actor.inventory.map((item) => ({ ...item, kind: "relic" })),
+          items: actor.items.map((item) => ({ ...item, kind: "relic" })),
         })),
       }),
     ).toThrow();
@@ -1577,8 +1574,8 @@ describe("world content validation", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: [
-                ...actor.inventory,
+              items: [
+                ...actor.items,
                 {
                   key: "bone-relic",
                   name: "骨制遗物",
@@ -1593,10 +1590,10 @@ describe("world content validation", () => {
     };
     const parsed = parseWorldContent(world);
     const item = parsed.actors
-      .flatMap((actor) => actor.inventory)
+      .flatMap((actor) => actor.items)
       .find((candidate) => candidate.key === "bone-relic");
     expect(item?.components).toEqual(components);
-    expect(parsed.actors.flatMap((actor) => actor.inventory)[0]?.components).toEqual([]);
+    expect(parsed.actors.flatMap((actor) => actor.items)[0]?.components).toEqual([]);
   });
 
   it("rejects invalid nested components and checks component name syntax", () => {
@@ -1606,8 +1603,8 @@ describe("world content validation", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: [
-                ...actor.inventory,
+              items: [
+                ...actor.items,
                 {
                   key: "bone-relic",
                   name: "骨制遗物",
@@ -1693,8 +1690,8 @@ describe("world content validation", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: [
-                ...actor.inventory,
+              items: [
+                ...actor.items,
                 {
                   key: "bone-relic",
                   name: "骨制遗物",
@@ -1746,7 +1743,7 @@ describe("world content validation", () => {
     const withCharm = (item: Record<string, unknown>) => ({
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
-        actor.name === "守烬人" ? { ...actor, inventory: [...actor.inventory, item] } : actor,
+        actor.name === "守烬人" ? { ...actor, items: [...actor.items, item] } : actor,
       ),
     });
 
@@ -1755,7 +1752,7 @@ describe("world content validation", () => {
     );
     const parsed = parseWorldContent(withCharm({ ...charm, participatesInAppearance: false }));
     expect(
-      parsed.actors.flatMap((actor) => actor.inventory).find((item) => item.key === "test-charm")
+      parsed.actors.flatMap((actor) => actor.items).find((item) => item.key === "test-charm")
         ?.participatesInAppearance,
     ).toBe(false);
 
@@ -1767,7 +1764,7 @@ describe("world content validation", () => {
           actor.name === "守烬人"
             ? {
                 ...actor,
-                inventory: actor.inventory.map((item) =>
+                items: actor.items.map((item) =>
                   item.kind === "weapon" ? { ...item, participatesInAppearance: true } : item,
                 ),
               }
@@ -1787,9 +1784,7 @@ describe("world content validation", () => {
     const world = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
-        actor.name === "守烬人"
-          ? { ...actor, inventory: [{ ...actor.inventory[0], key: "" }] }
-          : actor,
+        actor.name === "守烬人" ? { ...actor, items: [{ ...actor.items[0], key: "" }] } : actor,
       ),
     };
     expect(() => parseWorldContent(world)).toThrow();
@@ -1986,7 +1981,7 @@ describe("world content validation", () => {
           actor.name === "守烬人"
             ? {
                 ...actor,
-                inventory: actor.inventory.map((item) =>
+                items: actor.items.map((item) =>
                   item.kind === "weapon"
                     ? { ...item, actions: [...(item.actions ?? []), "strike" as const] }
                     : item,
@@ -2006,7 +2001,7 @@ describe("world content validation", () => {
           actor.name === "守烬人"
             ? {
                 ...actor,
-                inventory: actor.inventory.map((item) =>
+                items: actor.items.map((item) =>
                   item.kind === "weapon" ? { ...item, actions: ["strike", "say"] } : item,
                 ),
               }
@@ -2024,7 +2019,7 @@ describe("world content validation", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: actor.inventory.map((item) =>
+              items: actor.items.map((item) =>
                 item.key === "cracked-blade"
                   ? {
                       ...item,
@@ -2058,7 +2053,7 @@ describe("world content validation", () => {
     it("accepts local Stats and affix.damage references", () => {
       const world = parseWorldContent(withAffixStats({ damage: 4 }));
       const blade = world.actors
-        .flatMap((actor) => actor.inventory)
+        .flatMap((actor) => actor.items)
         .find((item) => item.key === "cracked-blade");
       expect(blade?.affixes?.strike?.[0]?.stats).toEqual({
         maxHp: 0,
@@ -2082,7 +2077,7 @@ describe("world content validation", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: actor.inventory.map((item) =>
+              items: actor.items.map((item) =>
                 item.key === "cracked-blade"
                   ? {
                       ...item,
@@ -2161,7 +2156,7 @@ describe("world content validation", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: actor.inventory.map((item) =>
+              items: actor.items.map((item) =>
                 item.key === "cracked-blade"
                   ? {
                       ...item,
@@ -2189,7 +2184,7 @@ describe("world content validation", () => {
       const template = [{ text: "墙上写着 " }, { ref: "source" }, { text: " {target}" }];
       const world = parseWorldContent(withObservationTemplate(template));
       const blade = world.actors
-        .flatMap((actor) => actor.inventory)
+        .flatMap((actor) => actor.items)
         .find((item) => item.key === "cracked-blade");
       expect(blade?.affixes?.use?.[0]?.ops?.[0]).toEqual({
         kind: "observe",
@@ -2221,7 +2216,7 @@ describe("world content validation", () => {
           actor.name === "守烬人"
             ? {
                 ...actor,
-                inventory: actor.inventory.map((item) =>
+                items: actor.items.map((item) =>
                   item.key === "cracked-blade"
                     ? {
                         ...item,
@@ -2279,7 +2274,7 @@ describe("world content validation", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: actor.inventory.map((item) =>
+              items: actor.items.map((item) =>
                 item.key === "cracked-blade" ? { ...item, ...patch } : item,
               ),
             }
@@ -2295,7 +2290,7 @@ describe("world content validation", () => {
           actor.name === "守烬人"
             ? {
                 ...actor,
-                inventory: actor.inventory.map((item) =>
+                items: actor.items.map((item) =>
                   item.key === "cracked-blade"
                     ? { ...item, affixes: { ...item.affixes, cleave: CLEAVE_AFFIX } }
                     : item,
@@ -2309,7 +2304,7 @@ describe("world content validation", () => {
     it("accepts cleave together with affixes.cleave and a target cap", () => {
       const world = parseWorldContent(withCleave({ actions: ["strike", "cleave"], maxTargets: 3 }));
       const blade = world.actors
-        .flatMap((actor) => actor.inventory)
+        .flatMap((actor) => actor.items)
         .find((item) => item.key === "cracked-blade");
       expect(blade?.actions).toEqual(["strike", "cleave"]);
       expect(blade?.maxTargets).toBe(3);
@@ -2339,7 +2334,7 @@ describe("world content validation", () => {
         ...TEST_WORLD,
         actors: TEST_WORLD.actors.map((actor) =>
           actor.name === "提灯修士"
-            ? { ...actor, inventory: actor.inventory.map((item) => ({ ...item, maxTargets: 2 })) }
+            ? { ...actor, items: actor.items.map((item) => ({ ...item, maxTargets: 2 })) }
             : actor,
         ),
       };

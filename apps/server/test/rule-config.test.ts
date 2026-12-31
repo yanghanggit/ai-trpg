@@ -107,7 +107,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
           ? {
               ...actor,
               hp: undefined,
-              inventory: actor.inventory.map((item) =>
+              items: actor.items.map((item) =>
                 item.name === "旧羊毛斗篷" ? { ...item, stats: { ...item.stats, maxHp: 5 } } : item,
               ),
             }
@@ -206,7 +206,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: actor.inventory.map((item) =>
+              items: actor.items.map((item) =>
                 item.key === "cracked-blade"
                   ? {
                       ...item,

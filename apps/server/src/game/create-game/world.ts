@@ -77,8 +77,8 @@ function validateWorldAffixPlugins(world: World): void {
   };
 
   world.actors.forEach((actor, actorIndex) => {
-    actor.inventory.forEach((item, itemIndex) => {
-      inspectItem(item, `actors[${actorIndex}].inventory[${itemIndex}]`);
+    actor.items.forEach((item, itemIndex) => {
+      inspectItem(item, `actors[${actorIndex}].items[${itemIndex}]`);
     });
   });
   world.stages.forEach((stage, stageIndex) => {

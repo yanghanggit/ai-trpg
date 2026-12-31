@@ -1992,8 +1992,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.drop_bag_items": {
-      "name": "drop_bag_items",
+    "public.dropped_items": {
+      "name": "dropped_items",
       "schema": "",
       "columns": {
         "id": {
@@ -2103,9 +2103,9 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "drop_bag_items_actor_id_actors_id_fk": {
-          "name": "drop_bag_items_actor_id_actors_id_fk",
-          "tableFrom": "drop_bag_items",
+        "dropped_items_actor_id_actors_id_fk": {
+          "name": "dropped_items_actor_id_actors_id_fk",
+          "tableFrom": "dropped_items",
           "tableTo": "actors",
           "columnsFrom": [
             "actor_id"

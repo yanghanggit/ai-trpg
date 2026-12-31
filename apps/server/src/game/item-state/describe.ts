@@ -1,7 +1,7 @@
 /**
  * 道具与穿戴的文本投影：同一份状态，给模型看的样子。
  *
- * 只做投影：不查库、不裁决。同一件道具会被自己、旁人、舞台区域与尸体掉落背包读到，
+ * 只做投影：不查库、不裁决。同一件道具会在自己、旁人、舞台区域与尸体掉落道具的投影里读到，
  * 渲染只留这一份，免得各处说法不一致。
  */
 
@@ -69,7 +69,7 @@ function describeItemNotes(item: ItemState, options: { worn?: boolean } = {}): s
   return notes;
 }
 
-/** 道具行的外观与读数；背包、查看与舞台挂载共用这一份投影。 */
+/** 道具行的外观与读数；随身道具、查看与舞台挂载共用这一份投影。 */
 export function describeItemBrief(item: ItemState, options: { worn?: boolean } = {}): string {
   const notes = describeItemNotes(item, options);
   const suffix = notes.length === 0 ? "" : `（${notes.join("｜")}）`;
@@ -82,7 +82,7 @@ export function describeItemIndexOwn(item: ItemState, worn: boolean): string {
   return `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${wornNote}）`;
 }
 
-/** 观测类道具（舞台挂载、旁人、尸体掉落背包）的索引：名字类与指认。 */
+/** 观测类道具（舞台挂载、旁人、尸体掉落道具）的索引：名字类与指认。 */
 export function describeItemIndexObserved(
   item: ItemState,
   options: { count?: boolean } = {},
@@ -127,24 +127,24 @@ export function describeOwnItemIndex(actor: Pick<ActorState, "items" | "equipmen
   return `道具：\n${lines.join("\n")}`;
 }
 
-/** 尸体掉落背包的观察投影：空背包返回空串，非空块整体缩进，挂在尸体行下。 */
-export function describeDropBagItems(items: readonly ItemState[]): string {
+/** 尸体掉落道具的观察投影：空清单返回空串，非空块整体缩进，挂在尸体行下。 */
+export function describeDroppedItems(items: readonly ItemState[]): string {
   if (items.length === 0) {
     return "";
   }
-  return describeItemList("掉落背包", items)
+  return describeItemList("掉落道具", items)
     .split("\n")
     .map((line) => `  ${line}`)
     .join("\n");
 }
 
-/** 尸体掉落背包的索引投影：名字类加序号与数量。 */
-export function describeDropBagIndexItems(items: readonly ItemState[]): string {
+/** 尸体掉落道具的索引投影：名字类加序号与数量。 */
+export function describeDroppedIndexItems(items: readonly ItemState[]): string {
   if (items.length === 0) {
     return "";
   }
   const lines = items.map((item) => `  - ${describeItemIndexObserved(item, { count: true })}`);
-  return ["掉落背包：", ...lines].join("\n");
+  return ["掉落道具：", ...lines].join("\n");
 }
 
 export function describeEquipment(actor: Pick<ActorState, "equipment" | "items">): string {

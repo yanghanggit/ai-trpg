@@ -21,7 +21,7 @@ import { declareDeaths } from "../src/game-ops/death-declare";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult } from "../src/llm/types";
 import { declaredNames, failureReasons, settleAllDeaths, strike } from "./death-report";
-import { actorItemSeq, dropBagItemSeq } from "./item-seq";
+import { actorItemSeq, droppedItemSeq } from "./item-seq";
 import { playerTurn } from "./player-turn";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
@@ -55,8 +55,8 @@ const DEAD_CONTENT_WORLD = {
           ...actor,
           hp: 0,
           equipment: {},
-          inventory: [
-            ...actor.inventory,
+          items: [
+            ...actor.items,
             {
               key: "ash-token",
               name: "灰烬符牌",
@@ -111,13 +111,13 @@ describe.skipIf(!testDatabaseUrl)("actor status", () => {
       world: DEAD_CONTENT_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
-    // 死亡宣布把非装备类道具转进掉落背包；装备类留在原背包，不在这条通道上。
+    // 死亡宣布把非装备类道具转进掉落道具；装备类留在随身道具里，不在这条通道上。
     await declareDeaths(handle.db, created.game.slug, { openTasks: false });
 
     const looted = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "loot",
       target: "提灯修士",
-      items: [await dropBagItemSeq(handle.db, created.game.slug, "提灯修士", "灰烬符牌")],
+      items: [await droppedItemSeq(handle.db, created.game.slug, "提灯修士", "灰烬符牌")],
     });
     expect(looted.ok).toBe(true);
 
@@ -914,7 +914,7 @@ describe.skipIf(!testDatabaseUrl)("corpses can be operated on", () => {
           },
           hp: 8,
           stats: { maxHp: 8, strength: 2, wisdom: 1, agility: 2, damage: 0, block: 0 },
-          inventory: [],
+          items: [],
           actions: ["say", "whisper", "move", "wait"] as const,
         },
       ],

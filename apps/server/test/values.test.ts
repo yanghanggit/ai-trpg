@@ -26,7 +26,7 @@ const item = (seq: number, stats: Partial<Stats>) => ({
   stats: { ...EMPTY_STATS, ...stats },
 });
 
-/** 一件在穿的武器 + 一件在穿的护甲，外加一件背包里的道具。 */
+/** 一件在穿的武器 + 一件在穿的护甲，外加一件随身携带的道具。 */
 const wearer = {
   stats: { ...EMPTY_STATS, maxHp: 12, strength: 3, agility: 4 },
   equipment: { weapon: 1, armor: 2 },
@@ -88,7 +88,7 @@ describe("combat conversions", () => {
 });
 
 describe("source and final collection", () => {
-  it("源属性现值只并穿戴中道具的源属性，终值与背包道具不进来", () => {
+  it("源属性现值只并穿戴中道具的源属性，终值与随身道具道具不进来", () => {
     expect(effectiveSourcesOf(wearer)).toEqual({
       ...EMPTY_STATS,
       maxHp: 12,
@@ -103,9 +103,9 @@ describe("source and final collection", () => {
     expect(effectiveFinalsOf(tough)).toEqual({ ...EMPTY_STATS, damage: 2, block: 103 });
   });
 
-  it("本次动用的道具只算一次：在槽里走装备，在背包里补进来", () => {
+  it("本次动用的道具只算一次：在槽里走装备，在随身道具里补进来", () => {
     const torch = item(3, { damage: 8 });
-    // 背包里的道具被 `use`：补进终值。
+    // 随身携带的道具被 `use`：补进终值。
     expect(effectiveFinalsOf(wearer, torch)).toEqual({ ...EMPTY_STATS, damage: 10, block: 3 });
     // 已经穿在身上的武器再传一次，不重复相加。
     expect(effectiveFinalsOf(wearer, item(1, { damage: 2 }))).toEqual({

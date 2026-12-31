@@ -75,14 +75,14 @@ const EQUIP_WORLD = {
   ),
   actors: TEST_WORLD.actors.map((actor) => {
     if (actor.name === "守烬人") {
-      return { ...actor, inventory: [...actor.inventory, TEST_KEY] };
+      return { ...actor, items: [...actor.items, TEST_KEY] };
     }
     if (actor.name === "缄默抄经人") {
       return {
         ...actor,
         stageKey: "gate",
         equipment: { ...actor.equipment, accessory: "test-charm" },
-        inventory: [...actor.inventory, TEST_CHARM, TEST_NAIL],
+        items: [...actor.items, TEST_CHARM, TEST_NAIL],
       };
     }
     if (actor.name === "提灯修士") {
@@ -233,7 +233,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const world = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
-        actor.name === "守烬人" ? { ...actor, inventory: [...actor.inventory, spare] } : actor,
+        actor.name === "守烬人" ? { ...actor, items: [...actor.items, spare] } : actor,
       ),
     };
     const created = await createGame(handle.db, {
@@ -291,8 +291,8 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(state.messages[1]?.content).toBe("守烬人卸下了旧羊毛斗篷（护甲）。");
   });
 
-  it("可以只给道具序号脱下，道具仍在背包里", async () => {
-    const created = await createKeeperGame("卸下后仍在背包测试局");
+  it("可以只给道具序号脱下，道具仍在随身道具里", async () => {
+    const created = await createKeeperGame("卸下后仍在随身道具测试局");
     const shovelSeq = await actorItemSeq(handle.db, created.game.slug, "守烬人", "裂齿短刃");
     const removed = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "unequip",
@@ -468,7 +468,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const world = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
-        actor.name === "守烬人" ? { ...actor, inventory: [...actor.inventory, spare] } : actor,
+        actor.name === "守烬人" ? { ...actor, items: [...actor.items, spare] } : actor,
       ),
     };
     const created = await createGame(handle.db, {
@@ -479,7 +479,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     const spareSeq = await actorItemSeq(handle.db, created.game.slug, "守烬人", "备用短刀");
     const bladeSeq = await actorItemSeq(handle.db, created.game.slug, "守烬人", "裂齿短刃");
-    // 背包里有两把武器：一个槽只放得下一件，先到先得会让结果取决于数组顺序。
+    // 随身道具里有两把武器：一个槽只放得下一件，先到先得会让结果取决于数组顺序。
     await expect(
       playerTurn(handle.db, created.game.slug, "守烬人", {
         kind: "equip",
@@ -507,7 +507,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     ).rejects.toThrow("槽没有装备");
   });
 
-  it("同槽再穿一件是替换：旧装备退回背包，只改索引", async () => {
+  it("同槽再穿一件是替换：旧装备退回随身道具，只改索引", async () => {
     const spare = {
       key: "spare-blade",
       name: "备用短刀",
@@ -519,7 +519,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     const world = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
-        actor.name === "守烬人" ? { ...actor, inventory: [...actor.inventory, spare] } : actor,
+        actor.name === "守烬人" ? { ...actor, items: [...actor.items, spare] } : actor,
       ),
     };
     const created = await createGame(handle.db, {
@@ -534,7 +534,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
 
     const spareSeq = await actorItemSeq(handle.db, created.game.slug, "守烬人", "备用短刀");
     const bladeSeq = await actorItemSeq(handle.db, created.game.slug, "守烬人", "裂齿短刃");
-    // 背包里已有裂齿短刃，换成备用短刀。
+    // 随身道具里已有裂齿短刃，换成备用短刀。
     await playerTurn(handle.db, created.game.slug, "守烬人", { kind: "equip", item: [spareSeq] });
     let state = await getGameState(handle.db, created.game.slug);
     const afterFirst = state.world.stages
@@ -549,7 +549,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "守烬人");
     expect(keeper?.equipment.weapon).toBe(bladeSeq);
-    // 被替换下来的装备仍在背包里，没有丢也没有重复穿戴。
+    // 被替换下来的装备仍在随身道具里，没有丢也没有重复穿戴。
     expect(keeper?.items.map((item) => item.name).sort()).toEqual([
       "备用短刀",
       "旧羊毛斗篷",
@@ -714,7 +714,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
       ...EQUIP_WORLD,
       actors: EQUIP_WORLD.actors.map((actor) => ({
         ...actor,
-        inventory: actor.inventory.map((item) =>
+        items: actor.items.map((item) =>
           item.name === "测试护符" ? { ...item, participatesInAppearance: false } : item,
         ),
       })),

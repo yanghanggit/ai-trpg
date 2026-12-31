@@ -60,8 +60,8 @@ function worldWith(): World {
               actions: ["hide"] as const,
             },
           ],
-          inventory: [
-            ...actor.inventory,
+          items: [
+            ...actor.items,
             {
               key: "old-coin",
               name: "旧铜币",

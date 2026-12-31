@@ -96,7 +96,7 @@ export async function createActors(
 
     const itemSeqByKey = new Map<string, number>();
     const resolvedItems: { seq: number; stats: ReturnType<typeof toStats> }[] = [];
-    for (const item of actor.inventory) {
+    for (const item of actor.items) {
       const seq = await allocateEntitySeq(tx, gameId);
       const values = itemValues(item, seq);
       await tx.insert(actorItems).values({ ...values, actorId });
@@ -111,7 +111,7 @@ export async function createActors(
       }
       const seq = itemSeqByKey.get(key.trim());
       if (seq === undefined) {
-        throw new GameError("invalid_state", `穿戴引用的道具不在背包里: ${key}`);
+        throw new GameError("invalid_state", `穿戴引用的道具不在随身道具里: ${key}`);
       }
       equipment[slot] = itemSeqOf(seq);
     }

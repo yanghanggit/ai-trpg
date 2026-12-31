@@ -15,7 +15,7 @@ import {
   actorSignatureNames,
   actorSignatures,
   actors,
-  dropBagItems,
+  droppedItems,
   gamePlayers,
   games,
   stageItems,
@@ -36,7 +36,7 @@ export type GameBuildData = {
   actorSignatures: Record<string, unknown>[];
   actorSignatureNames: Record<string, unknown>[];
   actorItems: Record<string, unknown>[];
-  dropBagItems: Record<string, unknown>[];
+  droppedItems: Record<string, unknown>[];
   stageItems: Record<string, unknown>[];
   gamePlayers: Record<string, unknown>[];
 };
@@ -73,10 +73,10 @@ export async function buildDataOp(db: Database, gameRef: string): Promise<GameBu
     actorIds.length === 0
       ? []
       : await db.select().from(actorItems).where(inArray(actorItems.actorId, actorIds));
-  const dropBagItemRows =
+  const droppedItemRows =
     actorIds.length === 0
       ? []
-      : await db.select().from(dropBagItems).where(inArray(dropBagItems.actorId, actorIds));
+      : await db.select().from(droppedItems).where(inArray(droppedItems.actorId, actorIds));
   const stageItemRows =
     stageIds.length === 0
       ? []
@@ -94,7 +94,7 @@ export async function buildDataOp(db: Database, gameRef: string): Promise<GameBu
       .from(actorSignatureNames)
       .where(eq(actorSignatureNames.gameId, found.id))) as Record<string, unknown>[],
     actorItems: actorItemRows as Record<string, unknown>[],
-    dropBagItems: dropBagItemRows as Record<string, unknown>[],
+    droppedItems: droppedItemRows as Record<string, unknown>[],
     stageItems: stageItemRows as Record<string, unknown>[],
     gamePlayers: (await db
       .select()

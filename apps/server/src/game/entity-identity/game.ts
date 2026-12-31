@@ -1,5 +1,5 @@
 import { asc, eq, inArray } from "drizzle-orm";
-import { actorItems, actors, dropBagItems, stageItems, stages, worlds } from "../../db/schema";
+import { actorItems, actors, droppedItems, stageItems, stages, worlds } from "../../db/schema";
 import { GameError } from "../errors";
 import type { AffixesByTriggerKind } from "../kernel/affixes";
 import type { Item } from "../kernel/item-state";
@@ -40,14 +40,14 @@ export async function collectGameIdentityEntries(
           .from(actorItems)
           .where(inArray(actorItems.actorId, actorIds))
           .orderBy(asc(actorItems.seq));
-  const dropBagItemRows =
+  const droppedItemRows =
     actorIds.length === 0
       ? []
       : await executor
           .select()
-          .from(dropBagItems)
-          .where(inArray(dropBagItems.actorId, actorIds))
-          .orderBy(asc(dropBagItems.seq));
+          .from(droppedItems)
+          .where(inArray(droppedItems.actorId, actorIds))
+          .orderBy(asc(droppedItems.seq));
   const stageItemRows =
     stageIds.length === 0
       ? []
@@ -129,8 +129,8 @@ export async function collectGameIdentityEntries(
   for (const item of itemRows) {
     collectItemAffixes(entries, item, ["actor_items", item.id]);
   }
-  for (const item of dropBagItemRows) {
-    collectItemAffixes(entries, item, ["drop_bag_items", item.id]);
+  for (const item of droppedItemRows) {
+    collectItemAffixes(entries, item, ["dropped_items", item.id]);
   }
   for (const item of stageItemRows) {
     collectItemAffixes(entries, item, ["stage_items", item.id]);

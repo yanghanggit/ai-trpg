@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import type { Database } from "../../db/pool";
-import { actorItems, actors, dropBagItems, stageItems, stages, worlds } from "../../db/schema";
+import { actorItems, actors, droppedItems, stageItems, stages, worlds } from "../../db/schema";
 import { normalizeEntityName } from "../entity-identity/normalize";
 import { recordItemIdentity } from "../entity-identity/registry";
 import { GameError } from "../errors";
@@ -10,10 +10,10 @@ import type { Item } from "../kernel/item-state";
 import { allocateEntitySeq } from "./entity-seq";
 import { type ItemKeyRef, sameItem } from "./item-identity";
 import { itemColumnValues } from "./item-values";
-import type { DropBagItemRow, Executor, ItemRow, StageItemRow } from "./rows";
+import type { DroppedItemRow, Executor, ItemRow, StageItemRow } from "./rows";
 
 /**
- * 三张道具表（角色背包 / 尸体掉落背包 / 舞台容器）之间的读写与搬运；
+ * 三张道具表（角色随身道具 / 尸体掉落道具 / 舞台容器）之间的读写与搬运；
  * 接受 `Executor`，事务里传 `tx` 即可。
  */
 
@@ -158,17 +158,17 @@ async function findActorItemBySameIdentity(
   return rows.find((row) => row.id !== excludeId && sameItem(row, identity));
 }
 
-async function findDropBagItemBySameIdentity(
+async function findDroppedItemBySameIdentity(
   executor: Executor,
   actorId: string,
   identity: ItemKeyRef,
   excludeId?: string,
-): Promise<DropBagItemRow | undefined> {
+): Promise<DroppedItemRow | undefined> {
   const rows = await executor
     .select()
-    .from(dropBagItems)
-    .where(eq(dropBagItems.actorId, actorId))
-    .orderBy(asc(dropBagItems.seq));
+    .from(droppedItems)
+    .where(eq(droppedItems.actorId, actorId))
+    .orderBy(asc(droppedItems.seq));
   return rows.find((row) => row.id !== excludeId && sameItem(row, identity));
 }
 
@@ -195,7 +195,7 @@ function copyItemValues(item: CopyableItem, actorId: string) {
 }
 
 /**
- * 舞台道具转入 actor 背包：可堆叠的同 `key` 并入已有行的 `count`，其余新建一行。
+ * 舞台道具转入 actor 随身道具：可堆叠的同 `key` 并入已有行的 `count`，其余新建一行。
  */
 export async function moveStageItemToActor(
   executor: Executor,
@@ -241,17 +241,17 @@ export async function transferItemToActor(
   await executor.delete(actorItems).where(eq(actorItems.id, item.id));
 }
 
-/** 掉落背包里的道具转入 actor 背包（loot）；可堆叠同 key 合并，保留已有行字段与来源。 */
-export async function moveDropBagItemToActor(
+/** 掉落道具转入 actor 随身道具（loot）；可堆叠同 key 合并，保留已有行字段与来源。 */
+export async function moveDroppedItemToActor(
   executor: Executor,
-  item: DropBagItemRow,
+  item: DroppedItemRow,
   actorId: string,
 ): Promise<void> {
   const existing = await findActorItemBySameIdentity(executor, actorId, item, item.id);
   if (existing) {
     assertStackableMerge(existing, item);
   }
-  await executor.delete(dropBagItems).where(eq(dropBagItems.id, item.id));
+  await executor.delete(droppedItems).where(eq(droppedItems.id, item.id));
   if (existing) {
     await executor
       .update(actorItems)
@@ -262,8 +262,8 @@ export async function moveDropBagItemToActor(
   await executor.insert(actorItems).values(copyItemValues(item, actorId));
 }
 
-/** 死亡宣布时把非装备类道具转入掉落背包；装备类留在原背包。 */
-export async function moveNonEquipmentItemsToDropBag(
+/** 死亡宣布时把非装备类道具转入掉落道具；装备类留在随身道具里。 */
+export async function moveNonEquipmentItemsToDroppedItems(
   executor: Executor,
   actorId: string,
 ): Promise<void> {
@@ -276,31 +276,34 @@ export async function moveNonEquipmentItemsToDropBag(
     if (isEquipmentKind(item.kind)) {
       continue;
     }
-    const existing = await findDropBagItemBySameIdentity(executor, actorId, item);
+    const existing = await findDroppedItemBySameIdentity(executor, actorId, item);
     if (existing) {
       assertStackableMerge(existing, item);
     }
     await executor.delete(actorItems).where(eq(actorItems.id, item.id));
     if (existing) {
       await executor
-        .update(dropBagItems)
+        .update(droppedItems)
         .set({ count: existing.count + item.count })
-        .where(eq(dropBagItems.id, existing.id));
+        .where(eq(droppedItems.id, existing.id));
       continue;
     }
-    await executor.insert(dropBagItems).values(copyItemValues(item, actorId));
+    await executor.insert(droppedItems).values(copyItemValues(item, actorId));
   }
 }
 
-/** 复活对账：把掉落背包里的全部道具并回原背包并清空掉落背包。 */
-export async function restoreDropBagToActor(executor: Executor, actorId: string): Promise<void> {
+/** 复活对账：把掉落道具全部并回随身道具，并清空掉落道具。 */
+export async function restoreDroppedItemsToActor(
+  executor: Executor,
+  actorId: string,
+): Promise<void> {
   const rows = await executor
     .select()
-    .from(dropBagItems)
-    .where(eq(dropBagItems.actorId, actorId))
-    .orderBy(asc(dropBagItems.seq));
+    .from(droppedItems)
+    .where(eq(droppedItems.actorId, actorId))
+    .orderBy(asc(droppedItems.seq));
   for (const item of rows) {
-    await moveDropBagItemToActor(executor, item, actorId);
+    await moveDroppedItemToActor(executor, item, actorId);
   }
 }
 
@@ -371,7 +374,7 @@ async function listGameItemDefinitions(
           .from(actors)
           .where(inArray(actors.stageId, stageIds));
   const actorIds = actorRows.map((actor) => actor.id);
-  const [actorItemRows, dropBagItemRows] =
+  const [actorItemRows, droppedItemRows] =
     actorIds.length === 0
       ? [[], []]
       : await Promise.all([
@@ -386,13 +389,13 @@ async function listGameItemDefinitions(
             .where(inArray(actorItems.actorId, actorIds)),
           executor
             .select({
-              key: dropBagItems.key,
-              name: dropBagItems.name,
-              kind: dropBagItems.kind,
-              components: dropBagItems.components,
+              key: droppedItems.key,
+              name: droppedItems.name,
+              kind: droppedItems.kind,
+              components: droppedItems.components,
             })
-            .from(dropBagItems)
-            .where(inArray(dropBagItems.actorId, actorIds)),
+            .from(droppedItems)
+            .where(inArray(droppedItems.actorId, actorIds)),
         ]);
   const stageItemRows =
     stageIds.length === 0
@@ -406,7 +409,7 @@ async function listGameItemDefinitions(
           })
           .from(stageItems)
           .where(inArray(stageItems.stageId, stageIds));
-  return collectItemDefinitions([...actorItemRows, ...dropBagItemRows, ...stageItemRows]);
+  return collectItemDefinitions([...actorItemRows, ...droppedItemRows, ...stageItemRows]);
 }
 
 /** 新写入的 key 与名字不能占用另一个已有道具定义；同 key 同名是同一份定义，可堆叠。 */
@@ -439,10 +442,10 @@ function assertItemDefinitionAvailable(
 }
 
 /**
- * 把死亡掉落的材料写进尸体掉落背包，返回实际写入或堆叠的名字；
+ * 把死亡掉落的材料写进尸体掉落道具，返回实际写入或堆叠的名字；
  * 运行时 key 与名字不得占用另一个已有道具定义。
  */
-export async function writeDropBagItems(
+export async function writeDroppedItems(
   executor: Executor,
   gameId: string,
   actorId: string,
@@ -462,18 +465,18 @@ export async function writeDropBagItems(
     if (draft.count > 1 && !isStackableKind(draft.kind)) {
       throw new GameError("invalid_action", `不可堆叠的道具 count 只能为 1: ${draft.kind}`);
     }
-    const existing = await findDropBagItemBySameIdentity(executor, actorId, { key });
+    const existing = await findDroppedItemBySameIdentity(executor, actorId, { key });
     if (existing) {
       assertStackableMerge(existing, draft);
       await executor
-        .update(dropBagItems)
+        .update(droppedItems)
         .set({ count: existing.count + draft.count })
-        .where(eq(dropBagItems.id, existing.id));
+        .where(eq(droppedItems.id, existing.id));
       written.push(existing.name);
       continue;
     }
     const itemId = randomUUID();
-    await executor.insert(dropBagItems).values({
+    await executor.insert(droppedItems).values({
       id: itemId,
       seq: await allocateEntitySeq(executor, gameId),
       actorId,

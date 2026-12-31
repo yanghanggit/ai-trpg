@@ -9,7 +9,7 @@ import {
   DialogueEventDialog,
   type EventDialogProps,
   GenericEventDialog,
-  InventoryEventDialog,
+  ItemsEventDialog,
   MovementEventDialog,
 } from "./EventDialogs";
 
@@ -18,7 +18,7 @@ const REGISTRY: Readonly<Record<EventCategory, ComponentType<EventDialogProps>>>
   dialogue: DialogueEventDialog,
   combat: CombatEventDialog,
   movement: MovementEventDialog,
-  inventory: InventoryEventDialog,
+  items: ItemsEventDialog,
   appearance: AppearanceEventDialog,
   death: DeathEventDialog,
   ambient: AmbientEventDialog,

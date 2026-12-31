@@ -8,7 +8,7 @@ import type { DeathSettlement } from "../game/kernel/death";
 import { loadActorById } from "../game/persistence/actors";
 import { markCorpseTaskDropped, markCorpseTaskFinished } from "../game/persistence/corpse-tasks";
 import { bumpGameVersion, lockGameRow } from "../game/persistence/games";
-import { type ItemDraft, writeDropBagItems } from "../game/persistence/items";
+import { type ItemDraft, writeDroppedItems } from "../game/persistence/items";
 import { JobCanceledError } from "../jobs/errors";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
@@ -107,7 +107,7 @@ export async function settleCorpsePhases(
 
   checkCancel();
   const drop = options.drop === undefined ? inferCorpseDrops : options.drop;
-  // `droppedAt` 已写：这一步做过了，补跑不再重写背包。
+  // `droppedAt` 已写：这一步做过了，补跑不再重写掉落道具。
   if (drop === null || task.droppedAt !== null) {
     return settlement;
   }
@@ -153,7 +153,7 @@ function isCanceled(error: unknown): boolean {
 }
 
 /**
- * 写掉落：材料写进尸体掉落背包，与版本号、`dropped_at` 在同一个事务里。
+ * 写掉落：材料写进尸体掉落道具，与版本号、`dropped_at` 在同一个事务里。
  *
  * 返回写进去的材料名；标记被抢走时返回 null，什么都不写。
  */
@@ -176,7 +176,7 @@ async function writeDrops(
     if (!(await markCorpseTaskDropped(tx, task.id, now))) {
       return null;
     }
-    const written = await writeDropBagItems(tx, gameId, task.actorId, items);
+    const written = await writeDroppedItems(tx, gameId, task.actorId, items);
     await bumpGameVersion(tx, gameId, now);
     return written;
   });

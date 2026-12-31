@@ -700,7 +700,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       stages: unknown[];
       actors: unknown[];
       actorItems: unknown[];
-      dropBagItems: unknown[];
+      droppedItems: unknown[];
       stageItems: unknown[];
     };
     expect(body.game.slug).toBe(SLUG);
@@ -708,7 +708,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
     expect(body.stages.length).toBeGreaterThan(0);
     expect(body.actors.length).toBeGreaterThan(0);
     expect(
-      body.actorItems.length + body.dropBagItems.length + body.stageItems.length,
+      body.actorItems.length + body.droppedItems.length + body.stageItems.length,
     ).toBeGreaterThan(0);
     // 运行时状态不在这里：它每天都在长，不该混进这份可以通读的原文。
     expect(body).not.toHaveProperty("messages");

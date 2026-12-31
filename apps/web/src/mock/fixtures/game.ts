@@ -173,7 +173,7 @@ export const gameRounds: Record<string, Record<string, Round | null>> = {
       { actorId: "w1", actorName: "温娜", acted: true },
       { actorId: "g1", actorName: "戈特" },
     ]),
-    // 行囊塞满沿用同一轮：手牌多，回合与播放键不变。
+    // 随身道具塞满沿用同一轮：手牌多，回合与播放键不变。
     packed: roundFixture("o-inn-packed", [
       { actorId: "t1", actorName: "无名旅人", control: "player", acted: true },
       { actorId: "w1", actorName: "温娜" },

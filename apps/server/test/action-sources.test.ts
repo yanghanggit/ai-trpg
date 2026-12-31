@@ -312,7 +312,7 @@ describe.skipIf(!testDatabaseUrl)("unarmed action options", () => {
               ...actor,
               equipment: {},
               actions: actor.actions.filter((action) => action !== "brawl"),
-              inventory: actor.inventory.filter((item) => item.kind !== "weapon"),
+              items: actor.items.filter((item) => item.kind !== "weapon"),
             }
           : actor,
       ),
@@ -363,7 +363,7 @@ describe.skipIf(!testDatabaseUrl)("unarmed action options", () => {
           ? {
               ...actor,
               equipment: { ...actor.equipment, weapon: "test-hammer" },
-              inventory: [...actor.inventory.filter((item) => item.kind !== "weapon"), hammer],
+              items: [...actor.items.filter((item) => item.kind !== "weapon"), hammer],
             }
           : actor,
       ),

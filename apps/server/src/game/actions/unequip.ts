@@ -23,7 +23,7 @@ export function buildUnequipTool(wornItems: readonly ItemChoice[]): ToolDefiniti
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.unequip,
-      description: "脱下身上穿着的道具：一次可以给多件。脱下的道具仍留在背包里。",
+      description: "脱下身上穿着的道具：一次可以给多件。脱下的道具仍留在随身道具里。",
       parameters: {
         type: "object",
         properties: {

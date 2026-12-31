@@ -23,7 +23,7 @@ export function buildStealTool(targetSignatureSeqs: readonly SignatureSeq[]): To
     function: {
       name: ACTION_TOOL_NAMES.steal,
       description:
-        "把一次窃取加入计划：从同舞台的活人身上取走一件背包里的道具，拿不走目标穿戴中的东西。动手一定留下痕迹，目标会察觉。尸体不能偷，用 loot。",
+        "把一次窃取加入计划：从同舞台的活人身上取走一件随身携带的道具，拿不走目标穿戴中的东西。动手一定留下痕迹，目标会察觉。尸体不能偷，用 loot。",
       parameters: {
         type: "object",
         properties: {

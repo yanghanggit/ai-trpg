@@ -13,7 +13,7 @@ export type DeathSettlement = {
   conditionFailure?: string;
   /** 死亡已宣布、但尸体外观快照没推成的原因；按设计放着不管。 */
   corpseAppearanceFailure?: string;
-  /** 这次死亡掉落写进掉落背包的材料名；靠 `loot` 取走。 */
+  /** 这次死亡掉落写进掉落道具的材料名；靠 `loot` 取走。 */
   dropped: string[];
   /** 宣布成功但掉落没跑成、或返回物不合法的原因；按设计放着不管。 */
   dropFailure?: string;

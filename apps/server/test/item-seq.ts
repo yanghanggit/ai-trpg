@@ -18,7 +18,7 @@ export async function actorItemSeq(
   return item.seq;
 }
 
-export async function dropBagItemSeq(
+export async function droppedItemSeq(
   db: Database,
   gameRef: string,
   actorName: string,
@@ -28,9 +28,9 @@ export async function dropBagItemSeq(
   const actor = state.world.stages
     .flatMap((stage) => stage.actors)
     .find((candidate) => candidate.name === actorName);
-  const item = actor?.dropBagItems.find((candidate) => candidate.name === itemName);
+  const item = actor?.droppedItems.find((candidate) => candidate.name === itemName);
   if (!item) {
-    throw new Error(`${actorName} 的掉落背包没有道具 ${itemName}`);
+    throw new Error(`${actorName} 的掉落道具里没有 ${itemName}`);
   }
   return item.seq;
 }

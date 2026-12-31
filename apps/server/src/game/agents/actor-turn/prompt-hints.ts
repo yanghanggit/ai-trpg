@@ -77,7 +77,7 @@ const movementHint: Hint = (context) => {
 };
 
 // 查看与窃取各占一次行动且都会留痕：这里只说先后，代价写在工具描述里。
-// 尸体掉落背包随当前环境展开，搜刮不需要先查看。
+// 尸体掉落道具随当前环境展开，搜刮不需要先查看。
 const inspectHint: Hint = (context) => {
   const canSteal = context.allowed.includes("steal");
   const canLoot = context.allowed.includes("loot");
@@ -87,11 +87,11 @@ const inspectHint: Hint = (context) => {
   const parts: string[] = [];
   if (canSteal) {
     parts.push(
-      `不知道对方原背包里有什么、或者记不准道具序号时，先 ${ACTION_TOOL_NAMES.inspect} 看清，下个回合再取。`,
+      `不知道对方随身携带什么、或者记不准道具序号时，先 ${ACTION_TOOL_NAMES.inspect} 看清，下个回合再取。`,
     );
   }
   if (canLoot) {
-    parts.push("尸体的掉落背包在当前环境里直接列出，搜刮不必先查看。");
+    parts.push("尸体的掉落道具在当前环境里直接列出，搜刮不必先查看。");
   }
   parts.push("查看会惊动目标，别当成免费的侦察。");
   return parts.join("");

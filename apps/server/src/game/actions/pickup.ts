@@ -20,7 +20,7 @@ export function buildPickupTool(availableItems: readonly ItemChoice[] = []): Too
     function: {
       name: ACTION_TOOL_NAMES.pickup,
       description:
-        "把一次拾取加入计划：从当前舞台的区域或通路上取下一件非布景道具，放进自己的背包。",
+        "把一次拾取加入计划：从当前舞台的区域或通路上取下一件非布景道具，放进自己的随身道具里。",
       parameters: {
         type: "object",
         properties: {

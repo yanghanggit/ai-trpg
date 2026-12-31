@@ -21,7 +21,7 @@ export type CorpseTaskState = {
   /** 致死动作种类：收尾按它还原死因；没有直接杀人动作时为 null。 */
   cause: string | null;
   status: CorpseTaskStatus;
-  /** 掉落写进背包的时刻；null 表示还没写。 */
+  /** 掉落写进掉落道具的时刻；null 表示还没写。 */
   droppedAt: string | null;
   finishedAt: string | null;
   error: string | null;

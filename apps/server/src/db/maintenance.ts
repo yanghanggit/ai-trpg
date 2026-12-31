@@ -25,7 +25,7 @@ export const DOMAIN_TABLES = [
   "appearances",
   "actor_conditions",
   "actor_items",
-  "drop_bag_items",
+  "dropped_items",
   "stage_items",
   "stage_visits",
   "actor_signatures",

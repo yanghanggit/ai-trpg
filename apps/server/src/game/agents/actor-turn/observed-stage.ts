@@ -8,8 +8,8 @@
 import type { ActorWithStage } from "../../actor-state/locate";
 import { sealedVisitedStagesForActor, visitedStageIds } from "../../actor-state/visit";
 import {
-  describeDropBagIndexItems,
-  describeDropBagItems,
+  describeDroppedIndexItems,
+  describeDroppedItems,
   describeEquipmentBrief,
 } from "../../item-state/describe";
 import type { ActorState } from "../../kernel/actor-state";
@@ -62,9 +62,9 @@ function indexLabel(actor: ActorState, address: AddressLookup): string {
 }
 
 /**
- * 同舞台角色名单索引：环境段用，只给指认与掉落背包索引。
+ * 同舞台角色名单索引：环境段用，只给指认与掉落道具索引。
  *
- * 可见性由调用方过滤；外观、穿戴与掉落背包明细留给 `look_stage` 的角色定点查询。
+ * 可见性由调用方过滤；外观、穿戴与掉落道具明细留给 `look_stage` 的角色定点查询。
  */
 export function describeActorRosterIndex(
   actors: readonly ActorState[],
@@ -77,13 +77,13 @@ export function describeActorRosterIndex(
     .map((actor) => {
       const dead = isAlive(actor) ? "" : "（已死亡）";
       const line = `目标序号 ${actor.signature.seq}｜${indexLabel(actor, address)}${dead}`;
-      const dropBag = isAlive(actor) ? "" : describeDropBagIndexItems(actor.dropBagItems);
-      return dropBag.length === 0 ? line : `${line}\n${dropBag}`;
+      const dropped = isAlive(actor) ? "" : describeDroppedIndexItems(actor.droppedItems);
+      return dropped.length === 0 ? line : `${line}\n${dropped}`;
     })
     .join("\n");
 }
 
-/** 同舞台角色细节：`look_stage` 角色定点查询用，带外观、可见穿戴与尸体掉落背包明细。 */
+/** 同舞台角色细节：`look_stage` 角色定点查询用，带外观、可见穿戴与尸体掉落道具明细。 */
 export function describeActorRosterDetail(
   actors: readonly ActorState[],
   address: AddressLookup,
@@ -96,13 +96,13 @@ export function describeActorRosterDetail(
       const worn = describeEquipmentBrief(actor);
       const dead = isAlive(actor) ? "" : "（已死亡）";
       const line = `目标序号 ${actor.signature.seq}｜${refOf(address(actor.id))}${dead}${worn.length === 0 ? "" : `｜${worn}`}`;
-      const dropBag = isAlive(actor) ? "" : describeDropBagItems(actor.dropBagItems);
-      return dropBag.length === 0 ? line : `${line}\n${dropBag}`;
+      const dropped = isAlive(actor) ? "" : describeDroppedItems(actor.droppedItems);
+      return dropped.length === 0 ? line : `${line}\n${dropped}`;
     })
     .join("\n");
 }
 
-/** 当前舞台上这个 actor 可见的道具：区域/通路挂载物加可见尸体的掉落背包。 */
+/** 当前舞台上这个 actor 可见的道具：区域/通路挂载物加可见尸体的掉落道具。 */
 export function visibleStageItemsForActor(
   current: ActorWithStage,
   others: readonly ActorState[],
@@ -110,7 +110,7 @@ export function visibleStageItemsForActor(
   return [
     ...current.stage.zones.flatMap((zone) => zone.items),
     ...current.stage.gates.flatMap((gate) => gate.items),
-    ...others.flatMap((actor) => (isAlive(actor) ? [] : actor.dropBagItems)),
+    ...others.flatMap((actor) => (isAlive(actor) ? [] : actor.droppedItems)),
   ];
 }
 

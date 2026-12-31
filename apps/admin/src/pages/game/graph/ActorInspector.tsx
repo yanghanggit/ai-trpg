@@ -108,7 +108,7 @@ export default function ActorInspector({ actor, entry, onItemClick }: Props) {
         })}
       </ul>
 
-      <h4>道具</h4>
+      <h4>随身道具</h4>
       {actor.items.length === 0 ? (
         <p className="muted">身上没有东西。</p>
       ) : (
@@ -130,11 +130,11 @@ export default function ActorInspector({ actor, entry, onItemClick }: Props) {
         </ul>
       )}
 
-      {actor.dropBagItems.length === 0 ? null : (
+      {actor.droppedItems.length === 0 ? null : (
         <>
-          <h4>掉落背包</h4>
+          <h4>掉落道具</h4>
           <ul className="inspector__list">
-            {actor.dropBagItems.map((item) => {
+            {actor.droppedItems.map((item) => {
               const name = text(item, "name") || "(无名)";
               return (
                 <li key={text(item, "id") || text(item, "key") || name}>

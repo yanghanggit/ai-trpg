@@ -193,7 +193,7 @@ export const BROKEN_BRIDGE_INN: Script = {
       },
       hp: 18,
       stats: { maxHp: 18, strength: 10, wisdom: 8, agility: 3, damage: 0, block: 0 },
-      inventory: [],
+      items: [],
       // 三个人都会公开说话、耳语、向全屋宣告；没有武器，肉搏只作退路。
       actions: ["say", "whisper", "announce", "wait", "brawl"],
     },
@@ -230,7 +230,7 @@ export const BROKEN_BRIDGE_INN: Script = {
           duration: 3,
         },
       ],
-      inventory: [],
+      items: [],
       actions: ["say", "whisper", "announce", "wait", "brawl"],
     },
     {
@@ -264,7 +264,7 @@ export const BROKEN_BRIDGE_INN: Script = {
       },
       // 护甲、围巾参与外观，骨符不参与。
       // 武器只有一件、也不上身：它用来验证武器槽与「挥击由穿戴着的那件借出」。
-      inventory: [
+      items: [
         {
           key: "old-cloak",
           name: "旧斗篷",

@@ -4,11 +4,11 @@ import { GameError } from "../errors";
 import type { LootAction } from "../kernel/actor-action";
 import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
 import type { SignatureSeq } from "../kernel/addressing/refs";
-import { assertNotSelf, isAlive, listDropBagItems } from "../lookup";
+import { assertNotSelf, isAlive, listDroppedItems } from "../lookup";
 import { appendItemObservations } from "../observations/broadcast";
 import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
-import { moveDropBagItemToActor } from "../persistence/items";
+import { moveDroppedItemToActor } from "../persistence/items";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import { parseItemSeqList } from "./item-seqs";
 import { itemSeqListSchema } from "./item-targets";
@@ -17,8 +17,8 @@ import { ACTION_TOOL_NAMES } from "./tool-names";
 import type { ResolvedLoot } from "./types";
 
 /**
- * 搜刮尸体：只能从尸体的掉落背包里取物，同舞台、公开，与活人的 `steal` 分工。
- * 装备类留在原背包，不在这条通道上；不传道具序号即搬空掉落背包。
+ * 搜刮尸体：只能从尸体的掉落道具里取物，同舞台、公开，与活人的 `steal` 分工。
+ * 装备类留在随身道具里，不在这条通道上；不传道具序号即搬空掉落道具。
  */
 export function buildLootTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {
   return {
@@ -26,14 +26,14 @@ export function buildLootTool(targetSignatureSeqs: readonly SignatureSeq[]): Too
     function: {
       name: ACTION_TOOL_NAMES.loot,
       description:
-        "把一次搜刮加入计划：从同舞台尸体的掉落背包里取走道具，在场的人都看得见。省略 itemSeqs 就取走掉落背包全部。只能对尸体，活人用 steal。",
+        "把一次搜刮加入计划：从同舞台尸体的掉落道具里取走道具，在场的人都看得见。省略 itemSeqs 就取走全部掉落道具。只能对尸体，活人用 steal。",
       parameters: {
         type: "object",
         properties: {
           targetSignatureSeq: targetSeqSchema(targetSignatureSeqs, "被搜刮的同舞台尸体的目标序号"),
           itemSeqs: itemSeqListSchema(
             [],
-            "要取走的道具序号列表；省略或留空表示把尸体掉落背包里的道具全拿走，按列表顺序结算",
+            "要取走的道具序号列表；省略或留空表示把尸体的掉落道具全拿走，按列表顺序结算",
             { minItems: 1 },
           ),
         },
@@ -68,11 +68,11 @@ export async function resolveLoot(
   if (isAlive(target)) {
     throw new GameError("invalid_action", `${target.name}还活着，搜刮只对尸体；活人用 steal`);
   }
-  const owned = await listDropBagItems(executor, target.id);
+  const owned = await listDroppedItems(executor, target.id);
   const bySeq = new Map(owned.map((row) => [row.seq, row] as const));
   if (action.itemSeqs === undefined) {
     if (owned.length === 0) {
-      throw new GameError("invalid_action", `${target.name}的掉落背包里没有可搜刮的道具`);
+      throw new GameError("invalid_action", `${target.name}的掉落道具里没有可搜刮的道具`);
     }
     return { kind: "loot", action, stage, target, items: owned };
   }
@@ -80,14 +80,14 @@ export async function resolveLoot(
   if (missing.length > 0) {
     throw new GameError(
       "invalid_action",
-      `${target.name}的掉落背包里没有这些道具序号: ${missing.join("、")}`,
+      `${target.name}的掉落道具里没有这些道具序号: ${missing.join("、")}`,
     );
   }
   const items = action.itemSeqs.map((seq) => {
     const item = bySeq.get(seq);
     if (!item) {
       // 上面已整批校验过，这里只防同一事务里被写走。
-      throw new GameError("invalid_action", `${target.name}的掉落背包里没有这件道具序号: ${seq}`);
+      throw new GameError("invalid_action", `${target.name}的掉落道具里没有这件道具序号: ${seq}`);
     }
     return item;
   });
@@ -106,9 +106,9 @@ export async function applyLoot(
   const corpse = { id: resolved.target.id, name: resolved.target.name };
   const itemNames = resolved.items.map((item) => item.name);
 
-  // 只从掉落背包搬行：装备类不在掉落背包里，尸体穿戴槽不需要动。
+  // 只从掉落道具搬行：装备类不在掉落道具里，尸体穿戴槽不需要动。
   for (const item of resolved.items) {
-    await moveDropBagItemToActor(executor, item, looter.id);
+    await moveDroppedItemToActor(executor, item, looter.id);
   }
 
   // 搜刮是公开行为：与 pickup 同级，不沿用 steal 的私密可见性。

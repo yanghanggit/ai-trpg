@@ -274,7 +274,7 @@ const ITEM_WORLD = {
   ...TEST_WORLD,
   // 这一组只验道具流转：没有通道，门闩就是普通区域，道具挂在它上面才是合法的。
   passages: [],
-  // 窃取用例针对背包里那盏提灯：先把它从穿戴槽里取下来，穿戴中的东西本来就不该能被偷。
+  // 窃取用例针对随身道具里那盏提灯：先把它从穿戴槽里取下来，穿戴中的东西本来就不该能被偷。
   actors: TEST_WORLD.actors.map((actor) =>
     actor.name === "提灯修士" ? { ...actor, equipment: {} } : actor,
   ),
@@ -324,7 +324,7 @@ const KEEPER_ACTOR = TEST_WORLD.actors.find((actor) => actor.name === "守烬人
 if (!GATE_STAGE || !KEEPER_ACTOR) {
   throw new Error("测试世界缺少灰烬门廊或守烬人");
 }
-const TEST_BLADE = KEEPER_ACTOR.inventory.find((item) => item.name === "裂齿短刃");
+const TEST_BLADE = KEEPER_ACTOR.items.find((item) => item.name === "裂齿短刃");
 if (!TEST_BLADE) {
   throw new Error("测试世界缺少裂齿短刃");
 }
@@ -368,7 +368,7 @@ const withAgility = (world: World, name: string, agility: number): World => ({
 const SECOND_BLADE_WORLD = {
   ...ITEM_WORLD,
   actors: ITEM_WORLD.actors.map((actor) =>
-    actor.name === "提灯修士" ? { ...actor, inventory: [...actor.inventory, SECOND_BLADE] } : actor,
+    actor.name === "提灯修士" ? { ...actor, items: [...actor.items, SECOND_BLADE] } : actor,
   ),
 };
 
@@ -379,8 +379,8 @@ const STACK_WORLD = {
     if (actor.name === "守烬人") {
       return {
         ...actor,
-        inventory: [
-          ...actor.inventory,
+        items: [
+          ...actor.items,
           {
             key: "dried-herb",
             name: "干药草",
@@ -401,8 +401,8 @@ const STACK_WORLD = {
     if (actor.name === "提灯修士") {
       return {
         ...actor,
-        inventory: [
-          ...actor.inventory,
+        items: [
+          ...actor.items,
           {
             key: "dried-herb-copy",
             name: "修士的干药草",
@@ -456,7 +456,7 @@ const WEAPON_WORLD = {
           ...actor,
           equipment: { armor: "lead-lantern" },
           // 目标只靠护甲格挡：把提灯的格挡设为 5，验证装备终值计入。
-          inventory: actor.inventory.map((item) =>
+          items: actor.items.map((item) =>
             item.name === "铅封提灯" ? { ...item, stats: { ...item.stats, block: 5 } } : item,
           ),
         }
@@ -492,7 +492,7 @@ const AFFIX_WORLD = {
     actor.name === "守烬人"
       ? {
           ...actor,
-          inventory: actor.inventory.map((item) =>
+          items: actor.items.map((item) =>
             item.name === "裂齿短刃"
               ? {
                   ...item,
@@ -588,7 +588,7 @@ const SEALED_WORLD: World = {
       ...KEEPER_ACTOR,
       stageKey: "gate",
       equipment: {},
-      inventory: [
+      items: [
         {
           key: "sealed-key",
           name: SEALED_KEY_NAME,
@@ -829,7 +829,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
   it("inspects with a trace, and leaves the list to the inspector", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "查看行囊测试局",
+      name: "查看随身道具测试局",
       world: ARMORED_MONK_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
@@ -900,7 +900,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).toBe(true);
   });
 
-  it("inspects a corpse's original backpack only", async () => {
+  it("inspects a corpse's own items only", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "查看尸体测试局",
@@ -922,13 +922,13 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         .join("\n") ?? "";
     expect(feedback).toContain("你查看了提灯修士随身携带的东西");
     expect(feedback).toContain("铅封提灯");
-    expect(feedback).not.toContain("掉落背包");
+    expect(feedback).not.toContain("掉落道具");
   });
 
-  it("keeps living actors' original backpacks out of the current environment", async () => {
+  it("keeps living actors' own items out of the current environment", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
-      name: "活人原背包观察测试局",
+      name: "活人随身道具观察测试局",
       world: STACK_WORLD,
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
@@ -941,7 +941,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
 
     const input = buildActorTurnInput(state, { actor: keeper, stage: gate });
     expect(input).not.toContain("修士的干药草");
-    expect(input).not.toContain("掉落背包：");
+    expect(input).not.toContain("掉落道具：");
     const others = gate.actors.filter((actor) => actor.id !== keeper.id);
     const look = describeStageForActor(
       state,
@@ -949,7 +949,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       { actorSeqs: others.map((actor) => signatureSeqOf(actor.signature.seq)), itemSeqs: [] },
     );
     expect(look).not.toContain("修士的干药草");
-    expect(look).not.toContain("掉落背包：");
+    expect(look).not.toContain("掉落道具：");
     // 舞台有可见角色时，越界的序号直接拒绝。
     expect(() =>
       describeStageForActor(
@@ -960,7 +960,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).toThrow("不在当前舞台可见角色里");
   });
 
-  it("死亡宣布把非装备类转入掉落背包，复活对账时全部并回原背包", async () => {
+  it("死亡宣布把非装备类转入掉落道具，复活对账时全部并回随身道具里", async () => {
     const world = {
       ...ITEM_WORLD,
       actors: ITEM_WORLD.actors.map((actor) =>
@@ -970,8 +970,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
               hp: 0,
               status: "dead" as const,
               equipment: { armor: "lead-lantern" },
-              inventory: [
-                ...actor.inventory,
+              items: [
+                ...actor.items,
                 {
                   key: "ash-token",
                   name: "灰烬符牌",
@@ -1022,18 +1022,18 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       throw new Error("缺少灰烬门廊夹具");
     }
     expect(dead.items.map((item) => item.name).sort()).toEqual(["备用斗篷", "铅封提灯"]);
-    expect(dead.dropBagItems.map((item) => item.name).sort()).toEqual([
+    expect(dead.droppedItems.map((item) => item.name).sort()).toEqual([
       "半块干粮",
       "灰烬符牌",
       "灰烬骨片",
     ]);
     expect(dead.equipment.armor).toBe(dead.items.find((item) => item.name === "铅封提灯")?.seq);
 
-    // 环境段只列掉落背包索引（名字类加序号与数量），明细由 look_stage 展开；
-    // 原背包里的备用斗篷不在其中。
+    // 环境段只列掉落道具索引（名字类加序号与数量），明细由 look_stage 展开；
+    // 随身道具里的备用斗篷不在其中。
     const observation = buildActorTurnInput(state, { actor: keeper, stage: gate });
     expect(observation).toMatch(/提灯修士.*（已死亡）/);
-    expect(observation).toContain("掉落背包：");
+    expect(observation).toContain("掉落道具：");
     expect(observation).toMatch(/灰烬符牌（道具序号 \d+，特殊道具，count 1）/);
     expect(observation).toContain("半块干粮");
     expect(observation).toMatch(/灰烬骨片（道具序号 \d+，材料，count 1）/);
@@ -1044,12 +1044,12 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       { actor: keeper, stage: gate },
       { actorSeqs: [signatureSeqOf(dead.signature.seq)], itemSeqs: [] },
     );
-    expect(look).toContain("掉落背包：");
+    expect(look).toContain("掉落道具：");
     expect(look).toContain("灰烬符牌");
     expect(look).toContain("外观：一块被烟熏黑的铜牌。");
     expect(look).not.toContain("备用斗篷");
 
-    // 查看尸体只列原背包，不再重复掉落背包。
+    // 查看尸体只列随身道具，不再重复掉落道具。
     const inspected = await playerTurn(handle.db, created.game.slug, "守烬人", {
       kind: "inspect",
       target: "提灯修士",
@@ -1063,10 +1063,10 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         .join("\n") ?? "";
     expect(feedback).toContain("铅封提灯");
     expect(feedback).toContain("备用斗篷");
-    expect(feedback).not.toContain("掉落背包");
+    expect(feedback).not.toContain("掉落道具");
     expect(feedback).not.toContain("灰烬符牌");
 
-    // 隐匿的尸体连同掉落背包都不进旁人名单。
+    // 隐匿的尸体连同掉落道具都不进旁人名单。
     const monkId = dead.id;
     await handle.db.update(actors).set({ concealed: true }).where(eq(actors.id, monkId));
     const hidden = await getGameState(handle.db, created.game.slug);
@@ -1082,14 +1082,14 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(concealedObservation).not.toContain("提灯修士");
     expect(concealedObservation).not.toContain("灰烬符牌");
 
-    // 复活对账把掉落背包里的全部道具并回原背包，掉落背包清空。
+    // 复活对账把掉落道具里的全部道具并回随身道具里，掉落道具清空。
     await handle.db.update(actors).set({ hp: 5, concealed: false }).where(eq(actors.id, monkId));
     await declareDeaths(handle.db, created.game.slug, { openTasks: false });
     const revived = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
     expect(revived?.hp).toBe(5);
-    expect(revived?.dropBagItems).toEqual([]);
+    expect(revived?.droppedItems).toEqual([]);
     expect(revived?.items.map((item) => item.name).sort()).toEqual([
       "半块干粮",
       "备用斗篷",
@@ -1134,7 +1134,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).rejects.toThrow("拿不走已装备的道具");
   });
 
-  it("loot 只读掉落背包，不碰尸体原背包里的装备", async () => {
+  it("loot 只读掉落道具，不碰尸体掉落道具里的装备", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "尸体装备不可搜刮测试局",
@@ -1143,7 +1143,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     await declareDeaths(handle.db, created.game.slug, { openTasks: false });
 
-    // 装备类留在原背包，不进入掉落背包；点名原背包里的装备也搜不到。
+    // 装备类留在随身道具里，不进入掉落道具；点名随身道具里的装备也搜不到。
     const armorSeq = await actorItemSeq(handle.db, created.game.slug, "提灯修士", "铅封提灯");
     await expect(
       playerTurn(handle.db, created.game.slug, "守烬人", {
@@ -1151,21 +1151,21 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         target: "提灯修士",
         items: [armorSeq],
       }),
-    ).rejects.toThrow(`掉落背包里没有这些道具: ${armorSeq}`);
+    ).rejects.toThrow(`掉落道具里没有这些道具: ${armorSeq}`);
     await expect(
       playerTurn(handle.db, created.game.slug, "守烬人", { kind: "loot", target: "提灯修士" }),
-    ).rejects.toThrow("掉落背包里没有可搜刮的道具");
+    ).rejects.toThrow("掉落道具里没有可搜刮的道具");
 
     const state = await getGameState(handle.db, created.game.slug);
     const actors = state.world.stages.flatMap((stage) => stage.actors);
     const monk = actors.find((actor) => actor.name === "提灯修士");
     expect(monk?.items.map((item) => item.name)).toContain("铅封提灯");
-    expect(monk?.dropBagItems).toEqual([]);
+    expect(monk?.droppedItems).toEqual([]);
     expect(monk?.equipment.armor).toBe(monk?.items.find((item) => item.name === "铅封提灯")?.seq);
     expect(state.messages.some((message) => message.kind === "loot")).toBe(false);
   });
 
-  it("loots the whole drop bag when itemNames is omitted", async () => {
+  it("loots all dropped items when itemNames is omitted", async () => {
     const world = {
       ...ITEM_WORLD,
       actors: ITEM_WORLD.actors.map((actor) =>
@@ -1175,8 +1175,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
               hp: 0,
               status: "dead" as const,
               equipment: { armor: "lead-lantern" },
-              inventory: [
-                ...actor.inventory,
+              items: [
+                ...actor.items,
                 {
                   key: "field-ration",
                   name: "半块干粮",
@@ -1202,7 +1202,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       target: "提灯修士",
     });
     expect(looted.ok).toBe(true);
-    // 不点名 = 搜刮掉落背包全部：计划里不带 itemNames，由解析期展开。
+    // 不点名 = 搜刮掉落道具全部：计划里不带 itemNames，由解析期展开。
     expect(looted.plan?.actions[0]).toEqual({
       kind: "loot",
       targetSignatureSeq: expect.any(Number),
@@ -1212,11 +1212,11 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const actors = state.world.stages.flatMap((stage) => stage.actors);
     const keeper = actors.find((actor) => actor.name === "守烬人");
     const corpse = actors.find((actor) => actor.name === "提灯修士");
-    // 干粮转入掉落背包后被搬走；装备类提灯留在原背包不跟着走。
+    // 干粮转入掉落道具后被搬走；装备类提灯留在随身道具里不跟着走。
     expect(keeper?.items.map((item) => item.name)).toContain("半块干粮");
     expect(keeper?.items.map((item) => item.name)).not.toContain("铅封提灯");
     expect(corpse?.items.map((item) => item.name)).toEqual(["铅封提灯"]);
-    expect(corpse?.dropBagItems).toEqual([]);
+    expect(corpse?.droppedItems).toEqual([]);
     // 没有搬走，穿戴槽就照旧。
     expect(corpse?.equipment.armor).toBe(
       corpse?.items.find((item) => item.name === "铅封提灯")?.seq,
@@ -1242,7 +1242,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         target: "提灯修士",
         items: [999],
       }),
-    ).rejects.toThrow("掉落背包里没有这些道具: 999");
+    ).rejects.toThrow("掉落道具里没有这些道具: 999");
   });
 
   it("keeps steal and loot apart by target: corpses are not stealable", async () => {
@@ -1947,7 +1947,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: actor.inventory.map((item) =>
+              items: actor.items.map((item) =>
                 item.name === "裂齿短刃"
                   ? {
                       ...item,
@@ -2005,7 +2005,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: actor.inventory.map((item) =>
+              items: actor.items.map((item) =>
                 item.name === "裂齿短刃"
                   ? {
                       ...item,
@@ -2119,7 +2119,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
 
-    // 没有空手分支：武器槽为空就是错误，背包里的裂齿短刃不会顶替。
+    // 没有空手分支：武器槽为空就是错误，随身道具里的裂齿短刃不会顶替。
     await expect(
       playerTurn(handle.db, created.game.slug, "守烬人", { kind: "strike", target: "提灯修士" }),
     ).rejects.toThrow("不能使用动作: strike");
@@ -2138,7 +2138,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: actor.inventory.map((item) => ({ ...item, actions: [] })),
+              items: actor.items.map((item) => ({ ...item, actions: [] })),
             }
           : actor,
       ),
@@ -2249,7 +2249,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
           ? {
               ...actor,
               equipment: {},
-              inventory: [...actor.inventory, SECOND_BLADE],
+              items: [...actor.items, SECOND_BLADE],
             }
           : actor,
       ),
@@ -2361,8 +2361,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: [
-                ...actor.inventory,
+              items: [
+                ...actor.items,
                 {
                   key: "relic-box",
                   name: "骨制遗物",
@@ -2506,7 +2506,7 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     ).toBe(true);
   });
 
-  it("picks up a stage item into the actor inventory", async () => {
+  it("picks up a stage item into the actor items", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "拾取测试局",

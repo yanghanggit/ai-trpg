@@ -125,7 +125,7 @@ describe("action tools", () => {
       "targetSignatureSeq",
       "itemSeq",
     ]);
-    // 查看行囊只有一个目标参数，对象是谁由参数名说明。
+    // 查看随身道具只有一个目标参数，对象是谁由参数名说明。
     expect(buildInspectTool(targets).function.parameters.required).toEqual(["targetSignatureSeq"]);
     // 搜刮的 itemSeqs 是可选的：不传就是搬空尸体。
     expect(buildLootTool(targets).function.parameters.required).toEqual(["targetSignatureSeq"]);
@@ -532,7 +532,7 @@ describe("read-only descriptions", () => {
       statusEffects: [],
       knowledgeAccess: [],
       actions: ["say", "whisper", "announce", "move", "wait", "give", "pickup"] as const,
-      dropBagItems: [],
+      droppedItems: [],
       items: [
         {
           id: "item-1",
@@ -624,7 +624,7 @@ describe("read-only descriptions", () => {
     );
 
     // 组合树不进入文本投影：清单里只有道具本身的标签与读数。
-    const bag = {
+    const items = {
       ...actor,
       items: [
         ...actor.items,
@@ -653,9 +653,9 @@ describe("read-only descriptions", () => {
         },
       ],
     };
-    expect(describeItems(bag)).toContain("灰烬骨片（道具序号 3，材料，count 2）");
-    expect(describeItems(bag)).not.toContain("灰烬薄片");
-    expect(describeItems(bag)).not.toContain("源自");
+    expect(describeItems(items)).toContain("灰烬骨片（道具序号 3，材料，count 2）");
+    expect(describeItems(items)).not.toContain("灰烬薄片");
+    expect(describeItems(items)).not.toContain("源自");
   });
 
   it("explains what an item's actions do, including unequipped and held capabilities", () => {

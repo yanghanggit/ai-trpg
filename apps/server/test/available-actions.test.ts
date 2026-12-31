@@ -59,7 +59,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
                 "equip",
                 "unequip",
               ] as const,
-              inventory: actor.inventory.filter((item) => item.kind === "armor"),
+              items: actor.items.filter((item) => item.kind === "armor"),
             }
           : actor,
       ),
@@ -86,7 +86,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     expect(equip).toEqual({
       kind: "equip",
       name: "穿上",
-      summary: "穿上背包里的一件道具，同槽那件被换下",
+      summary: "穿上一件随身道具，同槽那件被换下",
       source: { kind: "innate" },
       maxTargets: 1,
     });
@@ -166,7 +166,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
           ? {
               ...actor,
               equipment: { ...actor.equipment, weapon: "test-hammer" },
-              inventory: [...actor.inventory, hammer],
+              items: [...actor.items, hammer],
             }
           : actor,
       ),
@@ -226,8 +226,8 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
         actor.name === "守烬人"
           ? {
               ...actor,
-              inventory: [
-                ...actor.inventory.map((item) =>
+              items: [
+                ...actor.items.map((item) =>
                   item.key === "cracked-blade"
                     ? { ...item, affixes: { strike: item.affixes?.strike } }
                     : item,

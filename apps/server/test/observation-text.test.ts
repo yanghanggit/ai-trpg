@@ -271,7 +271,7 @@ describe("item observations", () => {
     expect(bystander.metadata.targetActorId).toBe(OTHER.id);
   });
 
-  it("查看行囊只写「有人在看」，清单不进观察", () => {
+  it("查看随身道具只写「有人在看」，清单不进观察", () => {
     const observation = { actor: ACTOR, target: OTHER, concealed: false };
     expect(renderInspect(STAGE, observation, "actor-3").content).toBe(
       withAppearances(

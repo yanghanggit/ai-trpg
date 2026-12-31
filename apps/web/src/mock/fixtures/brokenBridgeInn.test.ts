@@ -104,14 +104,14 @@ describe("断桥客栈 fixture", () => {
     expect(same.names.map((entry) => entry.name)).toEqual(["客人", "客人"]);
   });
 
-  it("换装改外观与穿戴读数，背包一件不少", () => {
+  it("换装改外观与穿戴读数，随身道具一件不少", () => {
     const changed = innFixtures.changed;
     const wornIn = (items: typeof view.viewer.items) =>
       items.filter((item) => item.wornSlot !== undefined).map((item) => item.name);
 
     expect(changed.viewer.appearance).not.toBe(view.viewer.appearance);
     expect(changed.game.version).toBeGreaterThan(view.game.version);
-    // 穿着的仍在背包里：换装换的是「穿在哪」，不是东西在不在这。
+    // 穿着的仍在随身道具里：换装换的是「穿在哪」，不是东西在不在这。
     expect(changed.viewer.items).toHaveLength(5);
     expect(changed.viewer.items.map((item) => item.name)).toEqual(
       view.viewer.items.map((item) => item.name),
@@ -120,7 +120,7 @@ describe("断桥客栈 fixture", () => {
     expect(wornIn(changed.viewer.items)).toEqual(["羊毛斗篷"]);
   });
 
-  it("行囊塞满：手牌够多，能真的横向滚", () => {
+  it("随身道具塞满：手牌够多，能真的横向滚", () => {
     const packed = innFixtures.packed;
     const unworn = packed.viewer.items.filter((item) => item.wornSlot === undefined);
 
