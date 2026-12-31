@@ -1,5 +1,5 @@
 import { formatForm } from "../src/game/agents/appearance/form";
-import type { WorldFunction } from "../src/game/kernel/world-function";
+import { FUNCTION_PROMPT_KEYS, type FunctionPromptKey } from "../src/game/kernel/world-function";
 import type { World } from "../src/game/world-definition/types";
 
 /**
@@ -10,20 +10,23 @@ import type { World } from "../src/game/world-definition/types";
 const TEST_CAMPAIGN_SETTING = "这是一个用于验证服务层行为的封闭测试世界。";
 const TEST_GLOBAL_RULES = "角色只能沿舞台连接移动；行动结果由服务层结算。";
 
-const TEST_WORLD_FUNCTIONS: Record<WorldFunction, string> = {
+const TEST_WORLD_FUNCTIONS: Record<FunctionPromptKey, string> = {
   affixes: "词缀后果用灰烬、旧蜡与铜锈的语汇。",
   story: "用克制的第三人称过去时讲述。",
-  compact: "压缩时保住灰烬门廊与断钟中殿的原样。",
+  "compact.actor": "压缩时保住灰烬门廊与断钟中殿的原样，并记住角色自己的称呼。",
+  "compact.stage": "压缩时保住灰烬门廊与断钟中殿的原样。",
+  "compact.world": "压缩时保住灰烬门廊与断钟中殿的原样。",
   dialogueAudit: "这个测试世界允许克制的暴力；现代器物按出界处理。",
 };
 
 /** 测试世界的职能宪法：与生产同构（身份 → 职责 → 设定 → 规则 → 口径），文本留给测试。 */
-function renderTestFunctionPrompts(): Record<WorldFunction, string> {
-  const prompts = {} as Record<WorldFunction, string>;
-  for (const [fn, profile] of Object.entries(TEST_WORLD_FUNCTIONS) as [WorldFunction, string][]) {
-    prompts[fn] = `# ${fn}
+function renderTestFunctionPrompts(): Record<FunctionPromptKey, string> {
+  const prompts = {} as Record<FunctionPromptKey, string>;
+  for (const key of FUNCTION_PROMPT_KEYS) {
+    const profile = TEST_WORLD_FUNCTIONS[key];
+    prompts[key] = `# ${key}
 
-你是这个世界的一项职能：${fn}。
+你是这个世界的一项职能：${key}。
 
 ## 职责
 

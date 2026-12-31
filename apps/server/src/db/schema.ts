@@ -37,7 +37,7 @@ import type { StageGateState, TraversalState } from "../game/kernel/stage-gate";
 import type { StageOpeningBriefingEntry } from "../game/kernel/stage-state";
 import type { StageZoneState } from "../game/kernel/stage-zone";
 import type { StatusEffect } from "../game/kernel/status-effects";
-import type { WorldFunction } from "../game/kernel/world-function";
+import type { FunctionPrompts } from "../game/kernel/world-function";
 import type { AppearanceInput } from "../game/persistence/appearances";
 import type { DialogueActionKind, DialogueCategory } from "../game/persistence/dialogue-blocks";
 import type {
@@ -295,7 +295,7 @@ export const worlds = pgTable(
     campaignSetting: text("campaign_setting").notNull(),
     globalRules: text("global_rules").notNull(),
     /** 开局定档的世界职能宪法：职能 → 完整 system prompt；与 global_rules 一样是快照。 */
-    functionPrompts: jsonb("function_prompts").$type<Record<WorldFunction, string>>().notNull(),
+    functionPrompts: jsonb("function_prompts").$type<FunctionPrompts>().notNull(),
     /** 建局时归一化的玩法规则快照；旧局为空，读取时回退默认。 */
     gameplayRules: jsonb("gameplay_rules").$type<GameplayRules>(),
     actions: jsonb("actions").$type<WorldActionKind[]>().notNull().default([]),

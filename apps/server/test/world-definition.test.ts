@@ -590,6 +590,11 @@ describe("world content validation", () => {
     expect(() => parseWorldContent({ ...TEST_WORLD, functionPrompts: partial })).toThrow();
   });
 
+  it("requires every compact owner to have its own prompt", () => {
+    const { "compact.stage": _omitted, ...partial } = TEST_WORLD.functionPrompts;
+    expect(() => parseWorldContent({ ...TEST_WORLD, functionPrompts: partial })).toThrow();
+  });
+
   it("accepts an optional opening briefing without changing the actor profile", () => {
     const world = parseWorldContent({
       ...TEST_WORLD,

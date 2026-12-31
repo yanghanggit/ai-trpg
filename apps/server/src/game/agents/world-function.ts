@@ -1,24 +1,33 @@
 /** 世界职能宪法的读取入口：内容层定档，建局时随世界存库。 */
 
-import type { FunctionPromptVariant, WorldFunction } from "../kernel/world-function";
+import type { FunctionPromptKey, WorldFunction } from "../kernel/world-function";
 import type { WorldState } from "../kernel/world-state";
 import type { MemoryOwnerType } from "../memory/types";
 
 /**
- * 取职能宪法；带 `ownerType` 时优先细分口径，缺失回落主宪法；空文本直接报错。
+ * 取职能宪法；压缩必须按记忆主体取对应那一份，缺失即报错，不做回落。
  */
+export function worldFunctionPrompt(
+  world: WorldState,
+  fn: "compact",
+  ownerType: MemoryOwnerType,
+): string;
+export function worldFunctionPrompt(
+  world: WorldState,
+  fn: Exclude<WorldFunction, "compact">,
+): string;
 export function worldFunctionPrompt(
   world: WorldState,
   fn: WorldFunction,
   ownerType?: MemoryOwnerType,
 ): string {
-  const variant =
-    ownerType === undefined ? undefined : (`${fn}.${ownerType}` as FunctionPromptVariant);
-  const prompt =
-    (variant === undefined ? undefined : world.functionPrompts[variant]) ??
-    world.functionPrompts[fn];
-  if (prompt.trim().length === 0) {
-    throw new Error(`缺少世界职能宪法: ${world.name} / ${variant ?? fn}`);
+  if (fn === "compact" && ownerType === undefined) {
+    throw new Error(`缺少世界职能宪法: ${world.name} / compact.<主体>`);
+  }
+  const key: FunctionPromptKey = fn === "compact" ? `compact.${ownerType as MemoryOwnerType}` : fn;
+  const prompt = world.functionPrompts[key];
+  if (typeof prompt !== "string" || prompt.trim().length === 0) {
+    throw new Error(`缺少世界职能宪法: ${world.name} / ${key}`);
   }
   return prompt;
 }

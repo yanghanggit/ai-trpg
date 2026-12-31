@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
-import { WORLD_FUNCTION_TYPES } from "../src/game/kernel/world-function";
+import { FUNCTION_PROMPT_KEYS } from "../src/game/kernel/world-function";
 import {
   buildActorSystemPrompt,
   buildStageSystemPrompt,
@@ -61,9 +61,9 @@ function allSystemPrompts(): { name: string; prompt: string }[] {
         { name: actor.name, profile: actor.profile, form: actor.signature.form },
       ),
     })),
-    ...WORLD_FUNCTION_TYPES.map((fn) => ({
-      name: `function:${fn}`,
-      prompt: world.functionPrompts[fn],
+    ...FUNCTION_PROMPT_KEYS.map((key) => ({
+      name: `function:${key}`,
+      prompt: world.functionPrompts[key],
     })),
   ];
 }

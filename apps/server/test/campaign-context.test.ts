@@ -7,7 +7,7 @@ import { buildStoryInput } from "../src/game/agents/story/prompt";
 import type { ActorState } from "../src/game/kernel/actor-state";
 import type { GameState } from "../src/game/kernel/game-state";
 import type { StageState } from "../src/game/kernel/stage-state";
-import { WORLD_FUNCTION_TYPES } from "../src/game/kernel/world-function";
+import { FUNCTION_PROMPT_KEYS } from "../src/game/kernel/world-function";
 import {
   buildActorSystemPrompt,
   buildStageSystemPrompt,
@@ -61,8 +61,8 @@ const STATS = { maxHp: 10, strength: 4, wisdom: 2, agility: 3, damage: 5, block:
 
 describe("runtime agents carry the campaign setting", () => {
   it("世界职能 agent 的宪法携带设定、规则与自己的口径", () => {
-    for (const fn of WORLD_FUNCTION_TYPES) {
-      const prompt = WORLD.functionPrompts[fn];
+    for (const key of FUNCTION_PROMPT_KEYS) {
+      const prompt = WORLD.functionPrompts[key];
       expect(prompt).toContain(TEST_WORLD.campaignSetting);
       expect(prompt).toContain(TEST_WORLD.globalRules);
     }
@@ -106,10 +106,10 @@ describe("runtime agents carry the campaign setting", () => {
   it("故事整理与记忆压缩的任务提示词只放本回合事实", () => {
     expect(buildStoryInput(GAME_STATE, [])).not.toContain(TEST_WORLD.campaignSetting);
     expect(
-      buildCompactionInput(
-        { ownerType: "actor", ownerId: "actor-1", name: "守烬人" },
-        "[human] 一条待压缩的记忆。",
-      ),
+      buildCompactionInput({
+        owner: { ownerType: "actor", name: "守烬人" },
+        entries: [{ speaker: "memory", content: "一条待压缩的记忆。" }],
+      }),
     ).not.toContain(TEST_WORLD.campaignSetting);
   });
 

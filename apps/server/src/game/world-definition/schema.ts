@@ -5,11 +5,7 @@ import { isValidForm } from "../agents/appearance/form";
 import { entityTextError } from "../kernel/entity-text";
 import type { WorldActionKind } from "../kernel/plan/world";
 import type { StageActionKind } from "../kernel/stage-action";
-import {
-  FUNCTION_PROMPT_VARIANTS,
-  WORLD_FUNCTION_TYPES,
-  type WorldFunction,
-} from "../kernel/world-function";
+import { FUNCTION_PROMPT_KEYS } from "../kernel/world-function";
 
 import { equipmentSchema, itemSchema } from "./item-schema";
 import { definitionKeySchema } from "./key-schema";
@@ -216,17 +212,15 @@ export const worldSchema = z.object({
   campaignSetting: z.string(),
   globalRules: z.string(),
   /**
-   * 世界职能宪法：内容层在剧本构建时定档，每个职能恰好一段；缺一个就是解析失败。
-   * 细分键（`compact.<主体>`）可选，不写就回落到该职能的主宪法。
+   * 世界职能宪法：内容层在剧本构建时定档，每个键都必须有完整文本；压缩按三类记忆主体
+   * 各占一键，缺一个就是解析失败，不做回落。
    */
-  functionPrompts: z.object({
-    ...(Object.fromEntries(WORLD_FUNCTION_TYPES.map((fn) => [fn, z.string().min(1)])) as {
-      [K in WorldFunction]: z.ZodString;
-    }),
-    ...(Object.fromEntries(
-      FUNCTION_PROMPT_VARIANTS.map((key) => [key, z.string().min(1).optional()]),
-    ) as { [K in (typeof FUNCTION_PROMPT_VARIANTS)[number]]: z.ZodOptional<z.ZodString> }),
-  }),
+  functionPrompts: z.object(
+    Object.fromEntries(FUNCTION_PROMPT_KEYS.map((key) => [key, z.string().min(1)])) as Record<
+      (typeof FUNCTION_PROMPT_KEYS)[number],
+      z.ZodString
+    >,
+  ),
   gameplayRules: gameplayRulesSchema.optional(),
   stages: z.array(stageSchema).min(1),
   passages: z.array(

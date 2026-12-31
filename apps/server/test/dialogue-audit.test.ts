@@ -38,7 +38,9 @@ const AUDIT_WORLD = {
     drops: "",
     affixes: "",
     story: "",
-    compact: "",
+    "compact.actor": "",
+    "compact.stage": "",
+    "compact.world": "",
     dialogueAudit: renderFunctionPrompt(DIALOGUE_AUDIT_SPEC, {
       campaignSetting: "黑暗奇幻世界。",
       globalRules: "角色只能沿舞台连接移动。",

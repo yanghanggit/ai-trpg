@@ -1,41 +1,44 @@
 import type {
+  FunctionPromptKey,
   FunctionPrompts,
-  FunctionPromptVariant,
   WorldFunction,
 } from "../src/game/kernel/world-function";
-import type { MemoryOwnerType } from "../src/game/memory/types";
+import { MEMORY_OWNER_TYPES, type MemoryOwnerType } from "../src/game/memory/types";
 
 /**
  * 世界职能的内容装配：类型、共享职责与排版只在这里定义一次。
  *
- * 各题材只提供自己的口径（`profile` / `constraints` / `variants`）；职能名、职责与
- * system prompt 的段落顺序属于所有题材共有的形状，不随战役重复。
+ * 各题材只提供自己的口径（`profile` / `constraints`）；压缩按记忆主体三类各写一份完整口径。
+ * 职能名、职责与 system prompt 的段落顺序属于所有题材共有的形状，不随战役重复。
  */
-export type WorldFunctionSpec = {
-  /** 中文名，只用于提示词。 */
-  label: string;
-  /** 职责：产出什么。不写工具名、参数与读取顺序。 */
-  duty: string;
+export type FunctionText = {
   /** 口径：这件事在这个世界里怎么判、写到什么尺度、哪些专名要保住。 */
   profile: string;
   /** 不可协商的约束：说错了会真的出错的边界。能被 schema 或守卫强制的，不在这里复述。 */
   constraints?: string;
-  /**
-   * 按记忆主体细分的口径：只覆盖 `profile` 与 `constraints`，职责与排版共用。
-   *
-   * 目前只有压缩需要——三类主体记住的东西不同，值得留下的也就不一样。
-   */
-  variants?: Partial<Record<MemoryOwnerType, { profile?: string; constraints?: string }>>;
 };
 
-/** 职能名到它的文本；缺一个职能就是编译错误，不用等到运行时才发现。 */
-export type WorldFunctions = Record<WorldFunction, WorldFunctionSpec>;
+export type WorldFunctionSpec = FunctionText & {
+  /** 中文名，只用于提示词。 */
+  label: string;
+  /** 职责：产出什么。不写工具名、参数与读取顺序。 */
+  duty: string;
+};
 
-/** 各题材借共享职责写出自己那份职能文本时的输入。 */
-export type WorldFunctionDefinition = Pick<
-  WorldFunctionSpec,
-  "profile" | "constraints" | "variants"
->;
+/** 压缩的口径按记忆主体三类都必须写全；展开时每类生成一份完整宪法。 */
+export type CompactFunctionSpec = {
+  label: string;
+  duty: string;
+  /** 按记忆主体的完整口径：三类都必填，没有就编译失败，不靠运行时回落。 */
+  owners: Record<MemoryOwnerType, FunctionText>;
+};
+
+/** 职能名到它的文本；缺一个职能或压缩缺任一主体口径都是编译错误。 */
+export type WorldFunctions = {
+  [K in Exclude<WorldFunction, "compact">]: WorldFunctionSpec;
+} & {
+  compact: CompactFunctionSpec;
+};
 
 const WORLD_FUNCTION_BASES = {
   affixes: {
@@ -54,14 +57,21 @@ const WORLD_FUNCTION_BASES = {
     label: "玩家对话审核",
     duty: "判断一句玩家台词能不能进入这个世界，并给出可以直接展示给玩家的理由。",
   },
-} satisfies Record<WorldFunction, Pick<WorldFunctionSpec, "label" | "duty">>;
+} satisfies Record<WorldFunction, { label: string; duty: string }>;
 
 /** 用共享职能身份与本题材的口径拼出一份完整职能文本。 */
 export function worldFunctionSpec(
-  fn: WorldFunction,
-  definition: WorldFunctionDefinition,
+  fn: Exclude<WorldFunction, "compact">,
+  definition: FunctionText,
 ): WorldFunctionSpec {
   return { ...WORLD_FUNCTION_BASES[fn], ...definition };
+}
+
+/** 压缩的完整定义：三类主体各一份口径，缺一即编译失败。 */
+export function compactFunctionSpec(definition: {
+  owners: Record<MemoryOwnerType, FunctionText>;
+}): CompactFunctionSpec {
+  return { ...WORLD_FUNCTION_BASES.compact, ...definition };
 }
 
 /** 装配所需的、来自战役与本局的输入。 */
@@ -98,20 +108,18 @@ ${source.globalRules}
 ${spec.profile}${tail}`;
 }
 
-/** 把一套职能文本逐个装配成 `FunctionPrompts`；携带变体的职能一并装配。 */
+/** 把一套职能文本逐个装配成 `FunctionPrompts`；压缩按三类主体各生成一份。 */
 export function renderFunctionPrompts(
   specs: WorldFunctions,
   source: WorldFunctionSource,
 ): FunctionPrompts {
-  const prompts = {} as FunctionPrompts;
-  for (const [fn, spec] of Object.entries(specs) as [WorldFunction, WorldFunctionSpec][]) {
-    prompts[fn] = renderFunctionPrompt(spec, source);
-    for (const [ownerType, variant] of Object.entries(spec.variants ?? {})) {
-      prompts[`${fn}.${ownerType}` as FunctionPromptVariant] = renderFunctionPrompt(
-        { ...spec, ...variant },
-        source,
-      );
-    }
+  const prompts = {} as Record<FunctionPromptKey, string>;
+  for (const fn of ["affixes", "story", "dialogueAudit"] as const) {
+    prompts[fn] = renderFunctionPrompt(specs[fn], source);
+  }
+  for (const ownerType of MEMORY_OWNER_TYPES) {
+    const spec = { ...specs.compact, ...specs.compact.owners[ownerType] };
+    prompts[`compact.${ownerType}` as const] = renderFunctionPrompt(spec, source);
   }
   return prompts;
 }

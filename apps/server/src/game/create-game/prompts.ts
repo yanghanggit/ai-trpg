@@ -1,4 +1,4 @@
-import { WORLD_FUNCTION_TYPES } from "../kernel/world-function";
+import { FUNCTION_PROMPT_KEYS } from "../kernel/world-function";
 import type { World } from "../world-definition/types";
 import type { PromptDump } from "./types";
 
@@ -13,10 +13,10 @@ function dumpFileName(fn: string): string {
   return fn === "dialogueAudit" ? "dialogue-audit" : fn;
 }
 
-/** 世界职能宪法在建局前已定档，导出只按职能顺序取那一份。 */
+/** 世界职能宪法在建局前已定档，导出按宪法键顺序取对应那一份。 */
 export function buildFunctionPromptDumps(world: World): PromptDump[] {
-  return WORLD_FUNCTION_TYPES.map((fn) => ({
-    name: dumpFileName(fn),
-    prompt: world.functionPrompts[fn],
+  return FUNCTION_PROMPT_KEYS.map((key) => ({
+    name: dumpFileName(key),
+    prompt: world.functionPrompts[key],
   }));
 }

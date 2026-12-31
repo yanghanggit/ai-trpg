@@ -84,6 +84,14 @@ describe.skipIf(!testDatabaseUrl)("memory compaction", () => {
     expect(service.inputs.every((input) => input.includes("## 待压缩记忆"))).toBe(true);
     expect(service.inputs.every((input) => input.includes("## 输出"))).toBe(true);
     expect(service.systemPrompts.every((prompt) => prompt.includes("## 本职能"))).toBe(true);
+    // 压缩按记忆主体直取各自的宪法：三类主体各用对应那一份，不回落。
+    expect(new Set(service.systemPrompts)).toEqual(
+      new Set([
+        TEST_WORLD.functionPrompts["compact.world"],
+        TEST_WORLD.functionPrompts["compact.stage"],
+        TEST_WORLD.functionPrompts["compact.actor"],
+      ]),
+    );
     expect(service.systemPrompts.every((prompt) => !prompt.includes("## 契约"))).toBe(true);
     // 压缩宪法由内容层定档：测试世界给的是同构的通用文本，只断言结构与注入。
     expect(service.systemPrompts.every((prompt) => prompt.includes("## 职责"))).toBe(true);

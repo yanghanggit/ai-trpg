@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
-import { WORLD_FUNCTION_TYPES } from "../src/game/kernel/world-function";
+import { FUNCTION_PROMPT_KEYS } from "../src/game/kernel/world-function";
 import {
   buildActorSystemPrompt,
   buildStageSystemPrompt,
@@ -42,9 +42,9 @@ function systemPrompts(world: World): { name: string; prompt: string }[] {
       ),
     })),
     // 世界职能的宪法同样由内容注入（战役设定 + 全局规则 + 自己的口径）。
-    ...WORLD_FUNCTION_TYPES.map((fn) => ({
-      name: `function:${fn}`,
-      prompt: world.functionPrompts[fn],
+    ...FUNCTION_PROMPT_KEYS.map((key) => ({
+      name: `function:${key}`,
+      prompt: world.functionPrompts[key],
     })),
     // openingBriefing 不是 system prompt，但同样是内容注入的固定文本。
     ...world.actors.flatMap((actor) =>

@@ -793,7 +793,7 @@ function checkNamesUnique(world: World, ctx: z.RefinementCtx): void {
 /**
  * 世界职能宪法是内容层定档的成品，框架只确认它真的带上了这一局的设定与规则。
  *
- * 「每个职能恰好一段」由形状保证（`functionPrompts` 是每键必填的记录），这里守的是
+ * 「每个职能（压缩按主体三份）恰好一段」由形状保证（`functionPrompts` 是每键必填的记录），这里守的是
  * 「宪法必须吃世界设定」——否则材质名与术语会退回模型的世界外常识，而下游看不出题材越界。
  */
 function checkFunctionPrompts(world: World, ctx: z.RefinementCtx): void {
