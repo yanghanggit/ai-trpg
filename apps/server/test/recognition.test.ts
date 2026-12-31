@@ -10,7 +10,11 @@ import { parseAnnounce } from "../src/game/actions/announce";
 import { parseSay } from "../src/game/actions/say";
 import { parseWhisper } from "../src/game/actions/whisper";
 import { applyActorPlan } from "../src/game/actor-plan";
-import { parseRecognizeIdentity } from "../src/game/agents/actor-turn/tools";
+import {
+  buildActorLookStageTool,
+  describeStageForActor,
+  parseRecognizeIdentity,
+} from "../src/game/agents/actor-turn/tools";
 import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { formatForm } from "../src/game/agents/appearance/form";
 import { createGame } from "../src/game/create-game";
@@ -400,11 +404,11 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     }
     const observation = buildActorTurnInput(state, { actor, stage });
 
-    // 已知的照常出现；没互相介绍过的只以外观出现。
+    // 已知的照常出现；没互相介绍过的只占未命名序号，外观在定点查询里。
     expect(observation).toContain("提灯修士");
     expect(observation).toContain("缄默抄经人");
     expect(observation).not.toContain("新来者");
-    expect(observation).toContain("半幅粗布");
+    expect(observation).not.toContain("半幅粗布");
     // 控制面给出目标序号；叙述里不把序号当成称呼。
     const unknown = state.world.stages
       .flatMap((candidate) => candidate.actors)
@@ -413,6 +417,20 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
       throw new Error("缺少新来者");
     }
     expect(observation).toContain(`目标序号 ${unknown.signature.seq}`);
+    expect(observation).toContain(`未命名者#${unknown.signature.seq}`);
+    const unknownSeq = signatureSeqOf(unknown.signature.seq);
+    const look = describeStageForActor(
+      state,
+      { actor, stage },
+      { actorSeqs: [unknownSeq], itemSeqs: [] },
+    );
+    expect(look).toContain("半幅粗布");
+    expect(look).not.toContain("新来者");
+    const tool = buildActorLookStageTool([unknownSeq], []);
+    expect(
+      (tool.function.parameters as { properties: { actors: { items: { enum?: number[] } } } })
+        .properties.actors.items.enum,
+    ).toEqual([unknownSeq]);
     // 名单里还有未命名角色时，提示词提醒可以记名字。
     expect(observation).toContain("recognize_identity");
   });
@@ -795,7 +813,18 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     }
     const maskedView = buildActorTurnInput(masked, { actor: cinder, stage });
     expect(maskedView).not.toContain("守烬人");
-    expect(maskedView).toContain("一个蒙面人");
+    const odricSeq = signatureSeqOf(
+      masked.world.stages
+        .flatMap((candidate) => candidate.actors)
+        .find((actor) => actor.name === "守烬人")?.signature.seq ?? 0,
+    );
+    expect(
+      describeStageForActor(
+        masked,
+        { actor: cinder, stage },
+        { actorSeqs: [odricSeq], itemSeqs: [] },
+      ),
+    ).toContain("一个蒙面人");
 
     await handle.db.transaction(async (tx) => {
       await switchCurrentSignature(tx, odric.id, odric.signature.id, new Date());
@@ -813,6 +842,19 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     expect(buildActorTurnInput(restored, { actor: cinderBack, stage: stageBack })).toContain(
       "守烬人",
     );
+    const odricBack = restored.world.stages
+      .flatMap((candidate) => candidate.actors)
+      .find((actor) => actor.name === "守烬人");
+    if (!odricBack) {
+      throw new Error("缺少守烬人");
+    }
+    expect(
+      describeStageForActor(
+        restored,
+        { actor: cinderBack, stage: stageBack },
+        { actorSeqs: [signatureSeqOf(odricBack.signature.seq)], itemSeqs: [] },
+      ),
+    ).not.toContain("一个蒙面人");
   });
 
   it("lets god-view callers target by canonical name, id, or signature sequence", async () => {

@@ -19,7 +19,7 @@ import { combatReadoutOf } from "../../values/readout";
 import { DEFAULT_ACTOR_MAX_ITERATIONS } from "../loop-defaults";
 import type { ActorTurnContext } from "./context";
 import {
-  describeActorRoster,
+  describeActorRosterIndex,
   renderStageEnvironmentForActor,
   sealedVisitedStageRefsForActor,
 } from "./observed-stage";
@@ -73,7 +73,7 @@ ${renderStageEnvironmentForActor(state, current)}
 ## 你的状态
 ${actor.name}（你的目标序号：${context.selfSignatureSeq}）| HP ${actor.hp}/${shown.stats.maxHp} | ${STAT_LABELS.strength} ${shown.sources.strength} | ${STAT_LABELS.agility} ${shown.sources.agility} | 状态：${actor.concealed ? "存活（隐匿）" : "存活"}${effectNote}
 
-## 同舞台角色（只列你看得见的角色、穿戴与尸体掉落背包）
+## 同舞台角色（只列你看得见的角色与尸体掉落背包索引）
 ${renderActorList(context)}
 
 ## 区域
@@ -95,7 +95,7 @@ ${listOrNone(
 }
 
 function renderActorList(context: ActorTurnContext): string {
-  return describeActorRoster(context.others, context.address, { dropBag: "index" });
+  return describeActorRosterIndex(context.others, context.address);
 }
 
 /** 本回合任务：三步流程 + 按能力出现的提示。 */
@@ -149,11 +149,12 @@ export function renderTask(context: ActorTurnContext, maxIterations: number): st
 
   const lookStage = ACTOR_TOOL_NAMES.lookStage;
   const getSelf = ACTOR_TOOL_NAMES.getSelf;
+  const getSelfDetail = ACTOR_TOOL_NAMES.getSelfDetail;
   return `# 本回合任务
 
 约束：最多 ${TURN_LIMITS.dialogue} 句对话、${TURN_LIMITS.cognition} 条认知、${maxIterations} 次推理；动作段只取${segmentLabels}四类之一（${segmentLimits}）。
 
-1. 查与记：不确定的先查（${ACTOR_LOOKUP_TOOL_NAMES.join("、")}）；查到的知识条目会自动记进你的记忆，要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。环境段已给现场索引与决定性读数，够用就不必再查：需要核对细节时，挂载道具与布景的完整描述、掉落背包明细用 ${lookStage}，外观、完整读数、状态效果说明、穿戴与道具明细用 ${getSelf}。都不占行动名额，可以放在同一次回复里，并在前几次推理做完。
+1. 查与记：不确定的先查（${ACTOR_LOOKUP_TOOL_NAMES.join("、")}）；查到的知识条目会自动记进你的记忆，要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。环境段只给现场索引与核心读数，够用就不必再查：需要定点细看舞台内角色或道具时用 ${lookStage}（传 actors / items，可多个）；自身信息索引用 ${getSelf}（可传 sections 只取需要的块）；道具完整行与状态效果说明用 ${getSelfDetail}（传 itemSeqs / effectNames）。互不依赖的查询可以放在同一次回复里一并发出，都不占行动名额，并在前几次推理做完。
 ${doLine}动作工具只暂存（加入本回合计划），不落账；原地观望也要显式加入 ${wait}。
 3. 收尾：${finishTurn} 与动作工具在同一回复里调用。${concealment}
 

@@ -7,6 +7,7 @@
 export const ACTOR_TOOL_NAMES = {
   lookStage: "look_stage",
   getSelf: "get_self",
+  getSelfDetail: "get_self_detail",
   getVisitedStages: "get_visited_stages",
   query: "query",
   recallSelf: "recall_self",

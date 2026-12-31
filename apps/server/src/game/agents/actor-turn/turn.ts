@@ -16,6 +16,7 @@ import { canonicalizeActorPlan } from "../../actor-plan/normalize";
 import { findActorByName } from "../../actor-state/locate";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
+import { itemChoiceOf } from "../../item-state/choice";
 import { signatureSeqOf } from "../../kernel/addressing/refs";
 import type { ActorTurnResult, TurnStepReporter } from "../../kernel/game-state";
 import type { ActorPlan } from "../../kernel/plan/actor";
@@ -32,12 +33,14 @@ import { iterationProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop/turn";
 import { actorTurnContext } from "./context";
 import { describeNameCollision } from "./identity";
+import { visibleStageItemsForActor } from "./observed-stage";
 import { createPlanSession, describePlanProgress, describeSegmentLock } from "./plan-session";
 import { renderActorTurnInput } from "./prompt";
 import { buildFinalIterationHint } from "./prompt-hints";
 import {
   buildActorLookStageTool,
   buildFinishTurnTool,
+  buildGetSelfDetailTool,
   buildGetSelfTool,
   buildGetVisitedStagesTool,
   buildQueryTool,
@@ -47,11 +50,15 @@ import {
   describeKnowledgeResults,
   describePersonalKnowledgeResults,
   describeSelf,
+  describeSelfDetail,
   describeStageForActor,
   describeVisitedStages,
   parseKeywords,
+  parseLookStage,
   parseRecallRoute,
   parseRecognizeIdentity,
+  parseSelfDetail,
+  parseSelfSections,
 } from "./tools";
 
 export type AgentTurnOptions = {
@@ -162,8 +169,15 @@ export async function buildAgentActorPlan(
   const queryTool = buildQueryTool();
   const recallSelfTool = buildRecallSelfTool();
   const knowledgeProvider = options.knowledgeProvider ?? sharedEmbeddingProvider();
-  const lookStageTool = buildActorLookStageTool();
+  const lookStageTool = buildActorLookStageTool(
+    context.targets,
+    visibleStageItemsForActor(current, context.others).map(itemChoiceOf),
+  );
   const getSelfTool = buildGetSelfTool();
+  const getSelfDetailTool = buildGetSelfDetailTool(
+    context.ownItems,
+    current.actor.statusEffects.map((effect) => effect.name),
+  );
   const getVisitedStagesTool = buildGetVisitedStagesTool();
   const recallRouteTool = buildRecallRouteTool();
   // 目标序号始终可见：既能给新签名起名，也能对已有名字重新记录来更新称呼。
@@ -174,6 +188,7 @@ export async function buildAgentActorPlan(
   const lookupAndMemoryTools = [
     lookStageTool,
     getSelfTool,
+    getSelfDetailTool,
     getVisitedStagesTool,
     recallRouteTool,
     queryTool,
@@ -221,8 +236,12 @@ export async function buildAgentActorPlan(
       messages: memory.messages,
       tools: [...lookupAndMemoryTools, ...actionTools.map(({ tool }) => tool), finishTurnTool],
       handlers: {
-        [lookStageTool.function.name]: () => describeStageForActor(state, current),
-        [getSelfTool.function.name]: () => describeSelf(current.actor, state.world.gameplayRules),
+        [lookStageTool.function.name]: (args) =>
+          describeStageForActor(state, current, parseLookStage(args)),
+        [getSelfTool.function.name]: (args) =>
+          describeSelf(current.actor, state.world.gameplayRules, parseSelfSections(args)),
+        [getSelfDetailTool.function.name]: (args) =>
+          describeSelfDetail(current.actor, parseSelfDetail(args)),
         [getVisitedStagesTool.function.name]: () =>
           describeVisitedStages(state, current.actor.id, current.stage.id),
         [queryTool.function.name]: async (args: Record<string, unknown>) => {

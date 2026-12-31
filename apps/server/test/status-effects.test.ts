@@ -4,7 +4,11 @@ import { EMPTY_STATS } from "@ai-trpg/engine/stats";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { describeStats } from "../src/game/agents/actor-turn/tools";
+import {
+  describeSelf,
+  describeSelfDetail,
+  describeStats,
+} from "../src/game/agents/actor-turn/tools";
 import { createGame } from "../src/game/create-game";
 import { effectiveSourcesOf } from "../src/game/values/effective";
 import { DEVELOPER_USER } from "../src/identity";
@@ -73,6 +77,12 @@ describe.skipIf(!testDatabaseUrl)("status effects", () => {
     expect(effectiveSourcesOf(keeper)).toMatchObject({ strength: 4, agility: 4 });
     expect(describeStats(keeper)).toContain("力量：4");
     expect(describeStats(keeper)).toContain("伤害：7");
-    expect(describeStats(keeper)).toContain("状态效果：[饥饿]力气被抽走。");
+    expect(describeStats(keeper)).not.toContain("状态效果");
+    // 效果名在自身索引，展开说明在三级细节。
+    expect(describeSelf(keeper)).toContain("状态效果：饥饿");
+    expect(describeSelf(keeper)).not.toContain("力气被抽走");
+    expect(describeSelfDetail(keeper, { itemSeqs: [], effectNames: ["饥饿"] })).toContain(
+      "- [饥饿]力气被抽走。",
+    );
   });
 });

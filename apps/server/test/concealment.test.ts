@@ -10,6 +10,7 @@ import { getActorView } from "../src/game/client-view/actor";
 import { createGame } from "../src/game/create-game";
 import { declareDeath } from "../src/game/deaths";
 import { getGameState } from "../src/game/game-state";
+import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
 import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import { damageActor } from "../src/game/persistence/actors";
@@ -150,7 +151,14 @@ describe.skipIf(!testDatabaseUrl)("concealment", () => {
 
     expect(scribe.concealed).toBe(true);
     expect(buildActorTurnInput(state, { actor: ember, stage: nave })).not.toContain("缄默抄经人");
-    expect(describeStageForActor(state, { actor: ember, stage: nave })).not.toContain("缄默抄经人");
+    // 隐匿者不在可见枚举里：点名查它只得到「没有可查看的对象」，不泄露它在这里。
+    const hiddenLook = describeStageForActor(
+      state,
+      { actor: ember, stage: nave },
+      { actorSeqs: [signatureSeqOf(scribe.signature.seq)], itemSeqs: [] },
+    );
+    expect(hiddenLook).not.toContain("缄默抄经人");
+    expect(hiddenLook).toContain("没有可定点查看");
     expect(describeSelf(scribe)).toContain("（隐匿）");
     // 隐匿只影响旁人如何看它；它自己仍看得见同场的人。
     expect(buildActorTurnInput(state, { actor: scribe, stage: nave })).toContain("守烬人");

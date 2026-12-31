@@ -15,6 +15,7 @@ import {
   ACTOR_LOOKUP_TOOL_NAMES,
   ACTOR_MEMORY_TOOL_NAMES,
   buildActorLookStageTool,
+  buildGetSelfDetailTool,
   buildGetSelfTool,
   buildGetVisitedStagesTool,
   buildQueryTool,
@@ -22,9 +23,12 @@ import {
   buildRecallSelfTool,
   buildRecognizeIdentityTool,
   parseKeywords,
+  parseLookStage,
+  parseSelfDetail,
+  parseSelfSections,
 } from "../src/game/agents/actor-turn/tools";
 import type { ActionKind } from "../src/game/kernel/actor-action";
-import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
+import { itemSeqOf, signatureSeqOf } from "../src/game/kernel/addressing/refs";
 
 /**
  * 任务提示词的骨架与提示：环境段要 state，这里只测不依赖 state 的部分。
@@ -67,8 +71,9 @@ function descriptionOf(tool: { function: { description: string } }): string {
 describe("actor 任务提示词", () => {
   it("把查询工具与写认知工具分组，名字与工具定义同源", () => {
     const lookup = [
-      buildActorLookStageTool(),
+      buildActorLookStageTool([], []),
       buildGetSelfTool(),
+      buildGetSelfDetailTool([], []),
       buildGetVisitedStagesTool(),
       buildQueryTool(),
       buildRecallSelfTool(),
@@ -102,10 +107,11 @@ describe("actor 任务提示词", () => {
     const task = renderTask(stubContext({}), 5);
     const step1 = task.slice(task.indexOf("1. "), task.indexOf("2. "));
 
-    expect(step1).toContain("环境段已给现场索引与决定性读数，够用就不必再查");
-    expect(step1).toContain("需要核对细节时");
-    expect(step1).toContain("look_stage");
-    expect(step1).toContain("get_self");
+    expect(step1).toContain("环境段只给现场索引与核心读数，够用就不必再查");
+    expect(step1).toContain("需要定点细看舞台内角色或道具时用 look_stage");
+    expect(step1).toContain("自身信息索引用 get_self");
+    expect(step1).toContain("道具完整行与状态效果说明用 get_self_detail");
+    expect(step1).toContain("互不依赖的查询可以放在同一次回复里一并发出");
   });
 
   it("提示不复述单个工具的契约", () => {
@@ -331,9 +337,66 @@ describe("工具描述承接的单工具契约", () => {
     expect(() => parseKeywords({ keywords: ["棺材", 2] })).toThrow("非空字符串");
   });
 
+  it("look_stage / get_self / get_self_detail 的参数受可见范围与枚举约束", () => {
+    const look = buildActorLookStageTool(
+      [signatureSeqOf(7)],
+      [{ seq: itemSeqOf(3), name: "短刃" }],
+    );
+    const lookProperties = (
+      look.function.parameters as {
+        properties: Record<
+          string,
+          { type?: string; items?: { enum?: number[] }; minItems?: number }
+        >;
+      }
+    ).properties;
+    expect(lookProperties.actors?.type).toBe("array");
+    expect(lookProperties.actors?.items?.enum).toEqual([7]);
+    expect(lookProperties.items?.type).toBe("array");
+    expect(lookProperties.items?.items?.enum).toEqual([3]);
+    expect(lookProperties.items?.minItems).toBe(1);
+    expect((look.function.parameters as { required?: string[] }).required).toEqual([]);
+    expect(parseLookStage({ actors: [7] })).toEqual({ actorSeqs: [7], itemSeqs: [] });
+    expect(parseLookStage({ items: [3, 4] })).toEqual({ actorSeqs: [], itemSeqs: [3, 4] });
+    expect(parseLookStage({})).toEqual({ actorSeqs: [], itemSeqs: [] });
+    expect(() => parseLookStage({ actors: [] })).toThrow("不能为空");
+    expect(() => parseLookStage({ actors: [7, 7] })).toThrow("不能重复");
+    expect(() => parseLookStage({ actors: ["x"] })).toThrow("必须是正整数");
+
+    const detail = buildGetSelfDetailTool([{ seq: itemSeqOf(2), name: "短刃" }], ["饥饿"]);
+    const detailProperties = (
+      detail.function.parameters as {
+        properties: Record<string, { type?: string; items?: { enum?: (number | string)[] } }>;
+      }
+    ).properties;
+    expect(detailProperties.itemSeqs?.items?.enum).toEqual([2]);
+    expect(detailProperties.effectNames?.items?.enum).toEqual(["饥饿"]);
+    expect(parseSelfDetail({ itemSeqs: [2] })).toEqual({ itemSeqs: [2], effectNames: [] });
+    expect(parseSelfDetail({ effectNames: ["饥饿"] })).toEqual({
+      itemSeqs: [],
+      effectNames: ["饥饿"],
+    });
+    expect(parseSelfDetail({})).toEqual({ itemSeqs: [], effectNames: [] });
+    expect(() => parseSelfDetail({ itemSeqs: [] })).toThrow("不能为空");
+    expect(() => parseSelfDetail({ effectNames: [""] })).toThrow("非空字符串");
+
+    const self = buildGetSelfTool();
+    const sections = (
+      self.function.parameters as {
+        properties: { sections: { type?: string; items?: { enum?: string[] }; minItems?: number } };
+      }
+    ).properties.sections;
+    expect(sections.type).toBe("array");
+    expect(sections.items?.enum).toEqual(["appearance", "stats", "equipment", "effects", "items"]);
+    expect(parseSelfSections({})).toEqual(["appearance", "stats", "equipment", "effects", "items"]);
+    expect(parseSelfSections({ sections: ["items", "stats"] })).toEqual(["items", "stats"]);
+    expect(() => parseSelfSections({ sections: ["unknown"] })).toThrow("sections 只能取");
+    expect(() => parseSelfSections({ sections: [] })).toThrow("需要非空数组");
+  });
+
   it("get_self / look_stage 说清范围与代价", () => {
     expect(descriptionOf(buildGetSelfTool())).toContain("全部道具");
     expect(descriptionOf(buildGetSelfTool())).not.toContain("行动名额");
-    expect(descriptionOf(buildActorLookStageTool())).toContain("看不了别的舞台");
+    expect(descriptionOf(buildActorLookStageTool([], []))).toContain("看不了别的舞台");
   });
 });

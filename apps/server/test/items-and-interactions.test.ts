@@ -14,7 +14,7 @@ import { describeStageForActor } from "../src/game/agents/actor-turn/tools";
 import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { getActorView } from "../src/game/client-view/actor";
 import { getGameState } from "../src/game/game-state";
-import { itemSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
+import { itemSeqOf, signatureSeqOf, stageSeqOf } from "../src/game/kernel/addressing/refs";
 import { resolveStageItemBySeq, resolveStageSceneryBySeq } from "../src/game/lookup";
 import { getGameMemories } from "../src/game/memory/store";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
@@ -942,9 +942,22 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     const input = buildActorTurnInput(state, { actor: keeper, stage: gate });
     expect(input).not.toContain("修士的干药草");
     expect(input).not.toContain("掉落背包：");
-    const look = describeStageForActor(state, { actor: keeper, stage: gate });
+    const others = gate.actors.filter((actor) => actor.id !== keeper.id);
+    const look = describeStageForActor(
+      state,
+      { actor: keeper, stage: gate },
+      { actorSeqs: others.map((actor) => signatureSeqOf(actor.signature.seq)), itemSeqs: [] },
+    );
     expect(look).not.toContain("修士的干药草");
     expect(look).not.toContain("掉落背包：");
+    // 舞台有可见角色时，越界的序号直接拒绝。
+    expect(() =>
+      describeStageForActor(
+        state,
+        { actor: keeper, stage: gate },
+        { actorSeqs: [signatureSeqOf(999)], itemSeqs: [] },
+      ),
+    ).toThrow("不在当前舞台可见角色里");
   });
 
   it("死亡宣布把非装备类转入掉落背包，复活对账时全部并回原背包", async () => {
@@ -1026,7 +1039,11 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(observation).toMatch(/灰烬骨片（道具序号 \d+，材料，count 1）/);
     expect(observation).not.toContain("外观：一块被烟熏黑的铜牌。");
     expect(observation).not.toContain("备用斗篷");
-    const look = describeStageForActor(state, { actor: keeper, stage: gate });
+    const look = describeStageForActor(
+      state,
+      { actor: keeper, stage: gate },
+      { actorSeqs: [signatureSeqOf(dead.signature.seq)], itemSeqs: [] },
+    );
     expect(look).toContain("掉落背包：");
     expect(look).toContain("灰烬符牌");
     expect(look).toContain("外观：一块被烟熏黑的铜牌。");

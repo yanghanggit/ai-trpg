@@ -12,6 +12,7 @@ import { describeSelf, describeStageForActor } from "../src/game/agents/actor-tu
 import { getActorView } from "../src/game/client-view/actor";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
+import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
 import { getGameMemories } from "../src/game/memory/store";
 import { releaseActorControl, takeActorControl } from "../src/game/persistence/actor-controls";
 import { setActorConcealed } from "../src/game/persistence/actors";
@@ -586,7 +587,7 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     expect(stageText).not.toContain("裂齿短刃");
   });
 
-  it("同舞台名单列出已穿戴装备，回合输入直接可读", async () => {
+  it("同舞台可见穿戴由 look_stage 定点展开，环境索引只列角色", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "名单穿戴测试局",
@@ -605,12 +606,18 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     }
 
     const input = buildActorTurnInput(state, { actor: bystander, stage });
-    expect(input).toContain("武器：裂齿短刃");
-    expect(input).toContain("护甲：旧羊毛斗篷");
-    expect(describeStageForActor(state, { actor: bystander, stage })).toContain("武器：裂齿短刃");
+    expect(input).not.toContain("武器：裂齿短刃");
+    const others = stage.actors.filter((actor) => actor.id !== bystander.id);
+    const look = describeStageForActor(
+      state,
+      { actor: bystander, stage },
+      { actorSeqs: others.map((actor) => signatureSeqOf(actor.signature.seq)), itemSeqs: [] },
+    );
+    expect(look).toContain("武器：裂齿短刃");
+    expect(look).toContain("护甲：旧羊毛斗篷");
   });
 
-  it("默认可控角色亮出武器后，同舞台名单能看到，旁人只收到匿名的换装观察", async () => {
+  it("默认可控角色亮出武器后，point look 能看到，旁人只收到匿名的换装观察", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "亮武器测试局",
@@ -635,7 +642,20 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
     }
 
     const input = buildActorTurnInput(state, { actor: bystander, stage });
-    expect(input).toContain("武器：测试棺钉");
+    expect(input).not.toContain("武器：测试棺钉");
+    const scribe = state.world.stages
+      .flatMap((candidate) => candidate.actors)
+      .find((actor) => actor.name === "缄默抄经人");
+    if (!scribe) {
+      throw new Error("缺少缄默抄经人");
+    }
+    expect(
+      describeStageForActor(
+        state,
+        { actor: bystander, stage },
+        { actorSeqs: [signatureSeqOf(scribe.signature.seq)], itemSeqs: [] },
+      ),
+    ).toContain("武器：测试棺钉");
     // 旁人只知道哪一类换了，不知道是哪一件；也不泄露真名。
     const memories = await getGameMemories(handle.db, created.game.id);
     const seen =
@@ -722,9 +742,15 @@ describe.skipIf(!testDatabaseUrl)("equip and unequip actions", () => {
 
     // 别人只看得到参与外观的穿戴；自己仍知道自己戴着什么。
     const input = buildActorTurnInput(state, { actor: bystander, stage });
-    expect(input).toContain("护甲：无字经页");
+    expect(input).not.toContain("护甲：无字经页");
     expect(input).not.toContain("测试护符");
-    expect(describeStageForActor(state, { actor: bystander, stage })).not.toContain("测试护符");
+    const look = describeStageForActor(
+      state,
+      { actor: bystander, stage },
+      { actorSeqs: [signatureSeqOf(scribe.signature.seq)], itemSeqs: [] },
+    );
+    expect(look).toContain("护甲：无字经页");
+    expect(look).not.toContain("测试护符");
     expect(describeSelf(scribe)).toContain("测试护符");
 
     // 卸下：公共事件流照常记一条（上帝视角），但旁人没有对应的观察与记忆，

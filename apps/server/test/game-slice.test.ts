@@ -395,6 +395,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(keeperService.input).toContain("查看会惊动目标");
     expect(keeperService.input).not.toContain("在场的人都看得见");
     expect(keeperService.tools).toContain("get_self");
+    expect(keeperService.tools).toContain("get_self_detail");
     expect(keeperService.tools).not.toContain("get_actor");
     expect(keeperService.tools).not.toContain("get_stats");
     expect(keeperService.tools).not.toContain("get_items");

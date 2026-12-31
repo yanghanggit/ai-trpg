@@ -16,27 +16,37 @@ import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import type { ToolDefinition } from "../../../llm/types";
 import type { RagSearchResult } from "../../../rag/types";
+import { itemSeqListSchema } from "../../actions/item-targets";
 import type { ActorWithStage } from "../../actor-state/locate";
 import { perceivedActorsFor } from "../../actor-state/perception";
 import { visitedStagesForActor } from "../../actor-state/visit";
 import { GameError } from "../../errors";
-import { describeEquipment, describeOwnItemIndex } from "../../item-state/describe";
+import {
+  describeEquipment,
+  describeItemDetailLine,
+  describeObservedItemDetail,
+  describeOwnItemIndex,
+} from "../../item-state/describe";
 import type { ActorState } from "../../kernel/actor-state";
 import { addressLookupFor } from "../../kernel/addressing/projection";
 import {
+  type ItemSeq,
+  parseItemSeq,
   parseSignatureName,
   parseSignatureSeq,
   type SignatureSeq,
   UNNAMED_STAGE_LABEL,
 } from "../../kernel/addressing/refs";
 import type { GameStateSlice } from "../../kernel/game-state";
+import type { ItemChoice } from "../../kernel/item-state";
 import { describeStatusEffect, STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import { isAlive } from "../../lookup";
 import type { RouteQuestion } from "../../route/types";
-import { describeStageGates } from "../../stage-state/gates";
-import { describeStageZonesSection } from "../../stage-state/zones";
 import { combatReadoutOf } from "../../values/readout";
-import { describeActorRoster } from "./observed-stage";
+import { describeActorRosterDetail, visibleStageItemsForActor } from "./observed-stage";
+
+export const SELF_SECTIONS = ["appearance", "stats", "equipment", "effects", "items"] as const;
+export type SelfSection = (typeof SELF_SECTIONS)[number];
 
 export function buildGetSelfTool(): ToolDefinition {
   return {
@@ -44,10 +54,54 @@ export function buildGetSelfTool(): ToolDefinition {
     function: {
       name: ACTOR_TOOL_NAMES.getSelf,
       description:
-        "展开自己的完整信息：外观、完整数值、存活与隐匿状态、状态效果说明、穿戴槽与全部道具的索引（名称、道具序号、种类、数量、功能描述与可用动作）。环境段只给一行核心读数；道具的纯外观文本不在这里。数值里的力量与敏捷是源属性（含穿戴加成）；伤害与格挡是结算口径的现值：力量换算成伤害，再加上装备的伤害；格挡全部来自穿戴的装备。敏捷只影响回合顺位。这些是结算的读数，不是面板上限。只读。",
+        "查看自身信息的索引：外观、完整数值、存活与隐匿状态、穿戴槽、状态效果名单与全部道具索引（名称、道具序号、种类、数量、已穿戴）。sections 可只取需要的块，省略则全部返回。环境段只给一行核心读数；道具描述与可用动作、状态效果说明用 get_self_detail 查。数值里的力量与敏捷是源属性（含穿戴加成）；伤害与格挡是结算口径的现值：力量换算成伤害，再加上装备的伤害；格挡全部来自穿戴的装备。敏捷只影响回合顺位。这些是结算的读数，不是面板上限。只读。",
       parameters: {
         type: "object",
-        properties: {},
+        properties: {
+          sections: {
+            type: "array",
+            items: { type: "string", enum: [...SELF_SECTIONS] },
+            minItems: 1,
+            description:
+              "要取用的索引块：appearance（外观）、stats（数值）、equipment（穿戴）、effects（状态效果名单）、items（道具索引）；省略则全给",
+          },
+        },
+        required: [],
+      },
+    },
+  };
+}
+
+export function buildGetSelfDetailTool(
+  items: readonly ItemChoice[],
+  effectNames: readonly string[],
+): ToolDefinition {
+  const properties: Record<string, unknown> = {};
+  if (items.length > 0) {
+    properties.itemSeqs = itemSeqListSchema(items, "要展开细节的自身道具序号（可多个）", {
+      minItems: 1,
+    });
+  }
+  if (effectNames.length > 0) {
+    properties.effectNames = {
+      type: "array",
+      items: { type: "string", enum: [...effectNames] },
+      minItems: 1,
+      description: `要展开细节的状态效果名（可多个）；可选：${effectNames.join("、")}`,
+    };
+  }
+  const available =
+    items.length === 0 && effectNames.length === 0
+      ? "你身上没有可展开的道具，也没有状态效果。"
+      : "至少给一项；只读。";
+  return {
+    type: "function",
+    function: {
+      name: ACTOR_TOOL_NAMES.getSelfDetail,
+      description: `查看自身信息的细节：按道具序号展开单件道具的完整行（外观、描述、数值与可用动作），按状态效果名展开效果说明。${available}`,
+      parameters: {
+        type: "object",
+        properties,
         required: [],
       },
     },
@@ -201,24 +255,133 @@ export function buildFinishTurnTool(): ToolDefinition {
 }
 
 /**
- * actor 只能看自己所在的舞台：工具不接受舞台名，视野由回合状态决定。
+ * 当前舞台的角色与道具定点细节：不收舞台名，参数只能是本回合可见范围里的序号。
  *
- * 参数化舞台名时，模型可以点名别的舞台；这里直接把入口收窄到当前舞台。
+ * 参数里只带可见候选枚举；越界（别的舞台、隐匿角色、活人原背包）由渲染期再拒绝一次。
  */
-export function buildActorLookStageTool(): ToolDefinition {
+export function buildActorLookStageTool(
+  actorSeqs: readonly SignatureSeq[],
+  items: readonly ItemChoice[],
+): ToolDefinition {
+  const properties: Record<string, unknown> = {};
+  if (actorSeqs.length > 0) {
+    properties.actors = {
+      type: "array",
+      items: { type: "integer", enum: [...actorSeqs] },
+      minItems: 1,
+      description: `要查看细节的同舞台可见角色目标序号（可多个）；可选：${actorSeqs.join("、")}`,
+    };
+  }
+  if (items.length > 0) {
+    properties.items = itemSeqListSchema(
+      items,
+      "要查看细节的舞台道具序号（区域/通路挂载、布景与尸体掉落背包，可多个）",
+      { minItems: 1 },
+    );
+  }
+  const available =
+    actorSeqs.length === 0 && items.length === 0
+      ? "当前舞台没有可定点查看的角色或道具。"
+      : "两个参数至少给一个，都可传多个。";
+  const boundary = "只看得到本舞台，看不了别的舞台。只读。";
   return {
     type: "function",
     function: {
       name: ACTOR_TOOL_NAMES.lookStage,
-      description:
-        "展开你所在舞台的细节：区域与通路挂载道具与布景的完整描述、在场角色的细节（含尸体掉落背包的完整道具行）。环境段只给现场索引；名字类与指认（道具序号）已在环境段，这里补齐内容。只看得到本舞台，看不了别的舞台。只读，可多次调用。",
+      description: `定点查看你所在舞台的角色或道具细节：角色给出可见外观、可见穿戴与尸体掉落背包完整道具行，道具给出外观、描述、数值与可用动作。${available}${boundary}`,
       parameters: {
         type: "object",
-        properties: {},
+        properties,
         required: [],
       },
     },
   };
+}
+
+export type LookStageSelection = { actorSeqs: SignatureSeq[]; itemSeqs: ItemSeq[] };
+
+function optionalSeqList<T extends number>(
+  raw: unknown,
+  label: string,
+  parse: (value: unknown, label: string) => T,
+): T[] {
+  if (raw === undefined) {
+    return [];
+  }
+  if (!Array.isArray(raw)) {
+    throw new GameError("invalid_action", `${label} 需要数组`);
+  }
+  if (raw.length === 0) {
+    throw new GameError("invalid_action", `${label} 不能为空`);
+  }
+  const seqs = raw.map((value) => parse(value, label));
+  if (new Set(seqs).size !== seqs.length) {
+    throw new GameError("invalid_action", `${label} 不能重复`);
+  }
+  return seqs;
+}
+
+export function parseLookStage(args: Record<string, unknown>): LookStageSelection {
+  const label = ACTOR_TOOL_NAMES.lookStage;
+  return {
+    actorSeqs: optionalSeqList(args.actors, `${label} 的 actors`, parseSignatureSeq),
+    itemSeqs: optionalSeqList(args.items, `${label} 的 items`, parseItemSeq),
+  };
+}
+
+export type SelfDetailSelection = { itemSeqs: ItemSeq[]; effectNames: string[] };
+
+function optionalNameList(raw: unknown, label: string): string[] {
+  if (raw === undefined) {
+    return [];
+  }
+  if (!Array.isArray(raw)) {
+    throw new GameError("invalid_action", `${label} 需要字符串数组`);
+  }
+  if (raw.length === 0) {
+    throw new GameError("invalid_action", `${label} 不能为空`);
+  }
+  const names: string[] = [];
+  for (const value of raw) {
+    if (typeof value !== "string" || value.trim().length === 0) {
+      throw new GameError("invalid_action", `${label} 的每一项都要是非空字符串`);
+    }
+    names.push(value.trim());
+  }
+  if (new Set(names).size !== names.length) {
+    throw new GameError("invalid_action", `${label} 不能重复`);
+  }
+  return names;
+}
+
+export function parseSelfDetail(args: Record<string, unknown>): SelfDetailSelection {
+  const label = ACTOR_TOOL_NAMES.getSelfDetail;
+  return {
+    itemSeqs: optionalSeqList(args.itemSeqs, `${label} 的 itemSeqs`, parseItemSeq),
+    effectNames: optionalNameList(args.effectNames, `${label} 的 effectNames`),
+  };
+}
+
+export function parseSelfSections(args: Record<string, unknown>): readonly SelfSection[] {
+  const raw = args.sections;
+  if (raw === undefined) {
+    return SELF_SECTIONS;
+  }
+  if (!Array.isArray(raw) || raw.length === 0) {
+    throw new GameError("invalid_action", "sections 需要非空数组");
+  }
+  const sections: SelfSection[] = [];
+  for (const value of raw) {
+    if (typeof value !== "string" || !SELF_SECTIONS.includes(value as SelfSection)) {
+      throw new GameError("invalid_action", `sections 只能取：${SELF_SECTIONS.join("、")}`);
+    }
+    const section = value as SelfSection;
+    if (sections.includes(section)) {
+      throw new GameError("invalid_action", `sections 不能重复: ${section}`);
+    }
+    sections.push(section);
+  }
+  return sections;
 }
 
 /**
@@ -316,40 +479,123 @@ export function parseRecognizeIdentity(args: Record<string, unknown>): {
  */
 export function describeStats(actor: ActorState, rules: GameplayRules = GAMEPLAY_RULES): string {
   const readout = combatReadoutOf(actor, rules);
-  // 效果只在这里展开说明：数值已经计进力量/敏捷，这里不重复再算一遍。
-  const effects =
-    actor.statusEffects.length === 0
-      ? ""
-      : `\n${STATUS_EFFECT_LABEL}：${actor.statusEffects.map(describeStatusEffect).join("；")}`;
   return `角色：${actor.name}
 HP：${actor.hp}/${readout.stats.maxHp}
 ${STAT_LABELS.strength}：${readout.sources.strength}
 ${STAT_LABELS.agility}：${readout.sources.agility}
 ${STAT_LABELS.damage}：${readout.stats.damage}
-${STAT_LABELS.block}：${readout.stats.block}${effects}
+${STAT_LABELS.block}：${readout.stats.block}
 状态：${isAlive(actor) ? "存活" : "已死亡"}${actor.concealed ? "（隐匿）" : ""}`;
 }
 
-export function describeSelf(actor: ActorState, rules: GameplayRules = GAMEPLAY_RULES): string {
-  return `外观：${actor.appearance.text}
-${describeStats(actor, rules)}
-${describeEquipment(actor)}
-${describeOwnItemIndex(actor)}`;
+/** 自身信息索引：按 sections 取块拼装，省略则返回全部。 */
+export function describeSelf(
+  actor: ActorState,
+  rules: GameplayRules = GAMEPLAY_RULES,
+  sections: readonly SelfSection[] = SELF_SECTIONS,
+): string {
+  const chosen = new Set(sections);
+  const blocks: string[] = [];
+  if (chosen.has("appearance")) {
+    blocks.push(`外观：${actor.appearance.text}`);
+  }
+  if (chosen.has("stats")) {
+    blocks.push(describeStats(actor, rules));
+  }
+  if (chosen.has("equipment")) {
+    blocks.push(describeEquipment(actor));
+  }
+  if (chosen.has("effects")) {
+    const names = actor.statusEffects.map((effect) => effect.name);
+    blocks.push(`${STATUS_EFFECT_LABEL}：${names.length === 0 ? "无" : names.join("、")}`);
+  }
+  if (chosen.has("items")) {
+    blocks.push(describeOwnItemIndex(actor));
+  }
+  return blocks.join("\n");
 }
 
-/** actor 视角的舞台细节：只读当前舞台，名字走观察者相对的引用。环境段已给索引；这里展开挂载道具与布景的完整描述、尸体掉落背包明细，不重放环境散文与可去方向。 */
-export function describeStageForActor(state: GameStateSlice, current: ActorWithStage): string {
+/** 自身信息细节：展开选中的道具完整行与状态效果说明。 */
+export function describeSelfDetail(actor: ActorState, selection: SelfDetailSelection): string {
+  if (selection.itemSeqs.length === 0 && selection.effectNames.length === 0) {
+    if (actor.items.length === 0 && actor.statusEffects.length === 0) {
+      return "你身上没有可展开的道具，也没有状态效果。";
+    }
+    throw new GameError(
+      "invalid_action",
+      `${ACTOR_TOOL_NAMES.getSelfDetail} 需要 itemSeqs 或 effectNames 至少一项`,
+    );
+  }
+  const sections: string[] = [];
+  if (selection.itemSeqs.length > 0) {
+    const lines = selection.itemSeqs.map((seq) => {
+      const item = actor.items.find((candidate) => candidate.seq === seq);
+      if (item === undefined) {
+        throw new GameError("invalid_action", `道具不在你身上: ${seq}`);
+      }
+      const worn = Object.values(actor.equipment).some((equipped) => equipped === seq);
+      return describeItemDetailLine(item, worn);
+    });
+    sections.push(`# 道具细节\n${lines.join("\n")}`);
+  }
+  if (selection.effectNames.length > 0) {
+    const lines = selection.effectNames.map((name) => {
+      const effect = actor.statusEffects.find((candidate) => candidate.name === name);
+      if (effect === undefined) {
+        throw new GameError("invalid_action", `你没有这个状态效果: ${name}`);
+      }
+      return `- ${describeStatusEffect(effect)}`;
+    });
+    sections.push(`# 状态效果细节\n${lines.join("\n")}`);
+  }
+  return sections.join("\n\n");
+}
+
+/** 舞台定点细节：只读当前舞台，参数只能指向本回合可见的角色与道具，越界直接拒绝。 */
+export function describeStageForActor(
+  state: GameStateSlice,
+  current: ActorWithStage,
+  selection: LookStageSelection,
+): string {
   const stage = current.stage;
   const address = addressLookupFor(state, current.actor, stage);
-  const actors = describeActorRoster(perceivedActorsFor(stage, current.actor.id), address, {
-    dropBag: "detail",
-  });
-  return `# 舞台细节：${stage.name}
-角色：
-${actors}
-${describeStageZonesSection(stage.zones)}
-通路：
-${describeStageGates(stage.gates)}`;
+  const visibleActors = perceivedActorsFor(stage, current.actor.id).filter(
+    (actor) => actor.id !== current.actor.id,
+  );
+  const actorBySeq = new Map(visibleActors.map((actor) => [actor.signature.seq as number, actor]));
+  const visibleItems = visibleStageItemsForActor(current, visibleActors);
+  if (visibleActors.length === 0 && visibleItems.length === 0) {
+    return "当前舞台没有可定点查看的角色或道具细节。";
+  }
+  if (selection.actorSeqs.length === 0 && selection.itemSeqs.length === 0) {
+    throw new GameError(
+      "invalid_action",
+      `${ACTOR_TOOL_NAMES.lookStage} 需要 actors 或 items 至少一项`,
+    );
+  }
+  const itemBySeq = new Map(visibleItems.map((item) => [item.seq as number, item]));
+  const sections: string[] = [];
+  if (selection.actorSeqs.length > 0) {
+    const actors = selection.actorSeqs.map((seq) => {
+      const actor = actorBySeq.get(seq);
+      if (actor === undefined) {
+        throw new GameError("invalid_action", `目标序号不在当前舞台可见角色里: ${seq}`);
+      }
+      return actor;
+    });
+    sections.push(`# 角色细节\n${describeActorRosterDetail(actors, address)}`);
+  }
+  if (selection.itemSeqs.length > 0) {
+    const lines = selection.itemSeqs.map((seq) => {
+      const item = itemBySeq.get(seq);
+      if (item === undefined) {
+        throw new GameError("invalid_action", `道具序号不在当前舞台可见道具里: ${seq}`);
+      }
+      return describeObservedItemDetail(item);
+    });
+    sections.push(`# 道具细节\n${lines.join("\n")}`);
+  }
+  return sections.join("\n\n");
 }
 
 /**
@@ -364,6 +610,7 @@ ${describeStageGates(stage.gates)}`;
 export const ACTOR_LOOKUP_TOOL_NAMES: readonly string[] = [
   ACTOR_TOOL_NAMES.lookStage,
   ACTOR_TOOL_NAMES.getSelf,
+  ACTOR_TOOL_NAMES.getSelfDetail,
   ACTOR_TOOL_NAMES.getVisitedStages,
   ACTOR_TOOL_NAMES.query,
   ACTOR_TOOL_NAMES.recallSelf,

@@ -15,8 +15,14 @@ import {
 import type { ActorState } from "../../kernel/actor-state";
 import { sanitizeActorFacingText } from "../../kernel/addressing/guard";
 import { type AddressLookup, addressLookupFor, refOf } from "../../kernel/addressing/projection";
-import { type StageSeq, stageSeqOf, UNNAMED_STAGE_LABEL } from "../../kernel/addressing/refs";
+import {
+  type StageSeq,
+  stageSeqOf,
+  UNNAMED_ACTOR_LABEL,
+  UNNAMED_STAGE_LABEL,
+} from "../../kernel/addressing/refs";
 import type { GameStateSlice } from "../../kernel/game-state";
+import type { ItemState } from "../../kernel/item-state";
 import { isAlive } from "../../lookup";
 import { adjacentStages } from "../../stage-state/neighbors";
 
@@ -39,11 +45,48 @@ export function renderStageEnvironmentForActor(
   return sanitizeActorFacingText(stage.environment, stage.actors, address, otherActorNames);
 }
 
-/** 同舞台角色名单的单一投影：环境段与 `look_stage` 共用，可见性由调用方过滤。 */
-export function describeActorRoster(
+/** 名单索引里的称呼：有名字写名字，否则写未命名占位（不展开外观）。 */
+function indexLabel(actor: ActorState, address: AddressLookup): string {
+  const addr = address(actor.id);
+  if (addr.isSelf) {
+    return "你自己";
+  }
+  const seq = actor.signature.seq;
+  if (addr.name !== undefined) {
+    return addr.name;
+  }
+  if (addr.knownName !== undefined) {
+    return `${UNNAMED_ACTOR_LABEL}#${seq}（你的称呼：${addr.knownName}）`;
+  }
+  return `${UNNAMED_ACTOR_LABEL}#${seq}`;
+}
+
+/**
+ * 同舞台角色名单索引：环境段用，只给指认与掉落背包索引。
+ *
+ * 可见性由调用方过滤；外观、穿戴与掉落背包明细留给 `look_stage` 的角色定点查询。
+ */
+export function describeActorRosterIndex(
   actors: readonly ActorState[],
   address: AddressLookup,
-  options: { dropBag?: "index" | "detail" } = {},
+): string {
+  if (actors.length === 0) {
+    return "无";
+  }
+  return actors
+    .map((actor) => {
+      const dead = isAlive(actor) ? "" : "（已死亡）";
+      const line = `目标序号 ${actor.signature.seq}｜${indexLabel(actor, address)}${dead}`;
+      const dropBag = isAlive(actor) ? "" : describeDropBagIndexItems(actor.dropBagItems);
+      return dropBag.length === 0 ? line : `${line}\n${dropBag}`;
+    })
+    .join("\n");
+}
+
+/** 同舞台角色细节：`look_stage` 角色定点查询用，带外观、可见穿戴与尸体掉落背包明细。 */
+export function describeActorRosterDetail(
+  actors: readonly ActorState[],
+  address: AddressLookup,
 ): string {
   if (actors.length === 0) {
     return "无";
@@ -53,14 +96,22 @@ export function describeActorRoster(
       const worn = describeEquipmentBrief(actor);
       const dead = isAlive(actor) ? "" : "（已死亡）";
       const line = `目标序号 ${actor.signature.seq}｜${refOf(address(actor.id))}${dead}${worn.length === 0 ? "" : `｜${worn}`}`;
-      const dropBag = isAlive(actor)
-        ? ""
-        : options.dropBag === "detail"
-          ? describeDropBagItems(actor.dropBagItems)
-          : describeDropBagIndexItems(actor.dropBagItems);
+      const dropBag = isAlive(actor) ? "" : describeDropBagItems(actor.dropBagItems);
       return dropBag.length === 0 ? line : `${line}\n${dropBag}`;
     })
     .join("\n");
+}
+
+/** 当前舞台上这个 actor 可见的道具：区域/通路挂载物加可见尸体的掉落背包。 */
+export function visibleStageItemsForActor(
+  current: ActorWithStage,
+  others: readonly ActorState[],
+): ItemState[] {
+  return [
+    ...current.stage.zones.flatMap((zone) => zone.items),
+    ...current.stage.gates.flatMap((gate) => gate.items),
+    ...others.flatMap((actor) => (isAlive(actor) ? [] : actor.dropBagItems)),
+  ];
 }
 
 /**

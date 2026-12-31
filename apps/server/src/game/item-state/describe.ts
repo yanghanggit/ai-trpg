@@ -19,10 +19,16 @@ export function describeItemText(item: Pick<ItemState, "look" | "description">):
   return `外观：${item.look}${item.description === undefined ? "" : `｜描述：${item.description}`}`;
 }
 
-function describeItemLine(item: ItemState, worn: boolean): string {
+/** 道具的完整细节行：名字、序号、种类、数量与穿戴标记，加外观、描述、读数与可用动作。 */
+export function describeItemDetailLine(item: ItemState, worn: boolean): string {
   const wornNote = worn ? "，已穿戴" : "";
   // 大类写中文名：模型读的是同一套词表，不该在中文里夹一个英文枚举。
   return `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${wornNote}）：${describeItemBrief(item, { worn })}`;
+}
+
+/** 观测类道具的细节行：名字、序号、种类与数量，加完整描述与读数。 */
+export function describeObservedItemDetail(item: ItemState): string {
+  return `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}）：${describeItemBrief(item)}`;
 }
 
 /** 动作名、摘要与上限都取自动作表，和工具、任务提示词同源。 */
@@ -70,20 +76,10 @@ export function describeItemBrief(item: ItemState, options: { worn?: boolean } =
   return `${describeItemText(item)}${suffix}`;
 }
 
-/** 道具的功能部分：描述、读数与可用动作；外观文本不进索引。 */
-function describeItemFunction(item: ItemState, options: { worn?: boolean } = {}): string {
-  const notes = describeItemNotes(item, options);
-  const text = item.description === undefined ? "" : `描述：${item.description}`;
-  const suffix = notes.length === 0 ? "" : `（${notes.join("｜")}）`;
-  return `${text}${suffix}`;
-}
-
-/** 自己道具的索引行：名字类信息加功能信息，不含外观文本。 */
+/** 自己道具的索引行：名字类信息，不含描述、读数与外观文本。 */
 export function describeItemIndexOwn(item: ItemState, worn: boolean): string {
   const wornNote = worn ? "，已穿戴" : "";
-  const meta = `道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${wornNote}`;
-  const fn = describeItemFunction(item, { worn });
-  return fn.length === 0 ? `- ${item.name}（${meta}）` : `- ${item.name}（${meta}）：${fn}`;
+  return `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${wornNote}）`;
 }
 
 /** 观测类道具（舞台挂载、旁人、尸体掉落背包）的索引：名字类与指认。 */
@@ -104,7 +100,7 @@ function describeItemList(
     return `${label}：无`;
   }
   const lines = items.map((item) =>
-    describeItemLine(
+    describeItemDetailLine(
       item,
       equipment !== undefined && Object.values(equipment).some((seq) => seq === item.seq),
     ),
@@ -117,7 +113,7 @@ export function describeItems(actor: Pick<ActorState, "items" | "equipment">): s
   return describeItemList("道具", actor.items, actor.equipment);
 }
 
-/** 自己道具的索引清单：外观文本留给细节层。 */
+/** 自己道具的索引清单：名字类信息。 */
 export function describeOwnItemIndex(actor: Pick<ActorState, "items" | "equipment">): string {
   if (actor.items.length === 0) {
     return "道具：无";
