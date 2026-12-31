@@ -8,8 +8,8 @@ import { DEFAULT_ERROR_RETRIES, DEFAULT_MAX_TERMINAL_NUDGES } from "../loop-defa
 export type TurnLoopOptions = {
   maxIterations?: number;
   maxTerminalNudges?: number;
-  /** 最后一次迭代的临时提示：拼在本次请求上，不进记忆。 */
-  finalIterationHint?: string;
+  /** 每次迭代的临时提示：只拼在本次请求上，不进消息历史与记忆。 */
+  iterationHint?: (context: { iteration: number; maxIterations: number }) => string | undefined;
   /** 按迭代收窄本次请求的工具表；返回 undefined 表示沿用全表。 */
   toolsForIteration?: (context: {
     iteration: number;
@@ -45,7 +45,7 @@ export async function runTurnLoop(
   const {
     maxIterations,
     maxTerminalNudges = DEFAULT_MAX_TERMINAL_NUDGES,
-    finalIterationHint,
+    iterationHint,
     toolsForIteration,
     errorRetries = DEFAULT_ERROR_RETRIES,
     errorRetryDelayMs,
@@ -73,18 +73,17 @@ export async function runTurnLoop(
       ...(errorRetryDelayMs === undefined ? {} : { delayMs: errorRetryDelayMs }),
     },
     beforeIteration: ({ iteration, maxIterations: total, prompt }) => {
-      const hinted =
-        iteration === total && finalIterationHint
-          ? prompt.length > 0
-            ? `${prompt}\n\n${finalIterationHint}`
-            : finalIterationHint
-          : prompt;
+      const hint = iterationHint?.({
+        iteration,
+        maxIterations: total,
+      });
       const narrowedTools = toolsForIteration?.({
         iteration,
         maxIterations: total,
       });
       return {
-        prompt: hinted,
+        prompt,
+        ...(hint === undefined ? {} : { ephemeralPrompt: hint }),
         ...(narrowedTools === undefined ? {} : { tools: narrowedTools }),
         ...(nudges > 0 ? { toolChoice: "required" as const } : {}),
       };

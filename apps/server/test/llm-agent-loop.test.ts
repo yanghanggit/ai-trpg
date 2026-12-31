@@ -312,6 +312,42 @@ describe("agentLoop", () => {
     expect(messages.some((message) => message.content === "最后一次机会")).toBe(false);
   });
 
+  it("ephemeralPrompt 只拼在当次请求上，不写入消息历史", async () => {
+    const { calls, service } = scriptedService((request, index) =>
+      index < 2
+        ? completion(request, {
+            finishReason: "tool_calls",
+            toolCalls: [toolCall("get_weather", { city: "北京" }, `call-${index}`)],
+          })
+        : completion(request, { content: "done" }),
+    );
+    const messages: ChatMessage[] = [systemMessage()];
+
+    await agentLoop(
+      baseInput(service, {
+        messages,
+        tools: [weatherTool],
+        handlers: { get_weather: () => "25°C" },
+      }),
+      {
+        maxIterations: 3,
+        beforeIteration: ({ prompt }) => ({
+          prompt,
+          ephemeralPrompt: "临时进度",
+        }),
+      },
+    );
+
+    expect(calls[0]?.inputMessage).toBe("ping\n\n临时进度");
+    expect(calls[1]?.inputMessage).toBe("临时进度");
+    expect(calls[2]?.inputMessage).toBe("临时进度");
+    // 历史里保留原始输入，但不累积临时提示。
+    expect(messages.filter((message) => message.content.includes("临时进度"))).toHaveLength(0);
+    expect(messages.some((message) => message.type === "human" && message.content === "ping")).toBe(
+      true,
+    );
+  });
+
   it("未知工具与 handler 异常都会写回 ToolMessage，循环可继续", async () => {
     const { service } = scriptedService((request, index) => {
       if (index === 0) {

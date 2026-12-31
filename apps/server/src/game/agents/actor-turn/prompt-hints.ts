@@ -1,7 +1,9 @@
 import { isDialogueKind } from "../../actions";
 import { ACTION_TOOL_NAMES } from "../../actions/tool-names";
-import type { SlotActionKind } from "../../kernel/actor-action";
+import type { ActionClass, SlotActionKind } from "../../kernel/actor-action";
+import type { ActorPlan } from "../../kernel/plan/actor";
 import type { ActorTurnContext } from "./context";
+import { describePlanProgress, describeSegmentLock } from "./plan-session";
 import { ACTOR_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -18,6 +20,7 @@ import { ACTOR_TOOL_NAMES } from "./tool-names";
  *
  * 一个 hint 只由 `allowed` / `targets` 决定，不看 state；需要舞台事实的写进环境段。
  * 顺序即提示词里的顺序，新加一条加进 `HINTS`，不要写回 `prompt.ts` 的模板。
+ * `buildIterationHint` 是迭代临时提示，不走 `HINTS`。
  */
 
 type Hint = (context: ActorTurnContext) => string;
@@ -104,12 +107,37 @@ const HINTS: readonly Hint[] = [
   movementHint,
 ];
 
-/** 最后一次迭代的临时提示：拼在本次 inputMessage 上，不进记忆。 */
-export function buildFinalIterationHint(finishTurn: string): string {
+/** 最后一次迭代的收尾要求。 */
+function finalIterationHint(finishTurn: string): string {
   return [
     "# 最后一次推理",
     `这是本回合最后一次推理机会，本次回复之后不再有新的推理。已决定做什么，就在这次回复里同时调用动作工具与 ${finishTurn}；仍需信息就在这次回复里一并调完查询工具并立即收尾，不要再留到下一次推理。`,
   ].join("\n");
+}
+
+/** 逐次迭代的临时提示：进度、已暂存计划与收尾规则。 */
+export function buildIterationHint(input: {
+  iteration: number;
+  maxIterations: number;
+  finishTurn: string;
+  draft: ActorPlan | null;
+  lockedSegmentClass: ActionClass | null;
+}): string {
+  const remaining = Math.max(0, input.maxIterations - input.iteration);
+  const lock = describeSegmentLock(input.lockedSegmentClass);
+  const lines = [
+    "# 推理进度",
+    `第 ${input.iteration}/${input.maxIterations} 次推理，还剩 ${remaining} 次。`,
+    input.draft === null
+      ? "尚未暂存任何行动或认知。"
+      : `已暂存：${describePlanProgress(input.draft)}`,
+    ...(lock.length > 0 ? [lock] : []),
+    `未调用 ${input.finishTurn} 前，暂存的动作与认知不会落账。`,
+  ];
+  if (input.iteration >= input.maxIterations) {
+    lines.push("", finalIterationHint(input.finishTurn));
+  }
+  return lines.join("\n");
 }
 
 /** 把适用于本回合的提示按固定顺序各占一行；没有一条适用时返回空串。 */

@@ -175,7 +175,7 @@ describe("runTurnLoop", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("finalIterationHint 只拼在最后一次迭代请求上，不进消息历史", async () => {
+  it("iterationHint 只拼在当次请求上，每次给当前进度，不进消息历史", async () => {
     const { calls, service } = scriptedService((request) =>
       completion(request, {
         finishReason: "tool_calls",
@@ -186,21 +186,28 @@ describe("runTurnLoop", () => {
 
     const result = await runTurnLoop(
       baseInput(service, {
-        name: "final-iteration-hint",
+        name: "iteration-hint",
         inputMessage: "查天气",
         messages,
         tools: [weatherTool, submitTool],
         handlers: { get_weather: () => "25°C" },
       }),
       [submitTool],
-      { maxIterations: 2, finalIterationHint: "最后一次机会" },
+      {
+        maxIterations: 3,
+        iterationHint: ({ iteration, maxIterations }) => `进度 ${iteration}/${maxIterations}`,
+      },
     );
 
     expect(result.ok).toBe(false);
-    expect(calls[0]?.inputMessage).toBe("查天气");
-    expect(calls[1]?.inputMessage).toBe("最后一次机会");
-    // 提示是临时输入：记忆里不该多出一条 human。
-    expect(messages.some((message) => message.content === "最后一次机会")).toBe(false);
+    expect(calls[0]?.inputMessage).toBe("查天气\n\n进度 1/3");
+    expect(calls[1]?.inputMessage).toBe("进度 2/3");
+    expect(calls[2]?.inputMessage).toBe("进度 3/3");
+    // 提示是临时输入：历史里保留原始输入，但不累积进度提示。
+    expect(messages.filter((message) => message.content.includes("进度"))).toHaveLength(0);
+    expect(
+      messages.some((message) => message.type === "human" && message.content === "查天气"),
+    ).toBe(true);
   });
 
   it("默认按 DEFAULT_ERROR_RETRIES 就地重试可重试失败", async () => {

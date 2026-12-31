@@ -31,11 +31,15 @@ export function describeSegmentLock(locked: ActionClass | null): string {
   return `动作段已锁定为${label}类：本回合后续只能继续${label}类动作或收尾，其它类别请下回合再提交。`;
 }
 
-/** 工具结果里的当前计划摘要与剩余对话额度。 */
+/** 工具回执与迭代提示里的当前计划摘要：动作、对话与认知额度。 */
 export function describePlanProgress(plan: ActorPlan | null): string {
   const actions = plan?.actions ?? [];
   const dialogues = actions.filter((action) => isDialogueKind(action.kind)).length;
   const remaining = Math.max(0, TURN_LIMITS.dialogue - dialogues);
+  const cognition =
+    (plan?.identities?.length ?? 0) +
+    (plan?.routes?.length ?? 0) +
+    (plan?.routeFailures?.length ?? 0);
   const counts = new Map<string, number>();
   for (const action of actions) {
     const label = actionLabel(action);
@@ -43,9 +47,12 @@ export function describePlanProgress(plan: ActorPlan | null): string {
   }
   const summary =
     counts.size === 0
-      ? "（空）"
+      ? cognition > 0
+        ? "（无动作）"
+        : "（空）"
       : [...counts].map(([label, count]) => (count === 1 ? label : `${label}×${count}`)).join("、");
-  return `当前计划（对话 ${dialogues}/${TURN_LIMITS.dialogue} 句，剩余 ${remaining} 句）：${summary}`;
+  const cognitionText = cognition > 0 ? `，认知 ${cognition}/${TURN_LIMITS.cognition} 条` : "";
+  return `当前计划（对话 ${dialogues}/${TURN_LIMITS.dialogue} 句，剩余 ${remaining} 句${cognitionText}）：${summary}`;
 }
 
 /**

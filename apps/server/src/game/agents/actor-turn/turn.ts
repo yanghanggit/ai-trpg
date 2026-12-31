@@ -36,7 +36,7 @@ import { describeNameCollision } from "./identity";
 import { visibleStageItemsForActor } from "./observed-stage";
 import { createPlanSession, describePlanProgress, describeSegmentLock } from "./plan-session";
 import { renderActorTurnInput } from "./prompt";
-import { buildFinalIterationHint } from "./prompt-hints";
+import { buildIterationHint } from "./prompt-hints";
 import {
   buildActorLookStageTool,
   buildFinishTurnTool,
@@ -296,7 +296,14 @@ export async function buildAgentActorPlan(
     {
       maxIterations,
       ...iterationProgress(options.onStep),
-      finalIterationHint: buildFinalIterationHint(finishTurnTool.function.name),
+      iterationHint: ({ iteration, maxIterations: total }) =>
+        buildIterationHint({
+          iteration,
+          maxIterations: total,
+          finishTurn: finishTurnTool.function.name,
+          draft: session.draft,
+          lockedSegmentClass: session.lockedSegmentClass,
+        }),
       // 暂存了动作段后只保留同类动作工具与对话/查询：约束由工具表体现，不靠模型记住。
       toolsForIteration: () => {
         const locked = session.lockedSegmentClass;

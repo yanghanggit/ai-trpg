@@ -51,6 +51,8 @@ export type AgentLoopIterationContext = {
 /** 每次迭代请求前的覆盖项；省略的字段沿用 loop 的当前值。 */
 export type AgentLoopIterationPlan = {
   prompt?: string;
+  /** 仅拼在本次请求上、不写入历史的临时提示。 */
+  ephemeralPrompt?: string;
   toolChoice?: ToolChoice;
   /** 本次请求的工具表覆盖项；省略时沿用 loop 的全表。 */
   tools?: readonly ToolDefinition[];
@@ -264,6 +266,13 @@ export async function agentLoop(
       onIteration?.(iteration, maxIterations);
       const plan = beforeIteration?.({ iteration, maxIterations, prompt: currentPrompt });
       const prompt = plan?.prompt ?? currentPrompt;
+      const ephemeralPrompt = plan?.ephemeralPrompt ?? "";
+      const requestPrompt =
+        ephemeralPrompt.length === 0
+          ? prompt
+          : prompt.length > 0
+            ? `${prompt}\n\n${ephemeralPrompt}`
+            : ephemeralPrompt;
       const iterationToolChoice = plan?.toolChoice ?? toolChoice;
       const iterationTools = plan?.tools ?? tools;
       const iterationStart = history.length;
@@ -271,7 +280,7 @@ export async function agentLoop(
       const request = new ChatCompletionRequest({
         label: name,
         site,
-        inputMessage: prompt,
+        inputMessage: requestPrompt,
         messages: history,
         tools: iterationTools,
         toolChoice: iterationToolChoice,
@@ -299,7 +308,7 @@ export async function agentLoop(
             maxTokens: request.maxTokens ?? null,
           },
           tools: request.tools,
-          inputMessage: prompt,
+          inputMessage: requestPrompt,
           messages: history,
         });
 
@@ -351,7 +360,7 @@ export async function agentLoop(
       }
 
       if (prompt.length > 0) {
-        // 本次提示只服务这一次请求：之后没有下一次迭代会用到，也不该留进记忆。
+        // 一次性输入：发送后清空；非最后一次迭代写入历史，供后续迭代保留上下文。
         if (iteration < maxIterations) {
           tracker.appendStartMessage(prompt, inputMetadata);
         }

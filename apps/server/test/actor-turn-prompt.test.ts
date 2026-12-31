@@ -10,7 +10,7 @@ import { TURN_LIMITS } from "../src/game/actions/turn-limits";
 import { buildWhisperTool } from "../src/game/actions/whisper";
 import type { ActorTurnContext } from "../src/game/agents/actor-turn/context";
 import { renderTask } from "../src/game/agents/actor-turn/prompt";
-import { renderHints } from "../src/game/agents/actor-turn/prompt-hints";
+import { buildIterationHint, renderHints } from "../src/game/agents/actor-turn/prompt-hints";
 import {
   ACTOR_LOOKUP_TOOL_NAMES,
   ACTOR_MEMORY_TOOL_NAMES,
@@ -255,6 +255,69 @@ describe("actor 任务提示词", () => {
     expect(quiet).not.toContain("穿上");
     expect(quiet).not.toContain("脱下");
     expect(isDialogueKind("call")).toBe(true);
+  });
+});
+
+describe("迭代进度提示", () => {
+  it("无草稿时报进度并写明尚未暂存", () => {
+    const hint = buildIterationHint({
+      iteration: 1,
+      maxIterations: 5,
+      finishTurn: "finish_turn",
+      draft: null,
+      lockedSegmentClass: null,
+    });
+
+    expect(hint).toContain("第 1/5 次推理，还剩 4 次");
+    expect(hint).toContain("尚未暂存任何行动或认知");
+    expect(hint).toContain("未调用 finish_turn 前，暂存的动作与认知不会落账");
+    expect(hint).not.toContain("# 最后一次推理");
+  });
+
+  it("有草稿时给出计划摘要与动作段锁定", () => {
+    const hint = buildIterationHint({
+      iteration: 2,
+      maxIterations: 5,
+      finishTurn: "finish_turn",
+      draft: { actions: [{ kind: "wait" }] },
+      lockedSegmentClass: "position",
+    });
+
+    expect(hint).toContain("已暂存：当前计划（对话 0/4 句，剩余 4 句）：wait");
+    expect(hint).toContain("动作段已锁定为位置类");
+    expect(hint).not.toContain("尚未暂存");
+  });
+
+  it("只有认知时不把草稿报成空计划", () => {
+    const hint = buildIterationHint({
+      iteration: 2,
+      maxIterations: 5,
+      finishTurn: "finish_turn",
+      draft: {
+        actions: [],
+        identities: [{ targetSignatureSeq: signatureSeqOf(2), name: "提灯修士" }],
+      },
+      lockedSegmentClass: null,
+    });
+
+    expect(hint).toContain(`认知 1/${TURN_LIMITS.cognition} 条`);
+    expect(hint).toContain("（无动作）");
+    expect(hint).not.toContain("尚未暂存");
+  });
+
+  it("最后一次迭代把进度与收尾要求合成一条", () => {
+    const hint = buildIterationHint({
+      iteration: 5,
+      maxIterations: 5,
+      finishTurn: "finish_turn",
+      draft: null,
+      lockedSegmentClass: null,
+    });
+
+    expect(hint).toContain("第 5/5 次推理，还剩 0 次");
+    expect(hint).toContain("同时调用动作工具与 finish_turn");
+    expect(hint.match(/# 最后一次推理/g)).toHaveLength(1);
+    expect(hint.match(/# 推理进度/g)).toHaveLength(1);
   });
 });
 

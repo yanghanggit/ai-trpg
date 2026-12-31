@@ -170,6 +170,15 @@ describe("turn plan session", () => {
     expect(progress).toContain("wait");
   });
 
+  it("计划摘要单列认知条数，不把只有认知的草稿当成空计划", () => {
+    const session = createPlanSession();
+    session.addIdentity({ targetSignatureSeq: signatureSeqOf(2), name: "提灯修士" });
+    const progress = describePlanProgress(session.draft);
+    expect(progress).toContain(`认知 1/${TURN_LIMITS.cognition} 条`);
+    expect(progress).toContain("（无动作）");
+    expect(progress).not.toContain("（空）");
+  });
+
   it("每个动作都有工具、解析器与类别，每类都有配额", () => {
     expect(Object.keys(ACTOR_ACTIONS).sort()).toEqual([...ACTION_KINDS].sort());
     for (const kind of ACTION_KINDS) {
