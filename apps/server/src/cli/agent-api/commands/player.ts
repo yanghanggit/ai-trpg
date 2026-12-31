@@ -410,7 +410,7 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-fit",
     kind: "fit",
-    summary: "对上：把一件自己带着的道具对上当前舞台的一件布景",
+    summary: "对上：把一件自己带着的钥匙类道具对上当前舞台的一件布景",
     options: [
       gameOption(),
       actorOption(),

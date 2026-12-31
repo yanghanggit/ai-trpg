@@ -24,7 +24,7 @@ export type Item = {
   maxTargets?: number;
   /** 按触发舞台声明的词缀；可省略，创建时归一化为空对象。 */
   affixes?: AffixesByTriggerKind;
-  /** 道具能提供的槽位动作，穿戴中才借给角色；`use` 由 `affixes.use` 派生，不写在这里。 */
+  /** 道具能提供的槽位动作，穿戴中才借给角色；`use` / `fit` 由对应词缀派生，不写在这里。 */
   actions?: readonly CarriedActionKind[];
   /** 组成这件道具的道具；每项本身是完整道具，可递归嵌套。 */
   components?: readonly Item[];
@@ -49,11 +49,11 @@ export type ItemFrozenFields = Readonly<{
   /** 可选的表面之外特殊信息；不复述 look。 */
   description?: string;
   kind: ItemKind;
-  /** 按触发舞台声明的词缀；`strike` / `cleave` / `use` 各自独立。 */
+  /** 按触发舞台声明的词缀；`strike` / `cleave` / `use` / `fit` 各自独立。 */
   affixes: AffixesByTriggerKind;
   /**
    * 道具的动作清单：只承载槽位动作 `strike` / `cleave`，穿戴中才借给角色。
-   * `use` 与 `fit` 都由别处授权（词缀 / 技艺），写进来会被内容校验拒掉。
+   * `use` 与 `fit` 由对应词缀派生（持有携带），写进来会被内容校验拒掉。
    */
   actions: readonly CarriedActionKind[];
   /** 归一化后的完整属性；所有大类都携带，未用到的字段为 0。 */

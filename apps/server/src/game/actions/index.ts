@@ -16,8 +16,8 @@ import { TURN_LIMITS } from "./turn-limits";
 /** 槽位携带：穿戴中的道具借给穿戴者，卸下即收回。 */
 export const SLOT_ACTION_KINDS = ["strike", "cleave"] as const;
 
-/** 持有携带：身上声明了 `affixes.use` 的道具借给持有者，与是否穿在槽里无关。 */
-export const HELD_ACTION_KINDS = ["use"] as const;
+/** 持有携带：身上声明了 `affixes.use` / `affixes.fit` 的道具借给持有者，与是否穿在槽里无关。 */
+export const HELD_ACTION_KINDS = ["use", "fit"] as const;
 
 /** 两类都不写进角色 `actions`。 */
 export const CARRIED_ACTION_KINDS = [...SLOT_ACTION_KINDS, ...HELD_ACTION_KINDS] as const;
@@ -40,7 +40,6 @@ export const INNATE_ACTION_KINDS = [
   "loot",
   "give",
   "pickup",
-  "fit",
   "equip",
   "unequip",
 ] as const satisfies readonly InnateActionKind[];
@@ -175,7 +174,7 @@ export function carriedActionsForKind(kind: ItemKind): readonly SlotActionKind[]
   return table[kind] ?? [];
 }
 
-/** 槽位携带的判定：`use` 永不由槽位授予。 */
+/** 槽位携带的判定：持有动作（`use` / `fit`）不由槽位授予。 */
 export function isSlotActionKind(kind: CarriedActionKind): kind is SlotActionKind {
   return (SLOT_ACTION_KINDS as readonly string[]).includes(kind);
 }
@@ -203,7 +202,7 @@ export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   give: "把自己的道具交给目标",
   pickup: "拾起舞台道具",
   use: "用自己的道具作用于角色、当前舞台或布景",
-  fit: "把自己的一件道具对上舞台布景",
+  fit: "用随身携带的钥匙类道具对上舞台布景",
   equip: "穿上一件随身道具，同槽那件被换下",
   unequip: "脱下身上穿着的一件道具",
 };

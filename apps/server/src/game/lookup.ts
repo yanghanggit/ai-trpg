@@ -8,7 +8,7 @@ import {
   stages,
   worlds,
 } from "../db/schema";
-import { carriedActionsForKind, isSlotActionKind } from "./actions";
+import { carriedActionsForKind, HELD_ACTION_KINDS, isSlotActionKind } from "./actions";
 import { GameError } from "./errors";
 import type { HeldActionKind, SlotActionKind } from "./kernel/actor-action";
 import { type AddressLookup, makeAddressLookup, withSelf } from "./kernel/addressing/projection";
@@ -268,7 +268,9 @@ export async function resolveActionSources(
       (kind): kind is SlotActionKind => isSlotActionKind(kind) && grantable.includes(kind),
     );
   });
-  const held: HeldActionKind[] = rows.some((row) => hasAffixesFor(row, "use")) ? ["use"] : [];
+  const held: HeldActionKind[] = HELD_ACTION_KINDS.filter((kind) =>
+    rows.some((row) => hasAffixesFor(row, kind)),
+  );
   return { slot, held };
 }
 

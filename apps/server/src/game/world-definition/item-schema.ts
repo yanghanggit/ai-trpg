@@ -41,7 +41,7 @@ function itemTextSchema(what: string) {
     });
 }
 
-/** 道具只能声明携带者动作：`use` 与 `fit` 各有别的出处，写进 `actions` 会被拒绝。 */
+/** 道具动作字段只写槽位动作；`use` / `fit` 由对应词缀派生，写进 `actions` 会被拒绝。 */
 const affixActionKindSchema = z.enum(CARRIED_ACTION_KINDS satisfies readonly ActionKind[]);
 
 /** 静态词缀文本能引用的数值全集：宿主 `Stats.damage`，角色侧结算期现算，词缀侧是局部值。 */
@@ -208,9 +208,10 @@ const itemObjectSchema = z
     }
     const heldInActions = declared.filter((kind) => !isSlotActionKind(kind));
     if (heldInActions.length > 0) {
+      const triggers = heldInActions.map((kind) => `affixes.${kind}`).join(" / ");
       ctx.addIssue({
         code: "custom",
-        message: `${heldInActions.join("、")} 由 affixes.use 派生，不要写进 actions：持有这件道具的角色会自动获得它`,
+        message: `${heldInActions.join("、")} 由 ${triggers} 派生，不要写进 actions：持有这件道具的角色会自动获得它`,
         path: ["actions"],
       });
     }

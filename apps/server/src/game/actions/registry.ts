@@ -531,6 +531,7 @@ export const ACTOR_ACTIONS = {
         context.rules,
         context.trace,
       ),
+    blockedReason: (actorName) => `${actorName}没有可用的道具：fit 需要一件能拿去对上的道具`,
     affixFollowUp: (resolved, input) =>
       itemAffixFollowUp("fit", resolved.transferItem, undefined, input),
   },

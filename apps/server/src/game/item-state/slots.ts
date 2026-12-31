@@ -1,4 +1,4 @@
-import { carriedActionsForKind, isSlotActionKind } from "../actions";
+import { carriedActionsForKind, HELD_ACTION_KINDS, isSlotActionKind } from "../actions";
 import { GameError } from "../errors";
 import type { ActionKind, HeldActionKind, SlotActionKind } from "../kernel/actor-action";
 import type { ActorState } from "../kernel/actor-state";
@@ -64,9 +64,9 @@ export function itemSlotActions(item: Pick<ItemBaseState, "kind" | "actions">): 
   );
 }
 
-/** 一件道具能借出的持有动作：声明了 `affixes.use` 就借出 `use`，与槽位无关。 */
+/** 一件道具能借出的持有动作：声明了 `affixes.use` / `affixes.fit` 就借出 `use` / `fit`，与槽位无关。 */
 export function itemHeldActions(item: Pick<ItemBaseState, "affixes">): HeldActionKind[] {
-  return hasAffixesFor(item, "use") ? ["use"] : [];
+  return HELD_ACTION_KINDS.filter((kind) => hasAffixesFor(item, kind));
 }
 
 /** 穿戴中的道具借出槽位动作；大类表外的动作不生效。 */
@@ -98,7 +98,7 @@ export type HeldActionGrant = {
   itemSeq: number;
 };
 
-/** 持有携带：身上任何声明了 `affixes.use` 的道具都借出 `use`，与是否穿在槽里无关。 */
+/** 持有携带：身上任何声明了 `affixes.use` / `affixes.fit` 的道具都借出 `use` / `fit`，与是否穿在槽里无关。 */
 export function heldActions(actor: Pick<ActorState, "items" | "equipment">): HeldActionGrant[] {
   return actor.items.flatMap((item) =>
     itemHeldActions(item).map((kind) => ({ kind, itemId: item.id, itemSeq: item.seq })),

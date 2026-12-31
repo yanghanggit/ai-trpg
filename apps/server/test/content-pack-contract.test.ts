@@ -79,7 +79,7 @@ describe.each(packs)("content pack %s", (name, pack) => {
   it("keeps slot actions on weapons, never on actors", () => {
     for (const item of items) {
       for (const kind of item.actions ?? []) {
-        // `use` 由 affixes.use 派生，写进动作清单会让「能不能用」出现两个出处。
+        // `use` / `fit` 由对应词缀派生，写进动作清单会让「能不能用」出现两个出处。
         expect(SLOT_ACTION_KINDS).toContain(kind);
       }
       if ((item.actions ?? []).length > 0) {

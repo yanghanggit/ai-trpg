@@ -254,4 +254,48 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     });
     expect(actions.some((action) => action.kind === "cleave")).toBe(false);
   });
+
+  it("持有携带：带 fit 词缀的钥匙类道具借出对上", async () => {
+    const key = {
+      key: "test-fit-key",
+      name: "测试钥匙",
+      look: "一把用来验证对上动作的钥匙。",
+      kind: "special" as const,
+      count: 1,
+      affixes: {
+        fit: [
+          {
+            key: "test-fit",
+            name: "测试开锁",
+            mode: "static" as const,
+            content: "钥匙插进锁孔",
+            ops: [
+              {
+                kind: "observe" as const,
+                visibility: "stage" as const,
+                template: [{ ref: "source" }, { text: "把" }, { ref: "item" }, { text: "对上" }],
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人" ? { ...actor, items: [...actor.items, key] } : actor,
+      ),
+    };
+    const slug = await newGame("动作清单·对上", world);
+
+    const { actions } = await readActorActions(handle.db, slug);
+    expect(actions.find((action) => action.kind === "fit")?.source).toEqual({
+      kind: "held",
+      item: "测试钥匙",
+    });
+
+    // 没有带 fit 道具的角色不会获得这个动作。
+    const asMonk = await readActorActions(handle.db, slug, "提灯修士");
+    expect(asMonk.actions.some((action) => action.kind === "fit")).toBe(false);
+  });
 });

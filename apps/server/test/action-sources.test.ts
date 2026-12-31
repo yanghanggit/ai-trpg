@@ -157,8 +157,8 @@ describe("action sources", () => {
     expect(heldActions(plain)).toEqual([]);
   });
 
-  it("keeps fit on the person and the consequence on the item", () => {
-    // 对上不由道具借出：道具的动作清单里只可能有槽位动作。
+  it("borrows fit from an item that declares it", () => {
+    // 槽位动作仍只看大类与 actions；fit 与 use 一样由持有词缀借出。
     expect(carriedActionsForKind("special")).toEqual([]);
     expect(carriedActionsForKind("weapon")).toEqual(["strike", "cleave"]);
 
@@ -188,10 +188,14 @@ describe("action sources", () => {
       stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
       affixes: { fit: [fitAffix] },
     });
-    // 词缀决定能拿什么去试谁，不决定谁有这个动作。
+    // 带 affixes.fit 的道具借出 fit；不带词缀的道具不借出。
     expect(itemsWithTrigger([key], "fit")).toEqual([key]);
     expect(itemsWithTrigger([blade()], "fit")).toEqual([]);
-    expect(heldItemActions({ equipment: {}, items: [key] })).toEqual([]);
+    expect(heldActions({ equipment: {}, items: [key] })).toEqual([
+      { kind: "fit", itemId: "item-key", itemSeq: 3 },
+    ]);
+    expect(heldItemActions({ equipment: {}, items: [key] })).toEqual(["fit"]);
+    expect(heldItemActions({ equipment: {}, items: [blade()] })).toEqual([]);
 
     const scenery = [{ seq: 9 as never, name: "木门" }];
     const sceneryTool = buildFitTool([itemChoiceOf(key)], scenery);
@@ -218,7 +222,7 @@ describe("action sources", () => {
     expect(allowed).toEqual(["say", "move", "wait", "strike", "cleave", "brawl"]);
     expect(allowedActionKinds(["say", "brawl"])).toEqual(["say", "wait", "brawl"]);
 
-    // 持有携带独立成一路：use 的位置由 ACTION_KINDS 决定。
+    // 持有携带独立成一路：use / fit 的位置由 ACTION_KINDS 决定。
     const gateKey = toItemState({
       id: "item-key",
       seq: 2,

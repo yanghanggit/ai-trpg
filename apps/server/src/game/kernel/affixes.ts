@@ -47,7 +47,6 @@ export type Affix = {
 export const AFFIX_TRIGGER_KINDS = ["strike", "cleave", "use", "fit"] as const satisfies readonly (
   | SlotActionKind
   | HeldActionKind
-  | "fit"
 )[];
 
 export type AffixTriggerKind = (typeof AFFIX_TRIGGER_KINDS)[number];

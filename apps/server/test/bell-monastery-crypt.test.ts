@@ -151,7 +151,7 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     expect(state.game.status).toBe("active");
   });
 
-  it("lets only a character with the craft work a scenery, and only with an item that fits", async () => {
+  it("grants fit from carried items only", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "对上授权测试局",
@@ -166,36 +166,36 @@ describe.skipIf(!testDatabaseUrl)("bell monastery crypt ending", () => {
     if (lockScenerySeq === undefined) {
       throw new Error("缺少锁孔布景");
     }
-    // 奥德里克带着闸门钥匙，却没有这门手艺：钥匙在他手上只是一块铁。
+    // 奥德里克不会妙手，但随身带着声明 affixes.fit 的闸门钥匙；走到铁闸门就能对上。
     await takeActorControl(handle.db, slug, "奥德里克");
+    const moved = await playerTurn(handle.db, slug, "奥德里克", { kind: "move", to: "铁闸门" });
+    expect(moved.ok).toBe(true);
+    const fitted = await playerTurn(handle.db, slug, "奥德里克", {
+      kind: "fit",
+      item: await actorItemSeq(handle.db, slug, "奥德里克", "闸门钥匙"),
+      targetItem: lockScenerySeq,
+    });
+    expect(fitted.ok).toBe(true);
+
+    // 动作由钥匙借出，但选没带 fit 词缀的铁锹仍会被拒。
     await expect(
       playerTurn(handle.db, slug, "奥德里克", {
         kind: "fit",
-        item: await actorItemSeq(handle.db, slug, "奥德里克", "闸门钥匙"),
-        targetItem: lockScenerySeq,
-      }),
-    ).rejects.toThrow("不能使用动作: fit");
-
-    // 布景必须真的在本舞台：对上不接受凭空点另一个舞台的布景。
-    await takeActorControl(handle.db, slug, "无名者");
-    await expect(
-      playerTurn(handle.db, slug, "无名者", {
-        kind: "fit",
-        item: await actorItemSeq(handle.db, slug, "无名者", "撬弯的棺钉"),
-        targetItem: lockScenerySeq,
-      }),
-    ).rejects.toThrow("当前舞台没有这件布景道具");
-    // 锁孔布景在铁闸门：先走到那里，再验会手艺的人拿错了东西也不行。
-    const moved = await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
-    expect(moved.ok).toBe(true);
-    const movedToGate = await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "铁闸门" });
-    expect(movedToGate.ok).toBe(true);
-    await expect(
-      playerTurn(handle.db, slug, "无名者", {
-        kind: "fit",
-        item: await actorItemSeq(handle.db, slug, "无名者", "撬弯的棺钉"),
+        item: await actorItemSeq(handle.db, slug, "奥德里克", "掘墓人的铁锹"),
         targetItem: lockScenerySeq,
       }),
     ).rejects.toThrow("没有可以拿去对上的词缀");
+
+    // 没有带 fit 道具的角色没有这个动作，走到布景所在舞台也提交不了。
+    await takeActorControl(handle.db, slug, "无名者");
+    await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "墓园" });
+    await playerTurn(handle.db, slug, "无名者", { kind: "move", to: "铁闸门" });
+    await expect(
+      playerTurn(handle.db, slug, "无名者", {
+        kind: "fit",
+        item: await actorItemSeq(handle.db, slug, "无名者", "撬弯的棺钉"),
+        targetItem: lockScenerySeq,
+      }),
+    ).rejects.toThrow("没有可用的道具：fit 需要一件能拿去对上的道具");
   });
 });

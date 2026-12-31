@@ -412,7 +412,7 @@ export const BELL_MONASTERY: Script = {
           stats: { block: 3 },
         },
       ],
-      // 人类：会说话、走动、战斗，也穿脱装备；不会妙手。`use` 由身上的道具借出，不写在这里。
+      // 人类：会说话、走动、战斗，也穿脱装备；不会妙手。`use` / `fit` 由身上的道具借出，不写在这里。
       actions: [
         "say",
         "whisper",
@@ -540,14 +540,14 @@ export const BELL_MONASTERY: Script = {
           },
         },
       ],
-      // 唯一会妙手的角色：看清、取走、对上机关是同一双手的事，其余能力与普通人类一致。
+      // 唯一会妙手的角色：看清与取走是同一双手的事，其余能力与普通人类一致。
       proficiencies: [
         {
           key: "sleight",
           name: "妙手",
           description:
-            "妙手空空：在酒气与钟灰里练出来的一双手，先看清对方身上有什么，再让那件东西悄悄换主人；该往哪道槽里送，也瞒不过这双手。",
-          actions: ["examine", "steal", "fit"],
+            "妙手空空：在酒气与钟灰里练出来的一双手，先看清对方身上有什么，再让那件东西悄悄换主人。",
+          actions: ["examine", "steal"],
         },
       ],
       actions: [

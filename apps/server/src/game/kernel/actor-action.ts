@@ -141,8 +141,8 @@ export type UseAction = {
 /**
  * 把自己持有的一件道具对上当前舞台的一件 scenery 布景。
  *
- * 抽象通路与区域都不是目标；作用于角色的通用使用走 `use`。能不能试由角色有没有这个动作决定，
- * 试了会发生什么写在道具的 `affixes.fit` 里。
+ * 抽象通路与区域都不是目标；作用于角色的通用使用走 `use`。动作由身上带 `affixes.fit` 的道具授予，
+ * 试了会发生什么也写在 `affixes.fit` 里。
  */
 export type FitAction = {
   kind: "fit";
@@ -216,11 +216,11 @@ export type ActionClass = "dialogue" | "self" | "wear" | "external" | "position"
  * - `InnateActionKind`：角色自身固有，由内容层逐角色显式声明；
  * - `CarriedActionKind`：由外部携带者授予，角色无法固有声明。分两种：
  *   穿戴中的道具借出 `SlotActionKind`（`strike` / `cleave`），卸下即收回；
- *   身上声明了使用词缀的道具借出 `HeldActionKind`（`use`），转手即收回。
+ *   身上声明了词缀 `affixes.use` / `affixes.fit` 的道具借出 `HeldActionKind`（`use` / `fit`），转手即收回。
  */
 export type SlotActionKind = Extract<ActionKind, "strike" | "cleave">;
 
-export type HeldActionKind = Extract<ActionKind, "use">;
+export type HeldActionKind = Extract<ActionKind, "use" | "fit">;
 
 export type CarriedActionKind = SlotActionKind | HeldActionKind;
 

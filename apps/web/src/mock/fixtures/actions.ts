@@ -161,19 +161,22 @@ const crowGraveyard = withSceneryTargets(
     { itemSeq: 91, label: "塔门" },
     { itemSeq: 92, label: "锁石" },
   ],
-  { useSource: "旧骨哨" },
+  { useSource: "旧骨哨", fitSource: "塔门钥匙" },
 );
-const crowWatchtower = withSceneryTargets(withStrike(actionsAt(["鸦葬岗"], []), "拾骨钩", []), []);
+const crowWatchtower = withSceneryTargets(withStrike(actionsAt(["鸦葬岗"], []), "拾骨钩", []), [], {
+  fitSource: "塔门钥匙",
+});
 const crowCellar = withSceneryTargets(
   withStrike(actionsAt(["鸦葬岗"], crowTarget), "拾骨钩", crowTarget),
   [],
+  { fitSource: "窖钉" },
 );
 
 /** use / fit 的目标候选：布景列道具序号与展示名。 */
 function withSceneryTargets(
   actions: ViewerAction[],
   sceneryItems: { itemSeq: number; label: string }[],
-  options: { useSource?: string } = {},
+  options: { useSource?: string; fitSource?: string } = {},
 ): ViewerAction[] {
   const list = [...actions];
   if (options.useSource !== undefined) {
@@ -187,14 +190,16 @@ function withSceneryTargets(
       ...(sceneryItems.length === 0 ? {} : { sceneryItems }),
     });
   }
-  list.push({
-    kind: "fit",
-    name: "对上",
-    summary: "把自己带着的一件道具对上当前舞台的布景",
-    source: { kind: "innate" },
-    maxTargets: 1,
-    ...(sceneryItems.length === 0 ? {} : { sceneryItems }),
-  });
+  if (options.fitSource !== undefined) {
+    list.push({
+      kind: "fit",
+      name: "对上",
+      summary: "用随身携带的钥匙类道具对上舞台布景",
+      source: { kind: "held", item: options.fitSource },
+      maxTargets: 1,
+      ...(sceneryItems.length === 0 ? {} : { sceneryItems }),
+    });
+  }
   return list;
 }
 

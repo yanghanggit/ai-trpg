@@ -284,7 +284,7 @@ export const CROW_GRAVE: Script = {
           count: 1,
         },
       ],
-      // 人类：会说话、走动、战斗。塔门钥匙只声明 fit 词缀，不派生 use。
+      // 人类：会说话、走动、战斗。塔门钥匙只声明 fit 词缀：fit 由它借出，不派生 use。
       actions: ["say", "whisper", "announce", "move", "wait", "brawl"],
     },
     {
@@ -501,14 +501,13 @@ export const CROW_GRAVE: Script = {
           count: 1,
         },
       ],
-      // 唯一会妙手的角色：看清、取走、对上机关是同一双手的事，其余能力与普通人类一致。
+      // 唯一会妙手的角色：看清与取走是同一双手的事，其余能力与普通人类一致。
       proficiencies: [
         {
           key: "sleight",
           name: "妙手",
-          description:
-            "妙手空空：先扫一眼对方囊中有什么，再顺手把那件东西变成自己的；手里的东西该往哪道缝里送，也是同一双手的事。",
-          actions: ["examine", "steal", "fit"],
+          description: "妙手空空：先扫一眼对方囊中有什么，再顺手把那件东西变成自己的。",
+          actions: ["examine", "steal"],
         },
       ],
       actions: [

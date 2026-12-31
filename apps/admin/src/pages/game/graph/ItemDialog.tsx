@@ -13,7 +13,7 @@ const TRIGGER_LABELS: Record<string, string> = {
   strike: "命中",
   cleave: "横扫",
   use: "使用",
-  fit: "穿戴",
+  fit: "对上",
 };
 
 /**

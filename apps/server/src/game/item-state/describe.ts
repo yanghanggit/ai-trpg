@@ -39,7 +39,7 @@ function describeAffordance(item: ItemState, kind: CarriedActionKind): string {
   return `${ACTION_NAMES[kind]}——${ACTION_SUMMARIES[kind]}${capNote}`;
 }
 
-/** 槽位动作跟着穿戴走，持有动作（`use`）只看是否带在身上。 */
+/** 槽位动作跟着穿戴走，持有动作（`use` / `fit`）只看是否带在身上。 */
 function describeItemAffordances(item: ItemState, worn: boolean): string[] {
   const notes: string[] = [];
   const slotActions = itemSlotActions(item);
