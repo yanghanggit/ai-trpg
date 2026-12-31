@@ -2,7 +2,7 @@ import type { SpeechExamples } from "../../src/rag/types";
 
 /** 林间猎场口语例句，只写符合角色设定的说话方式与非语言表示。 */
 export const WOODLAND_HUNTING_GROUND_SPEECH_EXAMPLES: SpeechExamples = {
-  hunter: [
+  "cen-qi": [
     {
       text: "蹄印还新，它就在前头。",
       actions: ["say", "whisper"],

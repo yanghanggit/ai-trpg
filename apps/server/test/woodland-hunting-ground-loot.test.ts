@@ -95,18 +95,18 @@ describe.skipIf(!testDatabaseUrl)("woodland hunting ground loot", () => {
       world: WOODLAND_HUNTING_GROUND_WORLD,
     });
     const slug = created.game.slug;
-    await takeActorControl(handle.db, slug, "持矛猎户");
+    await takeActorControl(handle.db, slug, "岑七");
 
     // 活人不能搜刮。
     await expect(
-      playerTurn(handle.db, slug, "持矛猎户", { kind: "loot", target: "林野野猪" }),
+      playerTurn(handle.db, slug, "岑七", { kind: "loot", target: "林野野猪" }),
     ).rejects.toThrow(/还活着，搜刮只对尸体/);
 
     const service = new DropService();
-    const first = await strike(handle.db, slug, "持矛猎户", "林野野猪", service);
+    const first = await strike(handle.db, slug, "岑七", "林野野猪", service);
     expect(declaredNames(first.deaths ?? [])).toEqual([]);
 
-    const hit = await strike(handle.db, slug, "持矛猎户", "林野野猪", service);
+    const hit = await strike(handle.db, slug, "岑七", "林野野猪", service);
     expect(declaredNames(hit.deaths ?? [])).toEqual(["林野野猪"]);
     expect(hit.deaths?.[0]?.settlement?.dropped).toEqual(["野猪獠牙"]);
     expect(failureReasons(hit.deaths ?? [], "drop")).toEqual([]);
@@ -118,7 +118,7 @@ describe.skipIf(!testDatabaseUrl)("woodland hunting ground loot", () => {
     expect(material?.kind).toBe("material");
     expect(material?.components).toEqual([]);
 
-    const looted = await playerTurn(handle.db, slug, "持矛猎户", {
+    const looted = await playerTurn(handle.db, slug, "岑七", {
       kind: "loot",
       target: "林野野猪",
     });
@@ -127,7 +127,7 @@ describe.skipIf(!testDatabaseUrl)("woodland hunting ground loot", () => {
     const afterLoot = await getGameState(handle.db, slug);
     const hunter = afterLoot.world.stages
       .flatMap((current) => current.actors)
-      .find((actor) => actor.name === "持矛猎户");
+      .find((actor) => actor.name === "岑七");
     const carried = hunter?.items.find((item) => item.name === "野猪獠牙");
     expect(carried?.kind).toBe("material");
     expect(afterLoot.messages.some((message) => message.kind === "loot")).toBe(true);
