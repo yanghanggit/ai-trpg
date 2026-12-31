@@ -15,6 +15,7 @@ const GROUP = "回合推进";
 const agentInput = z.object({
   game: z.string(),
   actor: z.array(z.string().trim().min(1)).min(1, "需要至少一个 --actor <actorName>"),
+  hint: z.string().trim().min(1).optional(),
   expectedVersion: z.coerce.number().int().min(0).optional(),
 });
 
@@ -46,6 +47,10 @@ export function registerTurnCommands(program: Command): void {
       gameOption(),
       requiredOption("--actor <names...>", "actor 名称，可重复用或一次给多个"),
       optionalOption(
+        "--hint <text>",
+        "本回合临时指示；只进这次任务提示词，名单里每个 actor 都带上",
+      ),
+      optionalOption(
         "--expected-version <n>",
         "你读到的那份视图的版本；执行开始时比对，不一致即失败",
       ),
@@ -56,6 +61,7 @@ export function registerTurnCommands(program: Command): void {
       for (const actor of input.actor) {
         jobs.push(
           await runJob(client, input.game, `/actors/${encodeURIComponent(actor)}/turns`, {
+            ...(input.hint === undefined ? {} : { hint: input.hint }),
             ...(input.expectedVersion === undefined
               ? {}
               : { expectedVersion: input.expectedVersion }),

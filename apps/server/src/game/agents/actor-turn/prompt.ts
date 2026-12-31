@@ -35,8 +35,9 @@ import { ACTOR_LOOKUP_TOOL_NAMES, ACTOR_MEMORY_TOOL_NAMES } from "./tools";
 export function renderActorTurnInput(
   context: ActorTurnContext,
   maxIterations: number = DEFAULT_ACTOR_MAX_ITERATIONS,
+  hint?: string,
 ): string {
-  return `${renderEnvironment(context)}\n\n${renderTask(context, maxIterations)}`;
+  return `${renderEnvironment(context)}\n\n${renderTask(context, maxIterations, hint)}`;
 }
 
 function renderEnvironment(context: ActorTurnContext): string {
@@ -98,8 +99,12 @@ function renderActorList(context: ActorTurnContext): string {
   return describeActorRosterIndex(context.others, context.address);
 }
 
-/** 本回合任务：三步流程 + 按能力出现的提示。 */
-export function renderTask(context: ActorTurnContext, maxIterations: number): string {
+/** 本回合任务：三步流程 + 按能力出现的提示；`hint` 只拼在本次输入末尾，不落记忆。 */
+export function renderTask(
+  context: ActorTurnContext,
+  maxIterations: number,
+  hint?: string,
+): string {
   // 动作清单写工具名而不是 kind：模型看到的、要调用的都是工具名。
   const describe = (kinds: readonly ActionKind[]) =>
     kinds.map((kind) => `${ACTION_TOOL_NAMES[kind]}（${ACTION_SUMMARIES[kind]}）`).join("、");
@@ -150,6 +155,9 @@ export function renderTask(context: ActorTurnContext, maxIterations: number): st
   const lookStage = ACTOR_TOOL_NAMES.lookStage;
   const getSelf = ACTOR_TOOL_NAMES.getSelf;
   const getSelfDetail = ACTOR_TOOL_NAMES.getSelfDetail;
+  const temporary = hint?.trim();
+  const temporarySection =
+    temporary === undefined || temporary.length === 0 ? "" : `\n\n## 本回合临时指示\n${temporary}`;
   return `# 本回合任务
 
 约束：最多 ${TURN_LIMITS.dialogue} 句对话、${TURN_LIMITS.cognition} 条认知、${maxIterations} 次推理；动作段只取${segmentLabels}四类之一（${segmentLimits}）。
@@ -158,7 +166,7 @@ export function renderTask(context: ActorTurnContext, maxIterations: number): st
 ${doLine}动作工具只暂存（加入本回合计划），不落账；原地观望也要显式加入 ${wait}。
 3. 收尾：${finishTurn} 与动作工具在同一回复里调用。${concealment}
 
-${renderHints(context)}`;
+${renderHints(context)}${temporarySection}`;
 }
 
 /** 名单的统一写法：空则写「无」，否则顿号分隔。 */

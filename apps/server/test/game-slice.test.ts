@@ -771,6 +771,39 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     ).toBe(true);
   });
 
+  it("keeps a temporary hint in this turn's input only, never in memory", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "临时指示测试局",
+      world: TEST_WORLD,
+    });
+    const hint = "这一回合只观察北侧门洞，不说话。";
+    const first = new ToolCaptureService();
+    const { results } = await advanceAgentTurns(
+      handle.db,
+      created.game.slug,
+      { actors: ["守烬人"], hint },
+      { service: first, inferenceService: first },
+    );
+    expect(results[0]?.ok).toBe(true);
+    expect(first.input).toContain(`## 本回合临时指示\n${hint}`);
+
+    const memories = await getGameMemories(handle.db, created.game.id);
+    expect(
+      memories.some((memory) => memory.messages.some((message) => message.content.includes(hint))),
+    ).toBe(false);
+
+    const second = new ToolCaptureService();
+    await advanceAgentTurns(
+      handle.db,
+      created.game.slug,
+      { actors: ["守烬人"] },
+      { service: second, inferenceService: second },
+    );
+    expect(second.input).not.toContain("本回合临时指示");
+    expect(second.input).not.toContain(hint);
+  });
+
   it("applies strike using damage and block, and writes combat feedback", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,

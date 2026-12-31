@@ -573,6 +573,8 @@ function worldTurnOutput(result: WorldTurnResult): StageTurnOutput {
 
 export type AgentAdvanceInput = {
   actors: readonly string[];
+  /** 开发期临时指示：只用于这一批 actor 的计划输入，不写记忆、不进计划。 */
+  hint?: string;
   /**
    * 客户端组出这次推进时读到世界版本；给了就比对，不一致直接拒。
    *
@@ -669,6 +671,7 @@ export async function advanceAgentTurns(
   const options = {
     ...(services.logger === undefined ? {} : { logger: services.logger }),
     ...(services.onStep === undefined ? {} : { onStep: services.onStep }),
+    ...(input.hint === undefined ? {} : { hint: input.hint }),
   };
   const game = await getGameMeta(db, gameRef);
   await assertExpectedVersion(db, gameRef, input.expectedVersion);

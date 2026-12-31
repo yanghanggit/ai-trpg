@@ -62,6 +62,16 @@ class WaitService implements ChatCompletionService {
   }
 }
 
+/** 记录任务输入后提交 wait：用来确认临时指示穿过作业 payload 到达模型。 */
+class CapturingWaitService extends WaitService {
+  input = "";
+
+  override async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
+    this.input = request.inputMessage;
+    return super.complete(request);
+  }
+}
+
 /**
  * 从不调用收尾工具的 actor 服务：每次迭代都只写一个动作。
  *
@@ -242,6 +252,24 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     });
     const after = (await readRoundOp(handle.db, game)).round;
     expect(after?.slots[0]?.acted).toBe(true);
+  });
+
+  it("agent 作业把临时指示带到这一回合的任务提示词", async () => {
+    const game = await freshGame("回合作业临时指示局");
+    const { round } = await createRoundOp(handle.db, game);
+    const lead = round.slots[0];
+    if (!lead) {
+      throw new Error("行动轮没有条目");
+    }
+
+    const service = new CapturingWaitService();
+    const hint = "本回合只查看周围，不移动。";
+    const job = await enqueueActorTurn(handle.db, game, { actor: lead.actorName, hint });
+    expect(await drain(service)).toBe(1);
+
+    const view = await readJob(handle.db, game, job.jobId);
+    expect(view).toMatchObject({ status: "succeeded", result: { ok: true, actions: ["wait"] } });
+    expect(service.input).toContain(`## 本回合临时指示\n${hint}`);
   });
 
   it("没调 finish_turn：落账最后一次暂存，作业结果记下没走到收尾", async () => {

@@ -62,6 +62,13 @@ describe("agent-api CLI", () => {
     }
   });
 
+  it("agent 推进的帮助列出临时指示参数", async () => {
+    const help = await run(["agent", "--help"]);
+    expect(help.code).toBe(0);
+    expect(help.stdout).toContain("--hint <text>");
+    expect(help.stdout).toContain("--actor <names...>");
+  });
+
   it("列表与快照命令缺 --game 退出码 2", async () => {
     for (const command of ["snapshots", "snapshot-read"]) {
       const result = await run([command]);

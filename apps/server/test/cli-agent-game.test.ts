@@ -62,6 +62,13 @@ describe("agent-game CLI", () => {
     expect(result.stdout).toContain("plan-delete");
   });
 
+  it("agent 推进的帮助列出临时指示参数", async () => {
+    const help = await run(["agent", "--help"]);
+    expect(help.code).toBe(0);
+    expect(help.stdout).toContain("--hint <text>");
+    expect(help.stdout).toContain("--actor <names...>");
+  });
+
   it("-v 打印版本", async () => {
     const result = await run(["-v"]);
     expect(result.code).toBe(0);

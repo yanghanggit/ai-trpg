@@ -90,6 +90,7 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
         `${SLUG}-world`,
         `${SLUG}-operator`,
         `${SLUG}-right`,
+        `${SLUG}-hint`,
         `${SLUG}-deaths`,
         `${SLUG}-inline`,
       ]) {
@@ -524,6 +525,40 @@ describe.skipIf(!testDatabaseUrl)("业务 API", () => {
       payload: { actors: [firstActor] },
     });
     expect(emptyByDeveloper.statusCode).toBe(202);
+  });
+
+  it("agent 回合的临时指示随请求进入作业 payload", async () => {
+    const slug = `${SLUG}-hint`;
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/v1/games",
+      headers: auth,
+      payload: { seed: "dark-fantasy:crow-grave", slug },
+    });
+    expect(created.statusCode).toBe(200);
+
+    const url = `/api/v1/games/${slug}/actors/${encodeURIComponent("收尸人卡尔")}/turns`;
+    const invalid = await app.inject({
+      method: "POST",
+      url,
+      headers: auth,
+      payload: { hint: "   " },
+    });
+    expect(invalid.statusCode).toBe(400);
+
+    const hint = "本回合只看现场，不移动。";
+    const response = await app.inject({
+      method: "POST",
+      url,
+      headers: auth,
+      payload: { hint },
+    });
+    expect(response.statusCode).toBe(202);
+    const jobId = (response.json() as { job: { jobId: string } }).job.jobId;
+    const record = await new JobStore(handle.db).getRecord(jobId);
+    expect(record?.payload).toMatchObject({ actorName: "收尸人卡尔", hint });
+    // 只验证入队形状，不跑模型：当场撤掉排队中的作业，别占着车道。
+    await new JobStore(handle.db).requestCancel(jobId);
   });
 
   it("world 占位回合可由编排入队：只收轮，不改生命周期", async () => {

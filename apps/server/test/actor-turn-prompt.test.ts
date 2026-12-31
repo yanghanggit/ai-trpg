@@ -257,6 +257,16 @@ describe("actor 任务提示词", () => {
   });
 });
 
+describe("本回合临时指示", () => {
+  it("给了非空提示才追加一段，空串不留标题", () => {
+    const withHint = renderTask(stubContext({}), 3, "先看清北侧门洞，再决定是否过去。");
+    expect(withHint).toContain("## 本回合临时指示\n先看清北侧门洞，再决定是否过去。");
+
+    expect(renderTask(stubContext({}), 3)).not.toContain("本回合临时指示");
+    expect(renderTask(stubContext({}), 3, "   ")).not.toContain("本回合临时指示");
+  });
+});
+
 describe("迭代进度提示", () => {
   it("无草稿时报进度并写明尚未暂存", () => {
     const hint = buildIterationHint({

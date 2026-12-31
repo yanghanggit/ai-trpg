@@ -188,8 +188,11 @@ const turnVersionBody = {
   expectedVersion: z.number().int().min(0).optional(),
 };
 
-/** agent 回合：body 只有版本，actor 在路径上。 */
-const agentTurnBody = z.object({ ...turnVersionBody });
+/** agent 回合：actor 在路径上；`hint` 是只进这一回合任务提示词的开发期临时指示。 */
+const agentTurnBody = z.object({
+  ...turnVersionBody,
+  hint: z.string().trim().min(1).optional(),
+});
 
 /** 空回合：在回合顺位里记一笔「轮到过他」，不产生动作。 */
 const emptyTurnBody = z.object({

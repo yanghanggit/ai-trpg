@@ -64,6 +64,8 @@ import {
 export type AgentTurnOptions = {
   maxIterations?: number;
   logger?: Logger;
+  /** 开发期临时指示：只拼进这次任务提示词，不写记忆、不进计划。 */
+  hint?: string;
   /** 真实 RAG provider；所有 actor 都能用 query 检索，测试可注入假 provider。 */
   knowledgeProvider?: EmbeddingProvider;
   /** 阶段回调：规划阶段按迭代上报，落账与落账之后的结算由编排层上报。 */
@@ -232,7 +234,7 @@ export async function buildAgentActorPlan(
     {
       site: "actor-turn",
       name: current.actor.name,
-      inputMessage: renderActorTurnInput(context, maxIterations),
+      inputMessage: renderActorTurnInput(context, maxIterations, options.hint),
       messages: memory.messages,
       tools: [...lookupAndMemoryTools, ...actionTools.map(({ tool }) => tool), finishTurnTool],
       handlers: {

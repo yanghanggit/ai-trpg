@@ -75,7 +75,12 @@ export const TURN_QUEUE = "turns";
 const gameId = z.string().trim().min(1);
 const expectedVersion = z.number().int().min(0).optional();
 
-const agentPayload = z.object({ gameId, actorName: z.string().trim().min(1), expectedVersion });
+const agentPayload = z.object({
+  gameId,
+  actorName: z.string().trim().min(1),
+  expectedVersion,
+  hint: z.string().trim().min(1).optional(),
+});
 const playerPayload = z
   .object({
     gameId,
@@ -209,7 +214,10 @@ async function runAgentTurnJob(
   const { results } = await advanceAgentTurns(
     db,
     payload.gameId,
-    { actors: [payload.actorName] },
+    {
+      actors: [payload.actorName],
+      ...(payload.hint === undefined ? {} : { hint: payload.hint }),
+    },
     guard.services({ ...deps.services(), deathDispatch: "job" }),
   );
   const result = results[0];
@@ -394,7 +402,7 @@ export function llmServicesOf(services: TurnServices): LlmServices {
 
 // ---------------------------------------------------------------- 入队与读取
 
-export type ActorTurnInput = { actor: string; expectedVersion?: number };
+export type ActorTurnInput = { actor: string; expectedVersion?: number; hint?: string };
 export type PlayerTurnInput = {
   actor: string;
   turn: PlayerTurnRequest;
@@ -415,6 +423,7 @@ export async function enqueueActorTurn(
     gameId: game.id,
     actorName: actor.name,
     ...versionOf(input.expectedVersion),
+    ...(input.hint === undefined ? {} : { hint: input.hint }),
   });
   return putTurnJob(
     db,
