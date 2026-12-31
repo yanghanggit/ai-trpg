@@ -385,7 +385,7 @@ function assembleState(rows: StateRows): GameStateSlice {
       name: rows.world.name,
       key: rows.world.key,
       profile: rows.world.profile,
-      campaignSetting: rows.world.campaignSetting,
+      worldPremise: rows.world.worldPremise,
       globalRules: rows.world.globalRules,
       functionPrompts: rows.world.functionPrompts,
       gameplayRules: resolveGameplayRules(rows.world.gameplayRules ?? undefined),

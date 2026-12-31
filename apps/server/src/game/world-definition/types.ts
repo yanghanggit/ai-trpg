@@ -19,7 +19,7 @@ export type World = {
   name: string;
   /** 世界的自我设定：本剧本里它是什么、负责什么、什么算收束。 */
   profile: string;
-  campaignSetting: string;
+  worldPremise: string;
   globalRules: string;
   /** 世界职能宪法：每职能一份 system prompt，内容层定档，建局时冻结。 */
   functionPrompts: FunctionPrompts;

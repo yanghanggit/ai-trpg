@@ -2,16 +2,16 @@ import type { Actor, Stage, World } from "../world-definition/types";
 import { type AttachedItemName, attachedItemOpeningLines } from "./attached-items";
 
 export function buildActorSystemPrompt(
-  world: { id: string; name: string; campaignSetting: string; globalRules: string },
+  world: { id: string; name: string; worldPremise: string; globalRules: string },
   actor: Pick<Actor, "name" | "profile"> & { form: string },
 ): string {
   return `# ${actor.name}
 
 你扮演角色: ${actor.name}
 
-## 战役设定
+## 世界前提
 
-${world.campaignSetting}
+${world.worldPremise}
 
 ## 角色设定
 
@@ -131,16 +131,16 @@ ${gates.length === 0 ? "无" : gates.join("\n")}
 }
 
 export function buildStageSystemPrompt(
-  world: { name: string; campaignSetting: string; globalRules: string },
+  world: { name: string; worldPremise: string; globalRules: string },
   stage: Pick<Stage, "name" | "profile">,
 ): string {
   return `# ${stage.name}
 
 你扮演舞台: ${stage.name}
 
-## 战役设定
+## 世界前提
 
-${world.campaignSetting}
+${world.worldPremise}
 
 ## 舞台设定
 
@@ -152,15 +152,15 @@ ${world.globalRules}`;
 }
 
 export function buildWorldSystemPrompt(
-  world: Pick<World, "name" | "profile" | "campaignSetting" | "globalRules">,
+  world: Pick<World, "name" | "profile" | "worldPremise" | "globalRules">,
 ): string {
   return `# ${world.name}
 
 你扮演世界: ${world.name}
 
-## 战役设定
+## 世界前提
 
-${world.campaignSetting}
+${world.worldPremise}
 
 ## 本局世界
 

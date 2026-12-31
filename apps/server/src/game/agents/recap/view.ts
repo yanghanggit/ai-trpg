@@ -83,7 +83,7 @@ export function entityProfile(state: GameState, ownerType: string, name: string)
     case "stage":
       return findStage(state, name).profile;
     case "world":
-      return state.world.campaignSetting;
+      return state.world.worldPremise;
     default:
       throw new GameError("invalid_action", `未知实体类型: ${ownerType}`);
   }

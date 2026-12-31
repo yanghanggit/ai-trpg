@@ -269,9 +269,9 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     expect(result.needsStage).toBe(true);
     expect(service.calls).toBe(1);
     expect(service.observation).toContain("人类:");
-    // 战役设定在 actor 的宪法里，任务输入不重复下发。
-    expect(service.systemPrompt).toContain(TEST_WORLD.campaignSetting);
-    expect(service.observation).not.toContain(TEST_WORLD.campaignSetting);
+    // 世界前提在 actor 的宪法里，任务输入不重复下发。
+    expect(service.systemPrompt).toContain(TEST_WORLD.worldPremise);
+    expect(service.observation).not.toContain(TEST_WORLD.worldPremise);
     expect(service.observation).not.toContain("旧羊毛斗篷");
 
     const state = await getGameState(handle.db, created.game.slug);

@@ -32,7 +32,7 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 const AUDIT_WORLD = {
   name: "测试世界",
-  campaignSetting: "黑暗奇幻世界。",
+  worldPremise: "黑暗奇幻世界。",
   globalRules: "角色只能沿舞台连接移动。",
   functionPrompts: {
     drops: "",
@@ -42,7 +42,7 @@ const AUDIT_WORLD = {
     "compact.stage": "",
     "compact.world": "",
     dialogueAudit: renderFunctionPrompt(DIALOGUE_AUDIT_SPEC, {
-      campaignSetting: "黑暗奇幻世界。",
+      worldPremise: "黑暗奇幻世界。",
       globalRules: "角色只能沿舞台连接移动。",
     }),
   },
@@ -394,8 +394,8 @@ describe("deepseek dialogue judge", () => {
     const human = captured?.messages.find((message) => message.type === "human");
     // 宪法在装配期定稿：运行时原样取用，不改写、不拼接。
     expect(system?.content).toBe(AUDIT_WORLD.functionPrompts.dialogueAudit);
-    expect(system?.content).toContain(AUDIT_WORLD.campaignSetting);
-    expect(human?.content).not.toContain(AUDIT_WORLD.campaignSetting);
+    expect(system?.content).toContain(AUDIT_WORLD.worldPremise);
+    expect(human?.content).not.toContain(AUDIT_WORLD.worldPremise);
     expect(human?.content).toContain("待审台词");
   });
 

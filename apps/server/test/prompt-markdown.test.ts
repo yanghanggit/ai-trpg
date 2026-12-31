@@ -43,21 +43,21 @@ function listSpacingProblems(prompt: string): string[] {
 
 function allSystemPrompts(): { name: string; prompt: string }[] {
   const world = BELL_MONASTERY_WORLD;
-  const campaign = {
+  const worldBase = {
     name: world.name,
-    campaignSetting: world.campaignSetting,
+    worldPremise: world.worldPremise,
     globalRules: world.globalRules,
   };
   return [
     { name: `world:${world.name}`, prompt: buildWorldSystemPrompt(world) },
     ...world.stages.map((stage) => ({
       name: `stage:${stage.name}`,
-      prompt: buildStageSystemPrompt(campaign, stage),
+      prompt: buildStageSystemPrompt(worldBase, stage),
     })),
     ...world.actors.map((actor) => ({
       name: `actor:${actor.name}`,
       prompt: buildActorSystemPrompt(
-        { ...campaign, id: "00000000-0000-4000-8000-000000000000" },
+        { ...worldBase, id: "00000000-0000-4000-8000-000000000000" },
         { name: actor.name, profile: actor.profile, form: actor.signature.form },
       ),
     })),

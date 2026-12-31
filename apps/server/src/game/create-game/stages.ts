@@ -53,7 +53,7 @@ export async function createStages(
     const prompt = buildStageSystemPrompt(
       {
         name: world.name,
-        campaignSetting: world.campaignSetting,
+        worldPremise: world.worldPremise,
         globalRules: world.globalRules,
       },
       stage,

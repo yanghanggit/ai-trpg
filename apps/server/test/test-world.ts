@@ -7,7 +7,7 @@ import type { World } from "../src/game/world-definition/types";
  *
  * 能力清单和种子一样逐角色显式写出，便于断言“谁能做什么”。
  */
-const TEST_CAMPAIGN_SETTING = "这是一个用于验证服务层行为的封闭测试世界。";
+const TEST_WORLD_PREMISE = "这是一个用于验证服务层行为的封闭测试世界。";
 const TEST_GLOBAL_RULES = "角色只能沿舞台连接移动；行动结果由服务层结算。";
 
 const TEST_WORLD_FUNCTIONS: Record<FunctionPromptKey, string> = {
@@ -19,7 +19,7 @@ const TEST_WORLD_FUNCTIONS: Record<FunctionPromptKey, string> = {
   dialogueAudit: "这个测试世界允许克制的暴力；现代器物按出界处理。",
 };
 
-/** 测试世界的职能宪法：与生产同构（身份 → 职责 → 设定 → 规则 → 口径），文本留给测试。 */
+/** 测试世界的职能宪法：与生产同构（身份 → 职责 → 世界前提 → 全局规则 → 口径），文本留给测试。 */
 function renderTestFunctionPrompts(): Record<FunctionPromptKey, string> {
   const prompts = {} as Record<FunctionPromptKey, string>;
   for (const key of FUNCTION_PROMPT_KEYS) {
@@ -32,9 +32,9 @@ function renderTestFunctionPrompts(): Record<FunctionPromptKey, string> {
 
 测试职能。
 
-## 战役设定
+## 世界前提
 
-${TEST_CAMPAIGN_SETTING}
+${TEST_WORLD_PREMISE}
 
 ## 全局规则
 
@@ -52,7 +52,7 @@ export const TEST_WORLD: World = {
   key: "test-world",
   name: "灰烬测试局",
   profile: "一个封闭的测试世界：故事在门廊与中殿之间展开，没有别的出口。",
-  campaignSetting: TEST_CAMPAIGN_SETTING,
+  worldPremise: TEST_WORLD_PREMISE,
   globalRules: TEST_GLOBAL_RULES,
   functionPrompts: renderTestFunctionPrompts(),
   stages: [

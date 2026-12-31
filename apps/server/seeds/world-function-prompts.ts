@@ -10,7 +10,7 @@ import { MEMORY_OWNER_TYPES, type MemoryOwnerType } from "../src/game/memory/typ
  * 世界职能的内容装配：类型、共享职责与排版只在这里定义一次。
  *
  * 各职能只提供自己的口径（`profile` / `constraints`）；压缩按记忆主体三类各写一份完整口径。
- * 职能名、职责与 system prompt 的段落顺序属于所有题材共有的形状，不随战役重复。
+ * 职能名、职责与 system prompt 的段落顺序属于所有题材共有的形状，不随内容家族重复。
  */
 export type FunctionText = {
   /** 口径：这件事在这个世界里怎么判、写到什么尺度、哪些专名要保住。 */
@@ -75,16 +75,15 @@ export function compactFunctionSpec(definition: {
   return { ...WORLD_FUNCTION_BASES.compact, ...definition };
 }
 
-/** 装配所需的、来自战役与本局的输入。 */
+/** 装配所需的、来自世界前提与全局规则的输入。 */
 export type WorldFunctionSource = {
-  campaignSetting: string;
+  worldPremise: string;
   globalRules: string;
 };
 
 /**
- * 拼装一个职能的宪法：把它自己的文本与这一局的设定、全局规则合成一份完整 system prompt。
- *
- * 排版只此一处；谁在、以什么顺序装配，由剧本调用 `renderFunctionPrompts` 一次写出来。
+ * 拼装一个职能的宪法：把它自己的文本与世界前提、全局规则合成完整 system prompt。
+ * 排版只此一处；装配层用同一份来源一次渲染，剧本不再自行装配。
  */
 export function renderFunctionPrompt(spec: WorldFunctionSpec, source: WorldFunctionSource): string {
   const tail = spec.constraints === undefined ? "" : `\n\n${spec.constraints}`;
@@ -96,9 +95,9 @@ export function renderFunctionPrompt(spec: WorldFunctionSpec, source: WorldFunct
 
 ${spec.duty}
 
-## 战役设定
+## 世界前提
 
-${source.campaignSetting}
+${source.worldPremise}
 
 ## 全局规则
 

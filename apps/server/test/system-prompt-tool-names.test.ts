@@ -19,29 +19,29 @@ import { TEST_WORLD } from "./test-world";
  */
 const SNAKE_CASE = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g;
 
-/** 世界设定里本来就有的 snake_case 词；不是工具。 */
+/** 内容里本来就有的 snake_case 词；不是工具。 */
 const NON_TOOL_SNAKE_CASE = new Set(["max_hp"]);
 
 function systemPrompts(world: World): { name: string; prompt: string }[] {
-  const campaign = {
+  const worldBase = {
     name: world.name,
-    campaignSetting: world.campaignSetting,
+    worldPremise: world.worldPremise,
     globalRules: world.globalRules,
   };
   return [
     { name: `world:${world.name}`, prompt: buildWorldSystemPrompt(world) },
     ...world.stages.map((stage) => ({
       name: `stage:${stage.name}`,
-      prompt: buildStageSystemPrompt(campaign, stage),
+      prompt: buildStageSystemPrompt(worldBase, stage),
     })),
     ...world.actors.map((actor) => ({
       name: `actor:${actor.name}`,
       prompt: buildActorSystemPrompt(
-        { ...campaign, id: "00000000-0000-4000-8000-000000000000" },
+        { ...worldBase, id: "00000000-0000-4000-8000-000000000000" },
         { name: actor.name, profile: actor.profile, form: actor.signature.form },
       ),
     })),
-    // 世界职能的宪法同样由内容注入（战役设定 + 全局规则 + 自己的口径）。
+    // 世界职能的宪法同样由内容注入（世界前提 + 全局规则 + 自己的口径）。
     ...FUNCTION_PROMPT_KEYS.map((key) => ({
       name: `function:${key}`,
       prompt: world.functionPrompts[key],

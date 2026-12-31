@@ -1,26 +1,11 @@
 import { formatForm } from "../../src/game/agents/appearance/form";
-import { WORLD_FUNCTIONS } from "../agents";
 import type { Script } from "../assemble";
-import { GLOBAL_RULES } from "../global-rules";
-import { renderFunctionPrompts } from "../world-function-prompts";
-import { DARK_FANTASY_SETTING } from "./campaign";
 
-/**
- * 世界职能宪法在这一刻定档：清单里的每个职能装配一次。
- *
- * 装配只发生在这里，建局时随 `World` 存库，运行时原样取用；之后的代码或内容改动
- * 不会影响已存在的局。
- */
-
-/** 剧本「枯钟修道院」：黑暗奇幻战役下的第一个故事切片。 */
+/** 剧本「枯钟修道院」：黑暗奇幻世界前提下的第一个故事切片。 */
 export const BELL_MONASTERY: Script = {
   contentVersion: "bell-monastery.v30",
   key: "bell-monastery",
   name: "枯钟修道院的故事",
-  functionPrompts: renderFunctionPrompts(WORLD_FUNCTIONS, {
-    campaignSetting: DARK_FANTASY_SETTING,
-    globalRules: GLOBAL_RULES,
-  }),
   profile: `这局故事的世界是枯钟修道院：一座被黑疖病掏空的修道院，连同它的墓园、地窖、钟窖、焚尸房、铁闸门与山道。故事之外还有更大的天地，但那不属于这一局。`,
   stages: [
     {

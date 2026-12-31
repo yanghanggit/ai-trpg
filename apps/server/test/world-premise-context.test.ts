@@ -19,14 +19,14 @@ import { TEST_WORLD } from "./test-world";
  * 运行时 agent 的世界宪法注入。
  *
  * 约束一：凡是会产出世界面文本或改写长期记忆的运行时 agent，都必须拿到该局的
- * campaignSetting 与 globalRules——带 memory 的实体由 system prompt 携带，世界职能
+ * worldPremise 与 globalRules——带 memory 的实体由 system prompt 携带，世界职能
  * 由各自的宪法携带。
  * 约束二：世界职能的任务提示词只放本回合事实，内容一律不进任务层。
  */
 
 const WORLD = {
   name: TEST_WORLD.name,
-  campaignSetting: TEST_WORLD.campaignSetting,
+  worldPremise: TEST_WORLD.worldPremise,
   globalRules: TEST_WORLD.globalRules,
   functionPrompts: TEST_WORLD.functionPrompts,
 };
@@ -59,23 +59,23 @@ const GAME_STATE = {
 
 const STATS = { maxHp: 10, strength: 4, wisdom: 2, agility: 3, damage: 5, block: 1 };
 
-describe("runtime agents carry the campaign setting", () => {
-  it("世界职能 agent 的宪法携带设定、规则与自己的口径", () => {
+describe("runtime agents carry the world premise", () => {
+  it("世界职能 agent 的宪法携带世界前提、全局规则与自己的口径", () => {
     for (const key of FUNCTION_PROMPT_KEYS) {
       const prompt = WORLD.functionPrompts[key];
-      expect(prompt).toContain(TEST_WORLD.campaignSetting);
+      expect(prompt).toContain(TEST_WORLD.worldPremise);
       expect(prompt).toContain(TEST_WORLD.globalRules);
     }
   });
 
   it("旁路（掉落）的任务提示词只放本回合事实，环境只经情景条件进入", () => {
     const drop = buildDropInput(ACTOR);
-    expect(drop).not.toContain(TEST_WORLD.campaignSetting);
+    expect(drop).not.toContain(TEST_WORLD.worldPremise);
     expect(drop).not.toContain(STAGE.environment);
 
     const condition = buildConditionInput(ACTOR, "strike", STAGE);
     expect(condition).toContain(STAGE.environment);
-    expect(condition).not.toContain(TEST_WORLD.campaignSetting);
+    expect(condition).not.toContain(TEST_WORLD.worldPremise);
   });
 
   it("词缀结算", () => {
@@ -98,7 +98,7 @@ describe("runtime agents carry the campaign setting", () => {
       terminalToolName: "submit_affix",
       stageName: "灰烬门廊",
     });
-    expect(prompt).not.toContain(TEST_WORLD.campaignSetting);
+    expect(prompt).not.toContain(TEST_WORLD.worldPremise);
     expect(prompt).toContain("外观：窄刃，刀口缺了两处。");
     expect(prompt).toContain("描述：血槽里嵌着旧锈。");
   });
@@ -115,16 +115,16 @@ describe("runtime agents carry the campaign setting", () => {
         },
         memoryCount: 0,
       }),
-    ).not.toContain(TEST_WORLD.campaignSetting);
+    ).not.toContain(TEST_WORLD.worldPremise);
     expect(
       buildCompactionInput({
         owner: { ownerType: "actor", name: "守烬人" },
         entries: [{ speaker: "memory", content: "一条待压缩的记忆。" }],
       }),
-    ).not.toContain(TEST_WORLD.campaignSetting);
+    ).not.toContain(TEST_WORLD.worldPremise);
   });
 
-  it("带 memory 的 actor / stage / world 由 system prompt 自带设定", () => {
+  it("带 memory 的 actor / stage / world 由 system prompt 自带世界前提", () => {
     const actor = TEST_WORLD.actors[0];
     const stage = TEST_WORLD.stages[0];
     if (!actor || !stage) {
@@ -133,9 +133,9 @@ describe("runtime agents carry the campaign setting", () => {
     const world = { id: "world-1", ...WORLD, globalRules: TEST_WORLD.globalRules };
 
     expect(buildActorSystemPrompt(world, { ...actor, form: actor.signature.form })).toContain(
-      TEST_WORLD.campaignSetting,
+      TEST_WORLD.worldPremise,
     );
-    expect(buildStageSystemPrompt(world, stage)).toContain(TEST_WORLD.campaignSetting);
+    expect(buildStageSystemPrompt(world, stage)).toContain(TEST_WORLD.worldPremise);
     expect(
       buildWorldSystemPrompt({
         ...WORLD,
@@ -143,6 +143,6 @@ describe("runtime agents carry the campaign setting", () => {
         profile: TEST_WORLD.profile,
         globalRules: TEST_WORLD.globalRules,
       }),
-    ).toContain(TEST_WORLD.campaignSetting);
+    ).toContain(TEST_WORLD.worldPremise);
   });
 });

@@ -1,31 +1,42 @@
 import type { World } from "../src/game/world-definition/types";
+import { WORLD_FUNCTIONS } from "./agents";
 import { GLOBAL_RULES } from "./global-rules";
+import {
+  renderFunctionPrompts,
+  type WorldFunctionSource,
+  type WorldFunctions,
+} from "./world-function-prompts";
 
 /**
- * 战役级、跨剧本不变的内容。
- *
- * 战役设定给题材与边界；世界职能的口径与题材无关，统一放在 `./agents/` 共享；
- * 共享类型与装配排版在 `./world-function-prompts.ts`。
+ * 世界前提：同一内容家族剧本共用的题材、边界与生成约束。
+ * 世界职能口径在 `./agents/` 共享，需要的覆盖项由剧本按条提供。
  */
-export type Campaign = {
-  campaignSetting: string;
+export type WorldPremiseSource = {
+  worldPremise: string;
 };
 
 /**
- * 一个剧本 = 战役下的一个故事切片。
+ * 一个剧本 = 世界前提下的一段故事切片。
  *
- * 它**不能**写 `campaignSetting` / `globalRules`：前者只来自战役文件，后者是所有
- * 战役共用的框架文本，由 `assembleWorld()` 统一补上。
- *
- * 世界职能的宪法由剧本自己给出——每个职能在剧本构建时定档，框架不代劳装配。
+ * 它**不能**写 `worldPremise` / `globalRules` / `functionPrompts`：世界前提由调用方传入，
+ * 全局规则由引擎补齐，职能宪法由 `assembleWorld` 用同一来源渲染。
  */
-export type Script = Omit<World, "campaignSetting" | "globalRules">;
+export type Script = Omit<World, "worldPremise" | "globalRules" | "functionPrompts"> & {
+  /** 按职能覆盖共享口径；省略项继续使用 `WORLD_FUNCTIONS`。 */
+  functionSpecs?: Partial<WorldFunctions>;
+};
 
-/** 把战役内容套到剧本上，得到运行时使用的 World；剧本是唯一的变化点。 */
-export function assembleWorld(campaign: Campaign, script: Script): World {
+/** 用同一份世界前提与全局规则装配剧本并渲染职能宪法。 */
+export function assembleWorld(source: WorldPremiseSource, script: Script): World {
+  const { functionSpecs, ...rest } = script;
+  const worldPremise = source.worldPremise;
+  const globalRules = GLOBAL_RULES;
+  const specs: WorldFunctions = { ...WORLD_FUNCTIONS, ...functionSpecs };
+  const functionSource: WorldFunctionSource = { worldPremise, globalRules };
   return {
-    ...script,
-    campaignSetting: campaign.campaignSetting,
-    globalRules: GLOBAL_RULES,
+    ...rest,
+    worldPremise,
+    globalRules,
+    functionPrompts: renderFunctionPrompts(specs, functionSource),
   };
 }

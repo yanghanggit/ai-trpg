@@ -209,7 +209,7 @@ export const worldSchema = z.object({
   key: definitionKeySchema("世界 key"),
   name: z.string().min(1),
   profile: z.string().min(1),
-  campaignSetting: z.string(),
+  worldPremise: z.string(),
   globalRules: z.string(),
   /**
    * 世界职能宪法：内容层在剧本构建时定档，每个键都必须有完整文本；压缩按三类记忆主体

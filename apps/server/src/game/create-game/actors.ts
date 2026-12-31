@@ -135,7 +135,7 @@ export async function createActors(
       {
         id: worldId,
         name: world.name,
-        campaignSetting: world.campaignSetting,
+        worldPremise: world.worldPremise,
         globalRules: world.globalRules,
       },
       { name: actor.name, profile: actor.profile, form: actor.signature.form },

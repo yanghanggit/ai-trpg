@@ -1,19 +1,8 @@
 import { formatForm } from "../../src/game/agents/appearance/form";
-import { WORLD_FUNCTIONS } from "../agents";
 import type { Script } from "../assemble";
-import { GLOBAL_RULES } from "../global-rules";
-import { renderFunctionPrompts } from "../world-function-prompts";
-import { HUNTING_FANTASY_SETTING } from "./campaign";
 
 /**
- * 世界职能宪法在这一刻定档：清单里的每个职能装配一次。
- *
- * 装配只发生在这里，建局时随 `World` 存库，运行时原样取用；之后的代码或内容改动
- * 不会影响已存在的局。
- */
-
-/**
- * 剧本「林间猎场」：狩猎奇幻战役下的最小切片。
+ * 剧本「林间猎场」：狩猎奇幻世界前提下的最小切片。
  *
  * 一个舞台、两个角色：猎户岑七与林野野猪。用来验证击杀、尸体掉落与 `loot` 搜刮。
  */
@@ -21,10 +10,6 @@ export const WOODLAND_HUNTING_GROUND: Script = {
   contentVersion: "woodland-hunting-ground.v1",
   key: "woodland-hunting-ground",
   name: "林间猎场的故事",
-  functionPrompts: renderFunctionPrompts(WORLD_FUNCTIONS, {
-    campaignSetting: HUNTING_FANTASY_SETTING,
-    globalRules: GLOBAL_RULES,
-  }),
   profile: `这局故事的世界是一片林间猎场：老树、低矮灌木与泥地围出的一小块空地。故事之外还有更大的天地，但那不属于这一局。`,
   stages: [
     {

@@ -193,7 +193,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(
       service.systemPrompts.some(
         (prompt) =>
-          prompt.includes(TEST_WORLD.campaignSetting) && prompt.includes("你扮演角色: 提灯修士"),
+          prompt.includes(TEST_WORLD.worldPremise) && prompt.includes("你扮演角色: 提灯修士"),
       ),
     ).toBe(true);
     expect(
@@ -201,7 +201,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     ).toBe(true);
     const dropInputs = service.inputs.filter((input) => input.includes("尸体掉落"));
     expect(dropInputs.length).toBeGreaterThan(0);
-    expect(dropInputs.every((input) => !input.includes(TEST_WORLD.campaignSetting))).toBe(true);
+    expect(dropInputs.every((input) => !input.includes(TEST_WORLD.worldPremise))).toBe(true);
 
     const state = await getGameState(handle.db, created.game.slug);
     const gate = state.world.stages.find((stage) => stage.name === "灰烬门廊");

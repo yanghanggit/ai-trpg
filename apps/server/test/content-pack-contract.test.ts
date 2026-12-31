@@ -22,10 +22,10 @@ describe.each(packs)("content pack %s", (name, pack) => {
     ...world.stages.flatMap((stage) => (stage.zones ?? []).flatMap((zone) => zone.items ?? [])),
   ];
 
-  it("is named <campaign>:<content key>", () => {
-    const [campaign, key, ...rest] = name.split(":");
+  it("is named <family>:<content key>", () => {
+    const [family, key, ...rest] = name.split(":");
     expect(rest).toHaveLength(0);
-    expect(campaign).toBeTruthy();
+    expect(family).toBeTruthy();
     expect(key).toBe(world.key);
   });
 
@@ -33,6 +33,13 @@ describe.each(packs)("content pack %s", (name, pack) => {
     const prefix = `${world.key}.v`;
     expect(world.contentVersion.startsWith(prefix)).toBe(true);
     expect(world.contentVersion.slice(prefix.length)).toMatch(/^\d+$/);
+  });
+
+  it("renders every function prompt from the same world premise and global rules", () => {
+    const source = `## 世界前提\n\n${world.worldPremise}\n\n## 全局规则\n\n${world.globalRules}\n\n## 本职能`;
+    for (const prompt of Object.values(world.functionPrompts)) {
+      expect(prompt).toContain(source);
+    }
   });
 
   it("keeps names collision-free across entities", () => {

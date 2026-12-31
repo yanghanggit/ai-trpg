@@ -453,7 +453,7 @@ CREATE TABLE "worlds" (
 	"name" text NOT NULL,
 	"key" text NOT NULL,
 	"profile" text NOT NULL,
-	"campaign_setting" text NOT NULL,
+	"world_premise" text NOT NULL,
 	"global_rules" text NOT NULL,
 	"function_prompts" jsonb NOT NULL,
 	"gameplay_rules" jsonb,

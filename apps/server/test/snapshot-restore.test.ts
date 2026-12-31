@@ -116,7 +116,7 @@ function project(state: GameState) {
       name: state.world.name,
       key: state.world.key,
       profile: state.world.profile,
-      campaignSetting: state.world.campaignSetting,
+      worldPremise: state.world.worldPremise,
       globalRules: state.world.globalRules,
       functionPrompts: state.world.functionPrompts,
       gameplayRules: state.world.gameplayRules,

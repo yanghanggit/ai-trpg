@@ -1,7 +1,7 @@
 /**
  * 世界知识检索评测：遍历已注册的评测集，给每个剧本算 recall@k 与 MRR@5。
  *
- * 评测数据在 `seeds/<战役>/<剧本>.eval.ts`，与知识库同目录维护；这个脚本只是 runner。
+ * 评测数据在 `seeds/<内容家族>/<剧本>.eval.ts`，与知识库同目录维护；这个脚本只是 runner。
  * 用法：
  *   pnpm rag:eval                    # 遍历全部已注册的评测集
  *   pnpm rag:eval --seed dark-fantasy:bell-monastery

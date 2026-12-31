@@ -1,30 +1,15 @@
 import { formatForm } from "../../src/game/agents/appearance/form";
-import { WORLD_FUNCTIONS } from "../agents";
 import type { Script } from "../assemble";
-import { GLOBAL_RULES } from "../global-rules";
-import { renderFunctionPrompts } from "../world-function-prompts";
-import { DARK_FANTASY_SETTING } from "./campaign";
 
 /**
- * 世界职能宪法在这一刻定档：清单里的每个职能装配一次。
+ * 剧本「鸦葬岗」：黑暗奇幻世界前提下的第二个故事切片。
  *
- * 装配只发生在这里，建局时随 `World` 存库，运行时原样取用；之后的代码或内容改动
- * 不会影响已存在的局。
- */
-
-/**
- * 剧本「鸦葬岗」：黑暗奇幻战役下的第二个故事切片。
- *
- * 三个角色、一座锁着的守夜塔、一口封死的封尸窖；黑疖病是战役层共享的瘟疫。
+ * 三个角色、一座锁着的守夜塔、一口封死的封尸窖；黑疖病是跨剧本共享的瘟疫，由各剧本知识库分别收录，不进世界前提。
  */
 export const CROW_GRAVE: Script = {
   contentVersion: "crow-grave.v17",
   key: "crow-grave",
   name: "鸦葬岗的故事",
-  functionPrompts: renderFunctionPrompts(WORLD_FUNCTIONS, {
-    campaignSetting: DARK_FANTASY_SETTING,
-    globalRules: GLOBAL_RULES,
-  }),
   profile: `这局故事的世界是鸦葬岗：黑疖病留下的乱葬岗、锁石、守夜塔与石壁后的封尸窖。故事之外还有更大的天地，但那不属于这一局。`,
   stages: [
     {

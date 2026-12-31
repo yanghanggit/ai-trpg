@@ -292,7 +292,7 @@ export const worlds = pgTable(
     /** 剧本稳定标识；知识库 collection 用它寻址，不随展示名变化。 */
     key: text("key").notNull(),
     profile: text("profile").notNull(),
-    campaignSetting: text("campaign_setting").notNull(),
+    worldPremise: text("world_premise").notNull(),
     globalRules: text("global_rules").notNull(),
     /** 开局定档的世界职能宪法：职能 → 完整 system prompt；与 global_rules 一样是快照。 */
     functionPrompts: jsonb("function_prompts").$type<FunctionPrompts>().notNull(),

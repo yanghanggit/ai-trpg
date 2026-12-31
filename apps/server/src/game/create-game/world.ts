@@ -38,7 +38,7 @@ export async function createGameWorld(
     name: world.name,
     key: world.key,
     profile: world.profile,
-    campaignSetting: world.campaignSetting,
+    worldPremise: world.worldPremise,
     globalRules: world.globalRules,
     functionPrompts: world.functionPrompts,
     gameplayRules,

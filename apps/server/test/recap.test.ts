@@ -98,10 +98,10 @@ describe.skipIf(!testDatabaseUrl)("game recap", () => {
     expect(result.memoriesRead).toHaveLength(6);
     expect(result.eventsRead).toBe(true);
     expect(result.iterations).toBe(9);
-    // 本局回顾的宪法带该局设定与自己的口径；任务提示词只放本回合事实。
-    expect(service.systemPrompts[0]).toContain(TEST_WORLD.campaignSetting);
+    // 本局回顾的宪法带该局世界前提与自己的口径；任务提示词只放本回合事实。
+    expect(service.systemPrompts[0]).toContain(TEST_WORLD.worldPremise);
     expect(service.systemPrompts[0]).toBe(TEST_WORLD.functionPrompts.recap);
-    expect(service.inputs[0]).not.toContain(TEST_WORLD.campaignSetting);
+    expect(service.inputs[0]).not.toContain(TEST_WORLD.worldPremise);
     expect(service.tools).toEqual(
       expect.arrayContaining(["list_memories", "read_memory", "read_events", "submit_recap"]),
     );

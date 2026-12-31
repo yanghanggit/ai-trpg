@@ -17,8 +17,8 @@ import { WOODLAND_HUNTING_GROUND_SPEECH_EXAMPLES } from "./hunting-fantasy/woodl
  * 显式内容注册表；CLI 通过名称选取，不在框架层写死故事路径。
  *
  * 一个条目 = 一个剧本（World + 与它 1:1 绑定的知识库），条目名统一写成
- * `<战役>:<剧本>`。`dark-fantasy` 是战役名，不是内容包：它下面的每个剧本各自注册，
- * 不把战役名当第一个剧本的别名——名称与目录结构保持同一套读法。
+ * `<内容家族>:<剧本>`。`dark-fantasy` 是内容家族名，不是内容包：它下面的每个剧本各自注册，
+ * 不把家族名当第一个剧本的别名——名称与目录结构保持同一套读法。
  */
 export const CONTENT_PACKS = {
   "dark-fantasy:bell-monastery": {

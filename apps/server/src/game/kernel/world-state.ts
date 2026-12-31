@@ -76,7 +76,7 @@ export type WorldFrozenFields = Readonly<{
   name: string;
   profile: string;
   key: string;
-  campaignSetting: string;
+  worldPremise: string;
   globalRules: string;
   /** 开局时定档的世界职能宪法：每个职能一份完整 system prompt，运行时直接用。 */
   functionPrompts: FunctionPrompts;

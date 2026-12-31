@@ -4344,8 +4344,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "campaign_setting": {
-          "name": "campaign_setting",
+        "world_premise": {
+          "name": "world_premise",
           "type": "text",
           "primaryKey": false,
           "notNull": true
