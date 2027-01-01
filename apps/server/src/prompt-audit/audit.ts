@@ -2,7 +2,7 @@
  * 框架层提示词的语义审查：从源码里取出字面文本，交给一个内部审查 agent
  * 判断它是否依赖某个内容包的实例（判据见 `docs/data-driven.md` 的「题材包络」）。
  *
- * 取文范围由 `dev/prompt-sites.ts` 的登记表决定（`--all` 可退回全量）：只审会进模型
+ * 取文范围由 `prompt-audit/prompt-sites.ts` 的登记表决定（`--all` 可退回全量）：只审会进模型
  * 上下文的文本。
  *
  * 只读源码模板，不读运行时 prompt：运行时 prompt 本来就包含内容包文本，
@@ -49,7 +49,7 @@ export type AuditFinding = RawFinding & PromptSnippet;
  *
  * 后者过严——它会把框架的机制词汇一起报掉（`brawl` 是工具名、`窃取` 是 `steal` 的短称、
  * `敏捷` 是属性名），只能靠人肉豁免清单兜底。判据与机制词汇表同源于
- * `docs/data-driven.md` 的「题材包络」，词表由 `dev/mechanism-terms.ts` 维护并注入。
+ * `docs/data-driven.md` 的「题材包络」，词表由 `prompt-audit/mechanism-terms.ts` 维护并注入。
  */
 export const AUDIT_SYSTEM_PROMPT = `你是框架层文本审查器。判据只有一条：这段框架文本是否依赖某个内容包的具体实例——内容专名、特有材料、特有机关部件、特有效果或伤害分类、特有职业与机构。依赖就是泄漏；不依赖就是通用。
 

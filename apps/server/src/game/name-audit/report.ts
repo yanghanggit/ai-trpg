@@ -1,6 +1,6 @@
 import type { Database } from "../../db/pool";
-import { type TraceContext, traceEvent } from "../../debug/trace";
 import type { Logger } from "../../logging";
+import { type TraceContext, traceEvent } from "../../var-files/trace";
 import type { AgentMemoryState } from "../memory/types";
 import { loadNameAuditInput } from "../persistence/name-audit";
 import { MAX_RUNTIME_TRACE_EVENTS } from "./config";

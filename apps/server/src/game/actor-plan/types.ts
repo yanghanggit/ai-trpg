@@ -1,4 +1,4 @@
-import type { TraceContext } from "../../debug/trace";
+import type { TraceContext } from "../../var-files/trace";
 import type { ResolvedAction } from "../actions/types";
 import type { AffixFollowUp } from "../kernel/affixes";
 import type { DeathTrigger } from "../kernel/death";

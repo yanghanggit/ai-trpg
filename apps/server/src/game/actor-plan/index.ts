@@ -1,5 +1,5 @@
 import type { Database } from "../../db/pool";
-import { traceEvent } from "../../debug/trace";
+import { traceEvent } from "../../var-files/trace";
 import type { ActorPlan } from "../kernel/plan/actor";
 import { applyActorPlanTransaction, validateActorPlanTransaction } from "./apply";
 import { canonicalizeActorPlan } from "./normalize";

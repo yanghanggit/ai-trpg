@@ -1,5 +1,4 @@
 import type { Database } from "../db/pool";
-import { type TraceContext, traceEvent } from "../debug/trace";
 import { allActors } from "../game/actor-state/locate";
 import { declareDeath } from "../game/deaths";
 import { getGameStateSlice } from "../game/game-state";
@@ -20,6 +19,7 @@ import { getGameMeta } from "../game/persistence/games";
 import { readRound } from "../game/round/read";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
+import { type TraceContext, traceEvent } from "../var-files/trace";
 import { rebuildAppearance } from "./appearance";
 import type { DeclaredDeath } from "./death-report";
 

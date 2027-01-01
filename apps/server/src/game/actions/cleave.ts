@@ -1,5 +1,5 @@
-import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
+import type { TraceContext } from "../../var-files/trace";
 import { GameError } from "../errors";
 import { applyHitSettlement } from "../hit-settlement/apply";
 import { settleHit } from "../hit-settlement/settle";

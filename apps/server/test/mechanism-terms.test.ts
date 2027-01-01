@@ -1,7 +1,7 @@
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import { describe, expect, it } from "vitest";
-import { MECHANISM_TERMS, renderMechanismTerms } from "../src/dev/mechanism-terms";
 import { ACTION_KINDS, ACTION_NAMES } from "../src/game/actions";
+import { MECHANISM_TERMS, renderMechanismTerms } from "../src/prompt-audit/mechanism-terms";
 
 /**
  * 机制词汇表是「题材包络」的唯一实现：语义审查注入它、确定性测试对照它。

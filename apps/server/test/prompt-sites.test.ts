@@ -1,5 +1,5 @@
 /**
- * 提示词站点登记的守卫：判据在 `src/dev/prompt-sites-check.ts`，
+ * 提示词站点登记的守卫：判据在 `src/prompt-audit/prompt-sites-check.ts`，
  * 与 `prompts:list --check` 共用；这里守两件事——真实仓库干净，核对本身抓得住违规。
  */
 
@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { checkPromptSites, type PromptSitesRegistry } from "../src/dev/prompt-sites-check";
+import { checkPromptSites, type PromptSitesRegistry } from "../src/prompt-audit/prompt-sites-check";
 
 const real = checkPromptSites(join(import.meta.dirname, ".."));
 

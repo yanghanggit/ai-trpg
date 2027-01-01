@@ -1,5 +1,5 @@
-import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
+import type { TraceContext } from "../../var-files/trace";
 import { GameError } from "../errors";
 import type { EmanateAction } from "../kernel/actor-action";
 import { renderEmanate } from "../kernel/observation-text/emanate";

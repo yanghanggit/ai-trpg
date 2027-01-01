@@ -9,7 +9,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type { Command } from "commander";
 import { z } from "zod";
-import { gcTrace, renderTurnFiles, renderTurnText, type TraceLine } from "../../../debug/trace";
+import { gcTrace, renderTurnFiles, renderTurnText, type TraceLine } from "../../../var-files/trace";
 import { optionalOption, positiveIntArg, requiredOption } from "../../args";
 import { CliFailure, describeFailure } from "../../errors";
 import { emit } from "../../io";

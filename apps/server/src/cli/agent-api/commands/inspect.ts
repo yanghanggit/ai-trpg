@@ -6,11 +6,11 @@
 
 import type { Command } from "commander";
 import { z } from "zod";
-import type { MemoryDumpGame } from "../../../debug/memory-dump";
-import { dumpMemory } from "../../../debug/memory-dump";
 import type { AgentMemoryState } from "../../../game/memory/types";
 import { renderNameLeakReport } from "../../../game/name-audit/report";
 import type { NameLeakReport } from "../../../game/name-audit/types";
+import type { MemoryDumpGame } from "../../../var-files/memory-dump";
+import { dumpMemory } from "../../../var-files/memory-dump";
 import {
   gameOption,
   nonEmptyText,

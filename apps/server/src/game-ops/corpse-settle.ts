@@ -1,5 +1,4 @@
 import type { Database } from "../db/pool";
-import { type TraceContext, traceEvent } from "../debug/trace";
 import { writeCondition } from "../game/agents/corpse/condition";
 import { type DropBehavior, inferCorpseDrops } from "../game/agents/drop/run";
 import { describeError, GameError } from "../game/errors";
@@ -12,6 +11,7 @@ import { type ItemDraft, writeDroppedItems } from "../game/persistence/items";
 import { JobCanceledError } from "../jobs/errors";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
+import { type TraceContext, traceEvent } from "../var-files/trace";
 import { refreshCorpseAppearance } from "./appearance";
 import { applyDeathSettlement, type DeclaredDeath } from "./death-report";
 

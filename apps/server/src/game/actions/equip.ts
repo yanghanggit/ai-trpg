@@ -1,5 +1,5 @@
-import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
+import type { TraceContext } from "../../var-files/trace";
 import { GameError } from "../errors";
 import type { EquipAction } from "../kernel/actor-action";
 import { EQUIPMENT_SLOT_LABELS, EQUIPMENT_SLOTS, type EquipmentSlot } from "../kernel/item-kinds";

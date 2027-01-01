@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
-import { type TraceContext, traceEvent } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
+import { type TraceContext, traceEvent } from "../../../var-files/trace";
 import { describeError, GameError } from "../../errors";
 import { getGameStateSlice } from "../../game-state";
 import { applyHitSettlement } from "../../hit-settlement/apply";

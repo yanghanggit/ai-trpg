@@ -143,9 +143,9 @@ export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
     note: "inputMessage 只是请求标签，待审台词在 human 消息里",
   },
   "prompt-audit": {
-    task: "src/dev/prompt-audit.ts:renderAuditInput",
-    system: "src/dev/prompt-audit.ts:AUDIT_SYSTEM_PROMPT",
-    consumer: "src/dev/prompt-audit.ts:buildAuditRequest",
+    task: "src/prompt-audit/audit.ts:renderAuditInput",
+    system: "src/prompt-audit/audit.ts:AUDIT_SYSTEM_PROMPT",
+    consumer: "src/prompt-audit/audit.ts:buildAuditRequest",
   },
 };
 

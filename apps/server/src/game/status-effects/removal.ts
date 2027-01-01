@@ -1,4 +1,4 @@
-import type { TraceContext } from "../../debug/trace";
+import type { TraceContext } from "../../var-files/trace";
 import { effectRemovalText } from "../kernel/observation-text/action";
 import type { StatusEffect } from "../kernel/status-effects";
 import { appendSelfObservation } from "../observations/direct";

@@ -1,5 +1,5 @@
-import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
+import type { TraceContext } from "../../var-files/trace";
 import { allowedActionKinds } from "../actions";
 import { GameError } from "../errors";
 import type { CallAction } from "../kernel/actor-action";

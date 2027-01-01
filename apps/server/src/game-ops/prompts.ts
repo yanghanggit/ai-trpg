@@ -11,14 +11,14 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Database } from "../db/pool";
+import { GameError } from "../game/errors";
 import {
   MANIFEST_FILE,
   type PromptDumpFile,
   type PromptDumpManifest,
   promptsRoot,
   safeFileName,
-} from "../debug/prompt-dump";
-import { GameError } from "../game/errors";
+} from "../var-files/prompt-dump";
 import { debugFileScope } from "./debug-files";
 
 export type PromptBundleEntry = {

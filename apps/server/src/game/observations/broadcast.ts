@@ -1,4 +1,4 @@
-import type { TraceContext } from "../../debug/trace";
+import type { TraceContext } from "../../var-files/trace";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import { type ObservationAudience, STAGE_WIDE } from "../kernel/audience";
 import { renderCommunication } from "../kernel/observation-text/communication";

@@ -9,7 +9,7 @@ import {
   loadSnapshot,
   type SessionEvent,
   saveSnapshot,
-} from "../src/debug/snapshot";
+} from "../src/var-files/snapshot";
 
 const roots: string[] = [];
 

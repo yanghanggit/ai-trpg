@@ -1,7 +1,7 @@
 /**
  * 框架层提示词与工具描述的语义审查（开发期工具，会真实调用 LLM）。
  *
- * 取文范围是 `dev/prompt-sites.ts` 的登记表：只审会进模型上下文的文本（`--all` 可退回全量）。
+ * 取文范围是 `prompt-audit/prompt-sites.ts` 的登记表：只审会进模型上下文的文本（`--all` 可退回全量）。
  *
  * 用法：
  *   pnpm --filter @ai-trpg/server audit:prompts                 # 审查登记过的提示词文本
@@ -17,6 +17,7 @@ import { execFileSync } from "node:child_process";
 import { join, relative, sep } from "node:path";
 import { config as loadEnvFile } from "dotenv";
 import { DEEPSEEK_MODEL_FLASH, DEEPSEEK_SERVICE } from "../src/deepseek/client";
+import { ROOT_ENV_FILE } from "../src/env";
 import {
   type AuditFinding,
   auditCacheKey,
@@ -28,9 +29,8 @@ import {
   type RawFinding,
   readAuditCache,
   writeAuditCache,
-} from "../src/dev/prompt-audit";
-import { isRegisteredPromptFile } from "../src/dev/prompt-sites";
-import { ROOT_ENV_FILE } from "../src/env";
+} from "../src/prompt-audit/audit";
+import { isRegisteredPromptFile } from "../src/prompt-audit/prompt-sites";
 
 const SERVER_ROOT = join(import.meta.dirname, "..");
 const REPO_ROOT = join(SERVER_ROOT, "../..");

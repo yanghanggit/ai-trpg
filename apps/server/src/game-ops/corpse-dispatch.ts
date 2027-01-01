@@ -1,9 +1,9 @@
 /** 已宣布尸体的收尾分发：`inline` 当场跑模型，`job` 入队。只执行调度，判定在 `death-after-turn`。 */
 
 import type { Database } from "../db/pool";
-import type { TraceContext } from "../debug/trace";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
+import type { TraceContext } from "../var-files/trace";
 import { tryEnqueueCorpseTasks } from "./corpse-jobs";
 import { type CorpseTaskOptions, settleDeclaredDeaths } from "./corpse-settle";
 import type { DeclaredDeath } from "./death-report";

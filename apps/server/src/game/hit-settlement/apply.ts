@@ -1,4 +1,4 @@
-import type { TraceContext } from "../../debug/trace";
+import type { TraceContext } from "../../var-files/trace";
 import { GameError } from "../errors";
 import { type AddressLookup, actionRef, mentionOf } from "../kernel/addressing/projection";
 import type { AffixStaticEntry, AffixTriggerKind, HitAction } from "../kernel/affixes";

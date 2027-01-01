@@ -1,6 +1,6 @@
-import type { TraceContext } from "../../../debug/trace";
 import type { ToolDefinition } from "../../../llm/types";
 import type { Logger } from "../../../logging";
+import type { TraceContext } from "../../../var-files/trace";
 
 export type MemoryRenderOptions = {
   logger?: Logger;

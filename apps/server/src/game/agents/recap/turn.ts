@@ -1,5 +1,5 @@
-import { createTurnTrace, traceEvent } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
+import { createTurnTrace, traceEvent } from "../../../var-files/trace";
 import { GameError } from "../../errors";
 import { getGameState } from "../../game-state";
 import { getGameMemories } from "../../memory/store";

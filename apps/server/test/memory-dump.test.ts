@@ -7,19 +7,19 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import {
-  dumpMemory,
-  MEMORIES_DIR_ENV,
-  memoriesRoot,
-  memoryDumpFileName,
-  renderMemoryMarkdown,
-} from "../src/debug/memory-dump";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { resolveMemoryOwner } from "../src/game/memory/owner";
 import { getMemoryState } from "../src/game/memory/store";
 import type { AgentMemoryState } from "../src/game/memory/types";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
+import {
+  dumpMemory,
+  MEMORIES_DIR_ENV,
+  memoriesRoot,
+  memoryDumpFileName,
+  renderMemoryMarkdown,
+} from "../src/var-files/memory-dump";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
 

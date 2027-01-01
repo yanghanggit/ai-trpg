@@ -5,12 +5,12 @@
  */
 
 import type { Database } from "../db/pool";
-import type { TraceContext } from "../debug/trace";
 import type { DropBehavior } from "../game/agents/drop/run";
 import type { DeathReport } from "../game/kernel/death";
 import type { JobSnapshot } from "../jobs/types";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
+import type { TraceContext } from "../var-files/trace";
 import { type CorpseDispatchParams, dispatchDeclaredCorpses } from "./corpse-dispatch";
 import { enqueueCorpseTasks } from "./corpse-jobs";
 import {

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "../../../db/pool";
-import { createTurnTrace, type TraceContext, traceEvent } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
+import { createTurnTrace, type TraceContext, traceEvent } from "../../../var-files/trace";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import type { StageTurnResult, TurnStepReporter } from "../../kernel/game-state";

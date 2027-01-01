@@ -1,4 +1,4 @@
-import { type TraceContext, traceEvent } from "../../../debug/trace";
+import { type TraceContext, traceEvent } from "../../../var-files/trace";
 import { claimIdentity } from "../../entity-identity/registry";
 import { GameError } from "../../errors";
 import type { StageEffectOutcome } from "../../kernel/game-state";

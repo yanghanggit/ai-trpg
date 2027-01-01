@@ -1,4 +1,4 @@
-import { type TraceContext, traceEvent } from "../../debug/trace";
+import { type TraceContext, traceEvent } from "../../var-files/trace";
 import {
   type AddressLookup,
   type AddressSubject,

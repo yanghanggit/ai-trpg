@@ -1,4 +1,4 @@
-import type { TraceContext } from "../../debug/trace";
+import type { TraceContext } from "../../var-files/trace";
 import { applyHitSettlement } from "../hit-settlement/apply";
 import { settleHit } from "../hit-settlement/settle";
 import { buildHitActorSnapshot } from "../hit-settlement/snapshot";

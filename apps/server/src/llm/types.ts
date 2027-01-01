@@ -94,7 +94,7 @@ export function isToolMessage(message: ChatMessage): message is ToolMessage {
 export type ChatCompletionRequestInit = {
   label: string;
   /**
-   * 站点名：这次请求用的是哪段提示词。闭集在 `dev/prompt-sites.ts`，
+   * 站点名：这次请求用的是哪段提示词。闭集在 `prompt-audit/prompt-sites.ts`，
    * 与 `label`（认人的名字）分工，所以同一个角色能被多个站点驱动。
    */
   site: string;

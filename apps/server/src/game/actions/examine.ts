@@ -1,5 +1,5 @@
-import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
+import type { TraceContext } from "../../var-files/trace";
 import { describeItems } from "../item-state/describe";
 import { toItemState } from "../item-state/project";
 import type { ExamineAction } from "../kernel/actor-action";

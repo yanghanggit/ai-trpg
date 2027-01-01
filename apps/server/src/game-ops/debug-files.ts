@@ -10,13 +10,13 @@ import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import { games, users } from "../db/schema";
-import { safeFileName } from "../debug/prompt-dump";
-import { dumpRecap, recapsRoot } from "../debug/recap-dump";
-import { listSnapshots, snapshotsRoot } from "../debug/snapshot";
 import { runRecap } from "../game/agents/recap/turn";
 import type { RecapResult } from "../game/agents/recap/types";
 import { GameError } from "../game/errors";
 import { findGame } from "../game/persistence/games";
+import { safeFileName } from "../var-files/prompt-dump";
+import { dumpRecap, recapsRoot } from "../var-files/recap-dump";
+import { listSnapshots, snapshotsRoot } from "../var-files/snapshot";
 import type { LlmServices } from "./services";
 import { snapshotGame } from "./snapshot-game";
 

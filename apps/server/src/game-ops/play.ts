@@ -8,7 +8,6 @@
 import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 import type { ContentPack } from "../content-pack";
 import type { Database } from "../db/pool";
-import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import { findActorByName, findActorByRef } from "../game/actor-state/locate";
 import { visitedStagesForActor } from "../game/actor-state/visit";
 import { runAgentTurn } from "../game/agents/actor-turn/turn";
@@ -74,6 +73,7 @@ import {
   speechCollection,
   worldCollection,
 } from "../rag/knowledge";
+import { createTurnTrace, type TraceContext, traceEvent } from "../var-files/trace";
 import {
   refreshAppearanceAfterEffects,
   refreshAppearanceForStageEffects,

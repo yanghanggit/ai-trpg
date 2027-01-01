@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { dumpRecap } from "../src/debug/recap-dump";
+import { dumpRecap } from "../src/var-files/recap-dump";
 
 describe("recap dump", () => {
   let root: string | undefined;

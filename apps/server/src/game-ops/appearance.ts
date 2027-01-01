@@ -5,7 +5,6 @@
  */
 
 import type { Database } from "../db/pool";
-import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import { allActors, findActorByName } from "../game/actor-state/locate";
 import { writeAppearanceSnapshot } from "../game/agents/appearance/record";
 import { renderAppearance } from "../game/agents/appearance/run";
@@ -20,6 +19,7 @@ import { getGameStateSlice } from "../game/game-state";
 import type { GameStateSlice, StageTurnResult } from "../game/kernel/game-state";
 import { DEATH_SENTENCE } from "../game/kernel/observation-text/death";
 import { isAlive } from "../game/lookup";
+import { createTurnTrace, type TraceContext, traceEvent } from "../var-files/trace";
 import type { LlmServices } from "./services";
 
 /** 兜底外观不带渲染输入哈希：维护重推仍会重新渲染，不当命中复用。 */

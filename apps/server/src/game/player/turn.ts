@@ -2,8 +2,8 @@
 
 import { randomUUID } from "node:crypto";
 import type { Database } from "../../db/pool";
-import type { TraceContext } from "../../debug/trace";
-import { createTurnTrace, traceEvent } from "../../debug/trace";
+import type { TraceContext } from "../../var-files/trace";
+import { createTurnTrace, traceEvent } from "../../var-files/trace";
 import { parseCall } from "../actions/call";
 import { parseEquip } from "../actions/equip";
 import { parseLoot } from "../actions/loot";

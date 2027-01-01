@@ -8,12 +8,12 @@ import {
   collectPromptSnippets,
   extractPromptSnippets,
   parseAuditResponse,
-} from "../src/dev/prompt-audit";
+} from "../src/prompt-audit/audit";
 import {
   isRegisteredPromptFile,
   PROMPT_PROJECTION_MODULES,
   PROMPT_TOOL_MODULE_DIRS,
-} from "../src/dev/prompt-sites";
+} from "../src/prompt-audit/prompt-sites";
 
 const SLOT = "$" + "{name}";
 const SOURCE = [

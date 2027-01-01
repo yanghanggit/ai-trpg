@@ -1,5 +1,5 @@
 import type { Database } from "../../../db/pool";
-import type { TraceContext } from "../../../debug/trace";
+import type { TraceContext } from "../../../var-files/trace";
 import { GameError } from "../../errors";
 import { appearanceChangeText, renderAppearanceChange } from "../../kernel/observation-text/action";
 import { appendCustomStageObservation } from "../../observations/broadcast";

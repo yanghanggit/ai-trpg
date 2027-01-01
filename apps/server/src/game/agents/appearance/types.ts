@@ -1,6 +1,6 @@
-import type { TraceContext } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
+import type { TraceContext } from "../../../var-files/trace";
 import type {
   AppearanceVisibleEffect,
   AppearanceVisibleState,

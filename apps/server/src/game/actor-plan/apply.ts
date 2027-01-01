@@ -1,8 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import type { Database } from "../../db/pool";
 import { actors, games, stages, worlds } from "../../db/schema";
-import { type TraceContext, traceEvent } from "../../debug/trace";
 import { speechCollection } from "../../rag/knowledge";
+import { type TraceContext, traceEvent } from "../../var-files/trace";
 import { concealmentRuleOf, isDialogueKind, turnActionViolation } from "../actions";
 import { type ActionResult, type ApplyContext, actionSpec } from "../actions/registry";
 import { announceReveal } from "../actions/reveal";

@@ -1,4 +1,4 @@
-import { type TraceContext, traceEvent } from "../../debug/trace";
+import { type TraceContext, traceEvent } from "../../var-files/trace";
 import type { Executor } from "../persistence/rows";
 import { MEMORY_KINDS } from "./kinds";
 import { appendMemoryMessages, loadAgentMemory } from "./store";

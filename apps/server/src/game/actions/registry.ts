@@ -1,5 +1,5 @@
-import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
+import type { TraceContext } from "../../var-files/trace";
 import type { ActorTurnContext } from "../agents/actor-turn/context";
 import { GameError } from "../errors";
 import type { HitResult } from "../hit-settlement/types";

@@ -1,14 +1,14 @@
 /** 提示词站点清单（开发期工具，不调用模型）；参数与退出码以 `--help` 为准。 */
 
 import { join } from "node:path";
-import { checkPromptSites } from "../src/dev/prompt-sites-check";
+import { checkPromptSites } from "../src/prompt-audit/prompt-sites-check";
 import {
   formatRows,
   type PromptLayer,
   type PromptSiteRow,
   promptSiteRows,
   sortRows,
-} from "../src/dev/prompt-sites-report";
+} from "../src/prompt-audit/prompt-sites-report";
 
 const SERVER_ROOT = join(import.meta.dirname, "..");
 

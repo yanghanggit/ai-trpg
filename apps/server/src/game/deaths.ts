@@ -1,5 +1,5 @@
 import type { Database } from "../db/pool";
-import type { TraceContext } from "../debug/trace";
+import type { TraceContext } from "../var-files/trace";
 import { GameError } from "./errors";
 import { mentionOf } from "./kernel/addressing/projection";
 import { renderAction } from "./kernel/observation-text/action";

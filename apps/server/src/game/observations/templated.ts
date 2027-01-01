@@ -1,4 +1,4 @@
-import type { TraceContext } from "../../debug/trace";
+import type { TraceContext } from "../../var-files/trace";
 import { GameError } from "../errors";
 import { findTextLeaks } from "../kernel/addressing/guard";
 import { type AddressLookup, actionRef } from "../kernel/addressing/projection";

@@ -7,7 +7,6 @@
 
 import type { Command } from "commander";
 import { z } from "zod";
-import { dumpMemory } from "../../../debug/memory-dump";
 import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
 import type { MemoryOwnerQuery } from "../../../game/memory/owner";
 import { MEMORY_OWNER_TYPES } from "../../../game/memory/types";
@@ -21,6 +20,7 @@ import {
   nameLeaksOp,
   probeOp,
 } from "../../../game-ops/inspect";
+import { dumpMemory } from "../../../var-files/memory-dump";
 import {
   gameOption,
   gameRef,

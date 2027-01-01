@@ -1,7 +1,7 @@
 /**
  * 服务端通用最小日志接口（L2 进程日志，不是过程轨迹）。
  *
- * 业务叙事、prompt、工具调用走轨迹（`debug/trace.ts`）；这里只留启动、失败与降级告警。
+ * 业务叙事、prompt、工具调用走轨迹（`var-files/trace.ts`）；这里只留启动、失败与降级告警。
  * 不直接依赖 Fastify / pino：库与测试默认静默，服务进程用 pino 适配器，CLI 用 consoleLogger。
  */
 

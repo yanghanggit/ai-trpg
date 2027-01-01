@@ -15,7 +15,7 @@ import {
   tailEvents,
   traceSchema,
   traceStats,
-} from "../debug/trace";
+} from "../var-files/trace";
 import { requireAdmin } from "./session";
 
 const TAIL_DEFAULT_LIMIT = 40;

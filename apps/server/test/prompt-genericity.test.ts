@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BELL_MONASTERY_WORLD } from "../seeds/dark-fantasy";
-import { MECHANISM_TERMS } from "../src/dev/mechanism-terms";
+import { MECHANISM_TERMS } from "../src/prompt-audit/mechanism-terms";
 
 /**
  * 框架层（内容定义之外）只能写通用规则：内容专名与具体机关样例一旦写进
@@ -48,7 +48,7 @@ const GENRE_SAMPLES = [
  * 审查器要在 rubric 里点名「什么样的词算内容词」，引用黑名单是它的本职。
  * 这是唯一豁免的文件：它不把词用进提示词，只把它们当作判据的对照样例。
  */
-const QUOTES_BLACKLIST = ["src/dev/prompt-audit.ts"];
+const QUOTES_BLACKLIST = ["src/prompt-audit/audit.ts"];
 
 function recapTokens(): string[] {
   // 世界名同样不能出现在框架层提示词里。

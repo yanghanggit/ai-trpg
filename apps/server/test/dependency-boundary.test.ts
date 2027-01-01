@@ -115,8 +115,8 @@ describe("分层依赖", () => {
   });
 
   it("只有 game-ops 驱动回合入口", () => {
-    // 定义自身与 dev 的提示词登记表不算调用。
-    const ALLOWED = ["game-ops/", "game/agents/actor-turn/", "game/player/", "dev/"];
+    // 定义自身与 prompt-audit 的提示词登记表不算调用。
+    const ALLOWED = ["game-ops/", "game/agents/actor-turn/", "game/player/", "prompt-audit/"];
     const offenders = readdirSync(SRC, { withFileTypes: true })
       .flatMap((entry) =>
         entry.isDirectory()
@@ -135,6 +135,29 @@ describe("分层依赖", () => {
 
   it("agent:game 不依赖 HTTP 客户端", () => {
     expect(forbiddenImports("cli/agent-game", ["cli/agent-api", "routes"])).toEqual([]);
+  });
+
+  it("运行时 src 不 import prompt-audit（审查依赖 devDependency typescript）", () => {
+    const offenders = readdirSync(SRC, { withFileTypes: true })
+      .flatMap((entry) =>
+        entry.isDirectory()
+          ? listTsFiles(entry.name)
+          : entry.name.endsWith(".ts")
+            ? [entry.name]
+            : [],
+      )
+      .filter((relative) => !pointsInto(relative, "prompt-audit"))
+      .flatMap((relative) =>
+        importsOf(relative).flatMap((specifier) => {
+          const resolved = resolveImport(relative, specifier);
+          if (resolved === undefined) {
+            return [];
+          }
+          return pointsInto(resolved, "prompt-audit") ? [`${relative} → ${specifier}`] : [];
+        }),
+      );
+
+    expect(offenders).toEqual([]);
   });
 });
 

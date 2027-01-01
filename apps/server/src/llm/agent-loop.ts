@@ -5,8 +5,8 @@
  * 何时算完成、stop 后要不要纠偏，由调用方通过策略钩子决定；provider 由调用方注入。
  */
 
-import { type TraceContext, traceEvent } from "../debug/trace";
 import { type Logger, silentLogger } from "../logging";
+import { type TraceContext, traceEvent } from "../var-files/trace";
 import type { ChatCompletionService } from "./protocol";
 import {
   ChatCompletionRequest,

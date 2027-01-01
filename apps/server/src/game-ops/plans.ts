@@ -7,7 +7,6 @@
 
 import { randomUUID } from "node:crypto";
 import type { Database } from "../db/pool";
-import { createTurnTrace, type TraceContext, traceEvent } from "../debug/trace";
 import { applyActorPlan } from "../game/actor-plan";
 import type { ApplyActorPlanResult } from "../game/actor-plan/types";
 import { findActorByName } from "../game/actor-state/locate";
@@ -39,6 +38,7 @@ import type { PlayerTurnRequest } from "../game/player/request";
 import { buildPlayerActorPlan } from "../game/player/turn";
 import { readRound } from "../game/round/read";
 import { findStage } from "../game/stage-state/locate";
+import { createTurnTrace, type TraceContext, traceEvent } from "../var-files/trace";
 import { refreshAppearanceForStageEffects } from "./appearance";
 import { settleTurnDeaths } from "./death-after-turn";
 import {

@@ -1,5 +1,5 @@
-import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
+import type { TraceContext } from "../../var-files/trace";
 import type { BrawlAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import type { SignatureSeq } from "../kernel/addressing/refs";

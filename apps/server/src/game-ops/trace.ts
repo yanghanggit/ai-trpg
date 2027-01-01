@@ -19,7 +19,7 @@ import {
   tailEvents,
   traceSchema,
   traceStats,
-} from "../debug/trace";
+} from "../var-files/trace";
 
 const TAIL_DEFAULT_LIMIT = 40;
 

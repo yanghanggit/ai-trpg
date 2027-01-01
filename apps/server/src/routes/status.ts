@@ -14,7 +14,7 @@ import { API_VERSION, APP_VERSION, SERVICE_NAME } from "@ai-trpg/shared";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Database } from "../db/pool";
-import { traceEnabled, traceRoot } from "../debug/trace";
+import { traceEnabled, traceRoot } from "../var-files/trace";
 import { requireAdmin } from "./session";
 
 const statusResponseSchema = z

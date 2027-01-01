@@ -51,8 +51,8 @@ const TEXT_RETURN = /string|ObservationView/;
 const LOOP_FILES = new Set(["src/llm/agent-loop.ts", "src/game/agents/turn-loop/turn.ts"]);
 const LOOP_CALLS = new Set(["agentLoop", "runTurnLoop"]);
 
-const TASK_FILE = /^src\/(game\/agents\/|dev\/prompt-audit\.ts)/;
-const SYSTEM_FILE = /^src\/(game\/agents\/|game\/memory\/prompts\.ts|dev\/prompt-audit\.ts)/;
+const TASK_FILE = /^src\/(game\/agents\/|prompt-audit\/audit\.ts)/;
+const SYSTEM_FILE = /^src\/(game\/agents\/|game\/memory\/prompts\.ts|prompt-audit\/audit\.ts)/;
 const INJECT_FILE =
   /^src\/(game\/kernel\/observation-text\/|game\/memory\/|game\/agents\/actor-turn\/prompt-hints\.ts|game\/agents\/turn-loop\/turn\.ts)/;
 const TEXT_SCOPE = /^src\/(game\/memory\/prompts\.ts|game\/kernel\/observation-text\/)/;

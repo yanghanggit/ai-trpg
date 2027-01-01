@@ -1,4 +1,4 @@
-import type { TraceContext } from "../../debug/trace";
+import type { TraceContext } from "../../var-files/trace";
 import { GameError } from "../errors";
 import { participatesInAppearance } from "../item-state/project";
 import { equippedSlotOf, equipSlot, slotForItemKind, unequipSlot } from "../item-state/slots";

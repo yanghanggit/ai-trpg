@@ -15,7 +15,7 @@ import {
   traceEvent,
   traceRoot,
   traceStats,
-} from "../src/debug/trace";
+} from "../src/var-files/trace";
 
 const GAME = { id: "game-1", slug: "trace-test" };
 const USER = "developer";

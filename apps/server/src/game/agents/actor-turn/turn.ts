@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { EmbeddingProvider } from "@ai-trpg/embedding/types";
 import type { Database } from "../../../db/pool";
-import { createTurnTrace, type TraceContext, traceEvent } from "../../../debug/trace";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { DEFAULT_RAG_TOP_K } from "../../../rag/constants";
@@ -9,6 +8,7 @@ import { sharedEmbeddingProvider } from "../../../rag/embeddings";
 import { personalCollection, worldCollection } from "../../../rag/knowledge";
 import { countCollection, searchDocuments } from "../../../rag/store";
 import type { RagSearchResult } from "../../../rag/types";
+import { createTurnTrace, type TraceContext, traceEvent } from "../../../var-files/trace";
 import { actionClassOf, isDialogueKind } from "../../actions";
 import { ACTOR_ACTIONS } from "../../actions/registry";
 import { applyActorPlan, validateActorPlan } from "../../actor-plan";

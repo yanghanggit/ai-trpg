@@ -10,7 +10,6 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { loadSnapshot } from "../src/debug/snapshot";
 import { applyActorPlan } from "../src/game/actor-plan";
 import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { formatForm } from "../src/game/agents/appearance/form";
@@ -24,6 +23,7 @@ import { advanceAgentTurns } from "../src/game-ops/play";
 import { snapshotGame } from "../src/game-ops/snapshot-game";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
+import { loadSnapshot } from "../src/var-files/snapshot";
 import { createGameWithoutActorControls } from "./engine-game";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();

@@ -1,5 +1,5 @@
-import type { TraceContext } from "../../debug/trace";
 import type { ToolDefinition } from "../../llm/types";
+import type { TraceContext } from "../../var-files/trace";
 import type { RevealAction } from "../kernel/actor-action";
 import { mentionOf } from "../kernel/addressing/projection";
 import { renderAction } from "../kernel/observation-text/action";

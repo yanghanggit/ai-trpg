@@ -10,7 +10,7 @@ import {
   promptsRoot,
   safeFileName,
   timestampName,
-} from "../src/debug/prompt-dump";
+} from "../src/var-files/prompt-dump";
 
 const input = {
   game: { user: "developer", slug: "clock-e2e" },

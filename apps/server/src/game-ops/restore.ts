@@ -31,7 +31,6 @@ import {
   users,
   worlds,
 } from "../db/schema";
-import { type JsonValue, listSnapshots, loadSnapshot, type Snapshot } from "../debug/snapshot";
 import { resolveSlug } from "../game/create-game/slug";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
@@ -57,6 +56,7 @@ import { upsertSignatureName } from "../game/persistence/signature-names";
 import { insertSignature } from "../game/persistence/signatures";
 import { JobStore } from "../jobs/store";
 import { ACTIVE_JOB_STATUSES } from "../jobs/types";
+import { type JsonValue, listSnapshots, loadSnapshot, type Snapshot } from "../var-files/snapshot";
 import { debugFileScope } from "./debug-files";
 
 /**

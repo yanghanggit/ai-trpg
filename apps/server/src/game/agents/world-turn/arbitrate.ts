@@ -1,5 +1,5 @@
 import type { Database } from "../../../db/pool";
-import { type TraceContext, traceEvent } from "../../../debug/trace";
+import { type TraceContext, traceEvent } from "../../../var-files/trace";
 import { GameError } from "../../errors";
 import type { WorldPlan } from "../../kernel/plan/world";
 import { MEMORY_KINDS } from "../../memory/kinds";
