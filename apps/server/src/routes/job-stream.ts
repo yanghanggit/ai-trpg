@@ -23,7 +23,7 @@ import { findGame } from "../game/persistence/games";
 import { type JobView, listJobs, readJob } from "../game-ops/jobs";
 import type { JobChangeBroker } from "../jobs/broker";
 import { HttpError } from "./errors";
-import { requireGameAccess } from "./games";
+import { requireGameAccess } from "./game-shared";
 import { requireUser } from "./session";
 import {
   createStreamRegistry,
