@@ -11,9 +11,9 @@
 
 依赖单向：`api` 不依赖 `features` 与 `pages`，`features` 之间不互相依赖，需要共享时下沉；服务端分层归[架构与契约](architecture.md)。路由不直接读 `process.env`，由 `buildApp` 注入；密钥只由 provider 客户端读取，不传业务层。二次导出一律禁止：依赖边要在 import 处可见，不是为了性能；要收口就写定义式门面——在同一文件定义组合层或常量表，不转发（例：`packages/engine/src/rule-slots/index.ts`）。
 
-服务端 `src/var-files/` 是 `var/` 旁路产物的读写层，与 `src/db/` 并列，可被 `src/` 引用；`src/prompt-audit/` 只做提示词登记与源码审查，只被 `scripts/` 与 `test/` 引用（依赖 devDependency，边界由 `test/dependency-boundary.test.ts` 守住）。
+服务端 `src/var-files/` 是 `var/` 旁路产物的读写层，与 `src/db/` 并列；`src/prompt-audit/` 只做提示词登记与源码审查，只被 `scripts/` 与 `test/` 引用（边界由测试守住）。
 
-生成物由 `pnpm gen:api` 产出，不手改；`.env` 不入库，示例只有仓库根 `.env.example`。
+生成物由 `pnpm gen:api` 产出，不手改；`.env` 不入库，示例只在根 `.env.example`。
 
 → 参见：[架构与契约](architecture.md)
 
@@ -42,7 +42,7 @@ JSON 与 TypeScript 字段统一 camelCase，含嵌套对象、路径参数与�
 - `var/`：本机旁路产物，按类型分一级子目录，全部 gitignore，只保留 `var/.gitkeep`。它取 FHS 的 `/var` 语义：运行期写入、不属于源码、随时可清。
 - `images/`：可被业务消费的生成资产库；它是运行时数据，不是调试输出。
 
-两个根的分界只有一条：**`var/` 可丢，`images/` 需留**。前者删了不损失任何业务，`pnpm clean:dev` 只清它；后者的路径进了 `/images/*` 契约、带 `.meta`、被页面直接引用。`apps/embedding/.cache` 是模型缓存，同样不在清理范围。
+两个根的分界只有一条：**`var/` 可丢，`images/` 需留**。前者删了不损失业务，`pnpm clean:dev` 只清它；后者的路径进了 `/images/*` 契约、带 `.meta`、被页面直接引用。`apps/embedding/.cache` 是模型缓存，也不在清理范围。
 
 新增运行期输出先放进 `var/` 的现有子目录；只有像 `images/` 一样会被业务消费的资产才单列根目录。不新增其他根级运行期目录，也不把运行期产物混进 `apps` / `packages`。
 

@@ -4,10 +4,10 @@
 
 - `@ai-trpg/server`：业务服务端（路由、校验、事务、规则）；状态真相在 PostgreSQL。
 - `@ai-trpg/engine`：跨端纯引擎（数值、规则），只依赖 `zod`，无 I/O。
-- `@ai-trpg/shared`：第一次请求前两端必须一致的稳定事实；响应形状归契约，领域词表不进来。
-- `@ai-trpg/embedding` / `embedding-service`：协议、模型常量与客户端 / 本机推理进程（独占模型，只监听回环，由 `server` 经 HTTP 调用）。
+- `@ai-trpg/shared`：两端必须一致的稳定事实；响应形状归契约，领域词表不进来。
+- `@ai-trpg/embedding` / `embedding-service`：协议、模型常量与本机推理进程（独占模型，只监听回环，由 `server` 经 HTTP 调用）。
 - `@ai-trpg/api-client`：契约层（生成类型与客户端适配）。
-- `@ai-trpg/web` / `@ai-trpg/admin`：两类读者——玩家端读观看者投影，运维控制面读活状态、轨迹、记忆与探针。
+- `@ai-trpg/web` / `@ai-trpg/admin`：玩家端读观看者投影，运维控制面读活状态、轨迹、记忆与探针。
 
 依赖单向：客户端 → `api-client` + `shared`（预览可用 `engine`）；`server` → `engine` + `shared` + `embedding`；`embedding-service` → `embedding` + `shared`；`engine` 不依赖 app。
 
@@ -31,7 +31,7 @@
 
 读模型各有名字：观看者投影 `ActorView`（按观察者渲染）、感知日志 `ActorLog`（客户端暂不展示）、可用动作 `ViewerAction[]`、舞台名单 `GameStageMap`、控制面全量活状态 `state`（不进页面）。`ActorView` 由服务端 schema 锁字段，`state` 保持 `unknown`；信息差归渲染层，权威与 actor 上下文边界归[信息披露](information-disclosure.md)。
 
-状态不缓存：控制流程基于最近一次 GET，写请求不带状态；回合请求只回作业 id，客户端读作业快照或重读投影。`version` 是变更计数，用于拒绝基于旧视图的决定，条件请求只省带宽；写串行与事件流见[数据库](database.md)。
+状态不缓存：控制流程基于最近一次 GET，写请求不带状态；回合请求只回作业 id，客户端读作业快照或重读投影。`version` 是变更计数，用于拒绝基于旧视图的决定；写串行与事件流见[数据库](database.md)。
 
 → 参见：[根 README](../README.md)
 
