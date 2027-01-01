@@ -73,7 +73,7 @@
 | [传送](teleport.md)                             | 访问历史、禁传状态与一次一跳的传送规则            |
 | [Agent 探针](probe.md)                          | 只读上下文探针、无副作用问答与目标边界            |
 | [本局回顾](recap.md)                            | 任意时刻的只读本局回顾与上下文串联验证            |
-| [开发期 Agent 工作流](debug-workflow.md)        | 快照驱动推进、过程轨迹、记忆导出、HTTP 走查       |
+| [开发期 Agent 工作流](dev-workflow.md)          | 快照驱动推进、过程轨迹、记忆导出、HTTP 走查       |
 | [数据驱动](data-driven.md)                      | 内容包、注入链路、题材包络与检查                  |
 | [状态模型](state-model.md)                      | 定义、行与读模型的分区，新增运行时字段的登记      |
 | [Seed 内容编写原则](seed-authoring.md)          | 内容归属判断、分层写作、保密与验收                |

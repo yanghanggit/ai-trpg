@@ -15,8 +15,8 @@ import { JobStore } from "../jobs/store";
 import type { JobContext, JobDefinition, JobSnapshot } from "../jobs/types";
 import type { ChatCompletionService } from "../llm/protocol";
 import { ChatCompletionRequest } from "../llm/types";
-import { recapOp } from "./debug-files";
 import type { TurnServices } from "./services";
+import { recapOp } from "./var-file-ops";
 
 /** 队列名：本局回顾单独排队，不占舞台车道。 */
 export const RECAP_QUEUE = "recaps";

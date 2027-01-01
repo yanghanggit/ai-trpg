@@ -17,7 +17,6 @@ import { type ContentPack, parseContentPack, readContentPackFile } from "../../.
 import { DEEPSEEK_SERVICE } from "../../../deepseek/client";
 import { parseWorldContent } from "../../../game/world-definition";
 import type { World } from "../../../game/world-definition/types";
-import { recapOp, snapshotOp } from "../../../game-ops/debug-files";
 import {
   closeGameOp,
   createGameOp,
@@ -28,6 +27,7 @@ import {
   readStageMap,
 } from "../../../game-ops/play";
 import { restoreSnapshotOp } from "../../../game-ops/restore";
+import { recapOp, snapshotOp } from "../../../game-ops/var-file-ops";
 import { readActorLog, readActorView } from "../../../game-ops/view";
 import { ADMIN_USER } from "../../../identity";
 import { gameOption, optionalOption, requiredOption } from "../../args";

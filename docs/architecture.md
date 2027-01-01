@@ -58,4 +58,4 @@
 
 LLM 是服务端内部依赖，不是客户端 API：浏览器不接触模型名、prompt、tools 或 provider key。LLM 输出是不可信中间数据，经业务校验才能改变状态；provider 错误映射为业务错误，不暴露原始细节。分层见 [LLM 基础组件](llm.md)，结算与推理的先后及失败边界见[词缀](affixes.md)。
 
-→ 参见：[Agent 与工具](agents.md)、[开发期 Agent 工作流](debug-workflow.md)
+→ 参见：[Agent 与工具](agents.md)、[开发期 Agent 工作流](dev-workflow.md)

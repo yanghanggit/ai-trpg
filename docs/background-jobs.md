@@ -29,7 +29,7 @@
 
 两种方式同时推进同一局，收尾会有两条路径抢同一具尸体，所以「一局一个驱动面」是硬规则。调度由入口声明一次（`TurnServices.deathDispatch`），不声明按直驱算。
 
-→ 参见：[开发期 Agent 工作流](debug-workflow.md)
+→ 参见：[开发期 Agent 工作流](dev-workflow.md)
 
 ## 性能位置
 

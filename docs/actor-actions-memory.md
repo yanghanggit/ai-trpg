@@ -26,7 +26,7 @@ actor 长期 memory 是下一次 LLM request 的稳定上下文；`game_messages
 
 一次 loop 的完整消息按回合进过程轨迹，不进长期 memory。轨迹不是状态，不能决定角色知道什么，也没有主动回读入口。
 
-→ 参见：[开发期 Agent 工作流](debug-workflow.md)
+→ 参见：[开发期 Agent 工作流](dev-workflow.md)
 
 ## 名字与记忆
 

@@ -24,4 +24,4 @@ world、stage、actor 三类记忆主体都能问。目标是记忆主体而不�
 
 `agent:game probe` 用 `--actor`、`--stage` 或 `--world` 指定目标，`--message` 给那句话；输出包含目标类型、目标名称、回答与 finish reason，不返回可变游戏状态。HTTP 面按同一套记忆主体门牌入队 `game.probe`（与 `GET /games/{game}/memory` 一致），回答落在作业结果里，`agent:api probe` 等终态后打印它。
 
-→ 参见：[开发期 Agent 工作流](debug-workflow.md)、[舞台](stage.md)、[Actor 行动与记忆](actor-actions-memory.md)、[Agent 与工具](agents.md)
+→ 参见：[开发期 Agent 工作流](dev-workflow.md)、[舞台](stage.md)、[Actor 行动与记忆](actor-actions-memory.md)、[Agent 与工具](agents.md)

@@ -29,13 +29,6 @@ import { submitIdentityCognition, submitRouteCognition } from "../game-ops/cogni
 import { enqueueCorpseTasks } from "../game-ops/corpse-jobs";
 import { listCorpseTasksOp } from "../game-ops/corpse-tasks";
 import { declareDeathsAndEnqueue } from "../game-ops/death-after-turn";
-import {
-  listRecapsOp,
-  listSnapshotsOp,
-  readRecapOp,
-  readSnapshotOp,
-  snapshotOp,
-} from "../game-ops/debug-files";
 import { canReadGame, listGamesOp } from "../game-ops/games";
 import { readGameGraph } from "../game-ops/graph";
 import { memoryOp, nameLeaksOp } from "../game-ops/inspect";
@@ -67,6 +60,13 @@ import {
   enqueueStageTurn,
   enqueueWorldTurn,
 } from "../game-ops/turn-jobs";
+import {
+  listRecapsOp,
+  listSnapshotsOp,
+  readRecapOp,
+  readSnapshotOp,
+  snapshotOp,
+} from "../game-ops/var-file-ops";
 import { readActorActions, readActorLog, readActorView } from "../game-ops/view";
 import {
   abandonWearDraft,

@@ -1,5 +1,5 @@
 /**
- * 调试产物的落盘与只读阅览：按局快照（`var/snapshots`）与本局回顾（`var/recaps`），
+ * `var/` 旁路产物的落盘与只读阅览：按局快照（`var/snapshots`）与本局回顾（`var/recaps`），
  * 不在数据库；只服务开发期入口（`agent:game` / `agent:api` / 后台）。
  *
  * 读只按清单白名单，不拼路径，避免 `../` 这类输入碰到别的目录。
@@ -45,7 +45,7 @@ export async function recapOp(
   gameRef: string,
   services: LlmServices,
 ): Promise<RecapResult & { path: string }> {
-  const scope = await debugFileScope(db, gameRef);
+  const scope = await varFileScope(db, gameRef);
   const result = await runRecap(db, gameRef, services.service);
   const path = await dumpRecap({
     user: scope.username,
@@ -62,8 +62,8 @@ export async function recapOp(
   return { ...result, path };
 }
 
-/** 调试文件的局与目录归属；目录口径与写入一致。 */
-export async function debugFileScope(
+/** `var/` 文件的局与目录归属；目录口径与写入一致。 */
+export async function varFileScope(
   db: Database,
   gameRef: string,
 ): Promise<{ gameId: string; slug: string; username: string }> {
@@ -98,7 +98,7 @@ export async function listSnapshotsOp(
   db: Database,
   gameRef: string,
 ): Promise<{ dir: string; snapshots: SnapshotEntry[] }> {
-  const scope = await debugFileScope(db, gameRef);
+  const scope = await varFileScope(db, gameRef);
   const dir = join(snapshotsRoot(), scope.username, scope.slug);
   const rows = await listSnapshots({ user: scope.username, game: scope.slug });
 
@@ -132,7 +132,7 @@ export async function readSnapshotOp(
   snapshotId: string,
   part: string | undefined,
 ): Promise<SnapshotContent> {
-  const scope = await debugFileScope(db, gameRef);
+  const scope = await varFileScope(db, gameRef);
   const listed = await listSnapshots({ user: scope.username, game: scope.slug });
   const found = listed.find((row) => row.manifest.snapshotId === snapshotId);
   if (found === undefined) {
@@ -184,7 +184,7 @@ export async function listRecapsOp(
   db: Database,
   gameRef: string,
 ): Promise<{ dir: string; recaps: RecapEntry[] }> {
-  const scope = await debugFileScope(db, gameRef);
+  const scope = await varFileScope(db, gameRef);
   const dir = join(recapsRoot(), safeFileName(scope.username), safeFileName(scope.slug));
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
   const recaps: RecapEntry[] = [];

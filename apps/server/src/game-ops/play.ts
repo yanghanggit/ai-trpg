@@ -2,7 +2,7 @@
  * 服务端可驱动的操作：建局、读状态、调试接管、玩家动作、回合推进。
  *
  * CLI 与 HTTP 共用这一层，只有参数形状与输出封装不同。这里刻意不含文件落盘
- * （快照 / 记忆导出 / 回顾落盘），那是调试产物的入口，见 `game-ops/debug-files.ts`。
+ * （快照 / 记忆导出 / 回顾落盘），那是 `var/` 文件的入口，见 `game-ops/var-file-ops.ts`。
  */
 
 import type { EmbeddingProvider } from "@ai-trpg/embedding/types";

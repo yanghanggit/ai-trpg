@@ -24,4 +24,4 @@
 
 这是开发期观察工具，不是玩家可见功能；不自动在游戏结束时触发；不把回顾写回数据库；不展开归档，除非显式要求；不做质量评分；不参与任何状态推进或结算。
 
-→ 参见：[开发期 Agent 工作流](debug-workflow.md)、[Actor 行动与记忆](actor-actions-memory.md)、[数据驱动](data-driven.md)
+→ 参见：[开发期 Agent 工作流](dev-workflow.md)、[Actor 行动与记忆](actor-actions-memory.md)、[数据驱动](data-driven.md)

@@ -64,4 +64,4 @@
 
 每一轮都从回合顺位的第一格开始，走到最后一格，再落一次世界回合并收轮。收轮之后是删除与重开——这两步同样是客户端的决定，服务器只按叫到的动作做。
 
-→ 参见：[局内作业](game-jobs.md)、[Actor 行动与记忆](actor-actions-memory.md)、[玩法数值](numbers.md)、[数据库](database.md)、[开发期 Agent 工作流](debug-workflow.md)
+→ 参见：[局内作业](game-jobs.md)、[Actor 行动与记忆](actor-actions-memory.md)、[玩法数值](numbers.md)、[数据库](database.md)、[开发期 Agent 工作流](dev-workflow.md)

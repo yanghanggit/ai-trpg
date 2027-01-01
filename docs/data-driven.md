@@ -42,4 +42,4 @@
 
 两条测试守词表：专名扫描拒绝框架层出现当前 seed 的角色、舞台、道具与题材样例词；system prompt 扫描拒绝小写 snake_case 工具名，内容合法领域词走白名单、不放宽。未知题材交给开发期语义审查：只读会进模型上下文的字面文本，注入机制词汇表后判断是否依赖某个内容包，结论按内容缓存、不进测试。
 
-→ 参见：[Agent 与工具](agents.md)、[Seed 内容编写原则](seed-authoring.md)、[状态模型](state-model.md)、[开发期 Agent 工作流](debug-workflow.md)
+→ 参见：[Agent 与工具](agents.md)、[Seed 内容编写原则](seed-authoring.md)、[状态模型](state-model.md)、[开发期 Agent 工作流](dev-workflow.md)

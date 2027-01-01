@@ -19,7 +19,7 @@ import {
   promptsRoot,
   safeFileName,
 } from "../var-files/prompt-dump";
-import { debugFileScope } from "./debug-files";
+import { varFileScope } from "./var-file-ops";
 
 export type PromptBundleEntry = {
   /** 容器目录名，也是这一份的地址。 */
@@ -70,7 +70,7 @@ export async function listPromptBundlesOp(
   db: Database,
   gameRef: string,
 ): Promise<{ dir: string; bundles: PromptBundleEntry[] }> {
-  const scope = await debugFileScope(db, gameRef);
+  const scope = await varFileScope(db, gameRef);
   const dir = join(promptsRoot(), safeFileName(scope.username), safeFileName(scope.slug));
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
   const bundles: PromptBundleEntry[] = [];
