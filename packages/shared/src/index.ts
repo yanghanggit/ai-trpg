@@ -6,7 +6,7 @@
  * 的「包职责」。
  *
  * 端口默认值只写在这里；`.env` 可以覆盖，但其它代码不得再出现字面量
- * （`pnpm lint` 会运行 scripts/check-ports.mjs 检查）。
+ * （`pnpm lint` 会运行 scripts/check-ports.ts 检查）。
  */
 
 export const SERVICE_NAME = "ai-trpg-server";

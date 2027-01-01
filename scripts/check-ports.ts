@@ -27,7 +27,7 @@ if (
 
 const portNumbers = values;
 
-const allowed = [sharedFile, "scripts/check-ports.mjs", ".env.example", "README.md", "docs/"];
+const allowed = [sharedFile, "scripts/check-ports.ts", ".env.example", "README.md", "docs/"];
 
 const ignoredDirs = new Set([
   "node_modules",
@@ -58,15 +58,15 @@ const scannedExtensions = new Set([
   ".yml",
 ]);
 
-function isAllowed(relativePath) {
+function isAllowed(relativePath: string): boolean {
   return allowed.some((entry) =>
     entry.endsWith("/") ? relativePath.startsWith(entry) : relativePath === entry,
   );
 }
 
-const violations = [];
+const violations: string[] = [];
 
-function walk(directory) {
+function walk(directory: string): void {
   for (const name of readdirSync(directory)) {
     const absolutePath = path.join(directory, name);
     const relativePath = path.relative(root, absolutePath).split(path.sep).join("/");

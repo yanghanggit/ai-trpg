@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * 客户端范围守卫：web 读观看者投影与 `stage-map`（世界状态），不读控制面。
  *
@@ -27,9 +26,9 @@ const FORBIDDEN = [
   "/control",
 ];
 
-const violations = [];
+const violations: string[] = [];
 
-function listSourceFiles(directory) {
+function listSourceFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
     const absolute = path.join(directory, name);
     if (statSync(absolute).isDirectory()) {
@@ -40,8 +39,10 @@ function listSourceFiles(directory) {
 }
 
 /** 取出源码里所有引号字符串的内容（单引号、双引号、反引号）。 */
-function stringLiteralsOf(source) {
-  return [...source.matchAll(/(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g)].map((match) => match[2]);
+function stringLiteralsOf(source: string): string[] {
+  return [...source.matchAll(/(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g)].flatMap((match) =>
+    match[2] === undefined ? [] : [match[2]],
+  );
 }
 
 for (const file of listSourceFiles(webSrc)) {

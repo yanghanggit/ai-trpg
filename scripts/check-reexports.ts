@@ -10,7 +10,7 @@ const roots = ["apps", "packages", "scripts"];
 const ignoredDirs = new Set(["node_modules", "dist", "var", "coverage", ".git", ".vite"]);
 const extensions = new Set([".ts", ".tsx"]);
 
-function listSourceFiles(directory) {
+function listSourceFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
     const absolute = path.join(directory, name);
     if (statSync(absolute).isDirectory()) {
@@ -20,7 +20,7 @@ function listSourceFiles(directory) {
   });
 }
 
-const violations = [];
+const violations: string[] = [];
 
 for (const sourceRoot of roots) {
   for (const file of listSourceFiles(path.join(root, sourceRoot))) {
@@ -33,7 +33,7 @@ for (const sourceRoot of roots) {
       true,
       file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
     );
-    const importedNames = new Set();
+    const importedNames = new Set<string>();
     for (const statement of sourceFile.statements) {
       if (ts.isImportDeclaration(statement) && statement.importClause) {
         const clause = statement.importClause;

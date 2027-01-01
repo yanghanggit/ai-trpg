@@ -33,6 +33,8 @@ JSON 与 TypeScript 字段统一 camelCase，含嵌套对象、路径参数与�
 
 根脚本用 `pnpm -C <pkg> exec` 调子进程，不用 `pnpm --filter <pkg> exec`：后者把非零退出码统一压成 1，用法错误与运行失败就不再可区分。
 
+根脚本默认 `.ts`（由 `tsx` 运行）；只有不装依赖也必须能跑的部署入口（`scripts/deploy.mjs` 与 `scripts/deploy/`）才用 `.mjs`。
+
 ## 运行期目录
 
 仓库根只放三类东西：工作区（`apps` / `packages` / `scripts` / `docs`）、工作区配置与说明文件、运行期产物根。

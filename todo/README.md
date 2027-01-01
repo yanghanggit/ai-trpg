@@ -6,4 +6,3 @@
 | ----------------------------------------------- | --------------- |
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
-| [仓库结构清理](repo-structure-cleanup.md) | 待确认：scripts 扩展名 |

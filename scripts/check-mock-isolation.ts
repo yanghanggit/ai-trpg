@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * mock 隔离守卫：正式客户端的构建图里不能出现 mock 目录。
  *
@@ -19,17 +18,17 @@ const srcDir = path.join(webDir, "src");
 const mockDir = path.join(srcDir, "mock");
 const testDir = path.join(srcDir, "test");
 
-const violations = [];
+const violations: string[] = [];
 
-function isInsideMock(absolutePath) {
+function isInsideMock(absolutePath: string): boolean {
   return absolutePath === mockDir || absolutePath.startsWith(`${mockDir}${path.sep}`);
 }
 
-function isInsideTest(absolutePath) {
+function isInsideTest(absolutePath: string): boolean {
   return absolutePath === testDir || absolutePath.startsWith(`${testDir}${path.sep}`);
 }
 
-function listFiles(directory) {
+function listFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
     const absolute = path.join(directory, name);
     if (statSync(absolute).isDirectory()) {
@@ -39,8 +38,10 @@ function listFiles(directory) {
   });
 }
 
-function importsOf(source) {
-  return [...source.matchAll(/(?:from|import\()\s*["']([^"']+)["']/g)].map((match) => match[1]);
+function importsOf(source: string): string[] {
+  return [...source.matchAll(/(?:from|import\()\s*["']([^"']+)["']/g)].flatMap((match) =>
+    match[1] === undefined ? [] : [match[1]],
+  );
 }
 
 for (const file of listFiles(srcDir)) {
