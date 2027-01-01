@@ -33,7 +33,7 @@ export type PromptSitesCheck = {
 
 /** 一处模型请求的构造点。 */
 type RequestSite = {
-  /** `src/…:function`，与登记表的 `consumer` 同形。 */
+  /** `src/…:function` 或 `seeds/…:function`，与登记表的 `consumer` 同形。 */
   consumer: string;
   /** `inputMessage:` 的原文，用来核对它指向哪个构建符号。 */
   input: string;
@@ -54,8 +54,11 @@ const LOOP_CALLS = new Set(["agentLoop", "runTurnLoop"]);
 const TASK_FILE = /^src\/(game\/agents\/|prompt-audit\/audit\.ts)/;
 const SYSTEM_FILE = /^src\/(game\/agents\/|game\/memory\/prompts\.ts|prompt-audit\/audit\.ts)/;
 const INJECT_FILE =
-  /^src\/(game\/kernel\/observation-text\/|game\/memory\/|game\/agents\/actor-turn\/prompt-hints\.ts|game\/agents\/turn-loop\/turn\.ts)/;
+  /^(src\/(game\/kernel\/observation-text\/|game\/memory\/|game\/agents\/actor-turn\/prompt-hints\.ts|game\/agents\/turn-loop\/turn\.ts)|seeds\/(global-rules\.ts|world-function-prompts\.ts|agents\/))/;
 const TEXT_SCOPE = /^src\/(game\/memory\/prompts\.ts|game\/kernel\/observation-text\/)/;
+
+/** 扫描根：登记表可指向 `src/` 与共享层 `seeds/`。 */
+const SCAN_DIRS = ["src", "seeds"] as const;
 
 /** `file:export` 拆成两半；只有 `file` 时视为模块。 */
 function splitEntry(entry: string): { file: string; symbol?: string } {
@@ -144,12 +147,13 @@ export function checkPromptSites(
   },
 ): PromptSitesCheck {
   const problems: string[] = [];
-  const src = join(root, "src");
   const relative = (path: string): string => path.slice(root.length + 1);
-  const sources = tsFiles(src).map((path) => ({
-    path: relative(path),
-    source: ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true),
-  }));
+  const sources = SCAN_DIRS.filter((dir) => existsSync(join(root, dir))).flatMap((dir) =>
+    tsFiles(join(root, dir)).map((path) => ({
+      path: relative(path),
+      source: ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true),
+    })),
+  );
   // 工具定义在哪：装配模块只引类型，靠这条与契约模块分开。
   const toolFiles = new Set(
     sources.filter(({ source }) => hasToolDefinition(source)).map(({ path }) => path),

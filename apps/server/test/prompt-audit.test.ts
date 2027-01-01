@@ -101,6 +101,19 @@ describe("审查取文范围", () => {
     expect(isRegisteredPromptFile("src/game/actor-plan/index.ts")).toBe(false);
   });
 
+  it("共享层 seeds 的框架提示词在范围内，内容包数据不在", () => {
+    expect(isRegisteredPromptFile("seeds/global-rules.ts")).toBe(true);
+    expect(isRegisteredPromptFile("seeds/world-function-prompts.ts")).toBe(true);
+    expect(isRegisteredPromptFile("seeds/agents/recap.ts")).toBe(true);
+    expect(isRegisteredPromptFile("seeds/dark-fantasy/bell-monastery.ts")).toBe(false);
+
+    const kept = collectPromptSnippets({ dir: join(serverRoot, "seeds"), repoRoot })
+      .filter((snippet) => isRegisteredPromptFile(serverPathOf(snippet.file)))
+      .map((snippet) => snippet.file);
+    expect(kept).toContain("apps/server/seeds/global-rules.ts");
+    expect(kept).toContain("apps/server/seeds/agents/compact.ts");
+  });
+
   it("补登记的目录与文件都真实存在", () => {
     for (const path of [...PROMPT_TOOL_MODULE_DIRS, ...PROMPT_PROJECTION_MODULES]) {
       expect(existsSync(join(serverRoot, path)), path).toBe(true);

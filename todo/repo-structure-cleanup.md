@@ -1,15 +1,14 @@
 # 仓库结构清理（待确认）
 
-`src/var-files/` 与 `src/prompt-audit/` 改名落地后，顺带发现的四处可优化项。按顺序做，每条带触发条件；"不做什么"一栏同样需要确认。
+`src/var-files/` 与 `src/prompt-audit/` 改名落地后，顺带发现的几处可优化项。按顺序做，每条带触发条件；"不建议做的"同样需要确认。
 
 ## 要改的
 
 | 阶段 | 做什么 | 触发 | 代价／风险 |
 | --- | --- | --- | --- |
-| A | 把 `seeds/global-rules.ts`、`seeds/world-function-prompts.ts`、`seeds/agents/*` 迁入 `src/`（建议 `src/game/agents/prompts/`），`seeds/` 只留题材数据；同步 `prompt-sites.ts` 登记表与 `prompt-sites-check.ts` 的 `TASK_FILE`/`SYSTEM_FILE` 正则、`scripts/audit-prompts.ts` 的扫描根与 `changedFiles` 路径 | 建议尽快，独立分支 | 中：会改动 `seeds/assemble.ts`、`seeds/index.ts`、多处 import 与测试；迁移后 `audit:prompts` 覆盖面从 199 段扩到含全部框架提示词 |
-| B | 清理 `debug` 命名残留：`docs/debug-workflow.md` → `dev-workflow.md`（同批改全仓引用）、`game-ops/debug-files.ts` → `var-file-ops.ts`、`test/debug-snapshot.test.ts` 顺带对齐 | A 评估完再定 | 低：文档改名牵动 10+ 交叉引用，靠 `check-docs` 与 grep 兜底 |
-| C | 拆 `routes/games.ts`（1994 行，占 routes 3209 行的 62%）：按资源拆成 games / snapshots / jobs / turns / plans 几个 plugin，与 `routes/schemas/` 已有拆分对齐 | 有人要改 `games.ts` 或做 OpenAPI 变更时 | 中：纯搬运 + 路由注册改造，需回归 `api-game-routes` 用例 |
-| D | 统一 `scripts/` 的扩展名（`check-*.mjs` 与 `clean-dev.ts`/`screenshot.ts` 混用 `.ts`/`.mjs`） | 下一次新增根脚本时 | 低：收益小，可只写规则不做 |
+| A | 清理 `debug` 命名残留：`docs/debug-workflow.md` → `dev-workflow.md`（同批改全仓引用）、`game-ops/debug-files.ts` → `var-file-ops.ts`、`test/debug-snapshot.test.ts` 顺带对齐 | 随时 | 低：文档改名牵动 10+ 交叉引用，靠 `check-docs` 与 grep 兜底 |
+| B | 拆 `routes/games.ts`（1994 行，占 routes 3209 行的 62%）：按资源拆成 games / snapshots / jobs / turns / plans 几个 plugin，与 `routes/schemas/` 已有拆分对齐 | 有人要改 `games.ts` 或做 OpenAPI 变更时 | 中：纯搬运 + 路由注册改造，需回归 `api-game-routes` 用例 |
+| C | 统一 `scripts/` 的扩展名（`check-*.mjs` 与 `clean-dev.ts`/`screenshot.ts` 混用 `.ts`/`.mjs`） | 下一次新增根脚本时 | 低：收益小，可只写规则不做 |
 
 ## 不建议做的
 

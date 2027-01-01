@@ -162,6 +162,36 @@ export type PromptInjection = {
  */
 export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
   {
+    entry: "seeds/global-rules.ts:GLOBAL_RULES",
+    targets: ["actor", "stage", "world", "framework"],
+    note: "全局规则：所有世界共用的框架契约，建局时随世界快照进各实体宪法",
+  },
+  {
+    entry: "seeds/world-function-prompts.ts:renderFunctionPrompt",
+    targets: ["actor", "stage", "world", "framework"],
+    note: "职能宪法的段落骨架与职责说明，与各职能口径同源渲染",
+  },
+  {
+    entry: "seeds/agents/affixes.ts:AFFIXES_SPEC",
+    targets: ["framework"],
+    note: "词缀职能口径，建局时渲染进职能宪法",
+  },
+  {
+    entry: "seeds/agents/recap.ts:RECAP_SPEC",
+    targets: ["framework"],
+    note: "回顾职能口径，建局时渲染进职能宪法",
+  },
+  {
+    entry: "seeds/agents/dialogue-audit.ts:DIALOGUE_AUDIT_SPEC",
+    targets: ["framework"],
+    note: "台词审核职能口径，建局时渲染进职能宪法",
+  },
+  {
+    entry: "seeds/agents/compact.ts:COMPACT_SPEC",
+    targets: ["actor", "stage", "world"],
+    note: "压缩职能口径，按记忆主体三类各渲染一份职能宪法",
+  },
+  {
     entry: "src/game/memory/knowledge-recall.ts:renderKnowledgeRecall",
     targets: ["actor"],
     note: "检索命中的世界记载/个人旧事，随回合写入 actor 检索记忆",
@@ -325,7 +355,7 @@ function fileOf(entry: string): string {
 
 let cachedPromptTextFiles: ReadonlySet<string> | undefined;
 
-/** 登记表里列出的全部文件，相对服务端根（`src/…`）。 */
+/** 登记表里列出的全部文件，相对服务端根（`src/…` 或 `seeds/…`）。 */
 export function promptTextFiles(): ReadonlySet<string> {
   if (cachedPromptTextFiles !== undefined) {
     return cachedPromptTextFiles;
@@ -357,7 +387,7 @@ export function promptTextFiles(): ReadonlySet<string> {
   return files;
 }
 
-/** 这个文件里的字面文本会不会进模型上下文；路径相对服务端根（`src/…`）。 */
+/** 这个文件里的字面文本会不会进模型上下文；路径相对服务端根（`src/…` 或 `seeds/…`）。 */
 export function isRegisteredPromptFile(serverPath: string): boolean {
   return (
     PROMPT_TOOL_MODULE_DIRS.some((dir) => serverPath.startsWith(dir)) ||

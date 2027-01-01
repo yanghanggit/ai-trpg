@@ -37,7 +37,7 @@ const REPO_ROOT = join(SERVER_ROOT, "../..");
 
 type Args = {
   since?: string;
-  dir: string;
+  dirs: string[];
   model: string;
   batchSize: number;
   json: boolean;
@@ -55,9 +55,10 @@ function option(name: string): string | undefined {
 
 function parseOptions(): Args {
   const batch = Number(option("--batch") ?? DEFAULT_AUDIT_BATCH_SIZE);
+  const dir = option("--dir");
   return {
     since: option("--since"),
-    dir: option("--dir") ?? join(SERVER_ROOT, "src/game"),
+    dirs: dir === undefined ? [join(SERVER_ROOT, "src"), join(SERVER_ROOT, "seeds")] : [dir],
     model: option("--model") ?? DEEPSEEK_MODEL_FLASH,
     batchSize: Number.isInteger(batch) && batch > 0 ? batch : DEFAULT_AUDIT_BATCH_SIZE,
     json: process.argv.includes("--json"),
@@ -71,7 +72,7 @@ function parseOptions(): Args {
 function printHelp(): void {
   console.log(`用法：audit-prompts [选项]
 
-  --dir <path>     要审查的源码目录（默认 src/game）
+  --dir <path>     要审查的源码目录（默认 apps/server/src 与 apps/server/seeds）
   --since <ref>    只审查相对该 git 引用改动过的文件
   --all            连未登记的文件一起审（默认只审登记过的提示词文本）
   --model <name>   审查模型（默认 ${DEEPSEEK_MODEL_FLASH}）
@@ -94,7 +95,7 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
 }
 
 function changedFiles(since: string): Set<string> {
-  const paths = ["apps/server/src", "apps/server/scripts"];
+  const paths = ["apps/server/src", "apps/server/seeds", "apps/server/scripts"];
   const run = (args: string[]): string =>
     execFileSync("git", ["-C", REPO_ROOT, ...args], { encoding: "utf8" });
   const tracked = run(["diff", "--name-only", since, "--", ...paths]);
@@ -128,7 +129,9 @@ async function main(): Promise<void> {
     return;
   }
 
-  const collected = collectPromptSnippets({ dir: options.dir, repoRoot: REPO_ROOT });
+  const collected = options.dirs
+    .flatMap((dir) => collectPromptSnippets({ dir, repoRoot: REPO_ROOT }))
+    .sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
   const changed = options.since === undefined ? undefined : changedFiles(options.since);
   const scoped =
     changed === undefined
