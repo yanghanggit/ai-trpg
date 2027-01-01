@@ -27,7 +27,7 @@ import {
   readStageMap,
 } from "../../../game-ops/play";
 import { restoreSnapshotOp } from "../../../game-ops/restore";
-import { recapOp, snapshotOp } from "../../../game-ops/var-file-ops";
+import { recapOp, snapshotOp } from "../../../game-ops/var-files";
 import { readActorLog, readActorView } from "../../../game-ops/view";
 import { ADMIN_USER } from "../../../identity";
 import { gameOption, optionalOption, requiredOption } from "../../args";

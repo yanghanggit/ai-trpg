@@ -24,9 +24,9 @@ import type {
   PlayerIdentityCognitionRequest,
   PlayerRouteCognitionRequest,
 } from "../game/player/request";
-import { resolveRouteQuestion } from "../game/route/build";
-import { describeRoute, describeRouteFailure } from "../game/route/describe";
-import { loadRouteWorld } from "../game/route/load";
+import { resolveRouteQuestion } from "../game/route-recall/build";
+import { describeRoute, describeRouteFailure } from "../game/route-recall/describe";
+import { loadRouteWorld } from "../game/route-recall/load";
 
 export type IdentityCognitionResult = {
   identities: { targetSignatureSeq: SignatureSeq; name: string; text: string }[];

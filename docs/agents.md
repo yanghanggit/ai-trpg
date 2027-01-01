@@ -48,7 +48,7 @@
 `game/` 按是否世界面分开：世界面的各类都在 `game/agents/`（`bypass/` 是旁路共用的推理回路，跟着一起）；框架工具与其余模块平铺在 `game/` 根与 `game/kernel/`。
 
 - `game/kernel/`：零 I/O 的形状与纯逻辑层，归属规则见[架构与契约](architecture.md)。
-- `game/` 根：动作与回合落账（`actions` / `actor-plan`）、一次命中动作的结算（`hit-settlement`，快照 → 判定 → 落账 → 观察）、数值口径（`values`）、状态层定位与投影（`actor-state` / `stage-state` / `item-state`）、观察（`observations`）、死亡宣布（`deaths`）、读侧与寻址（`lookup` / `client-view` / `route`）、持久化与装配（`persistence` / `memory` / `game-state` / `create-game`）、内容校验（`world-definition`）、玩家端入口与调试接管（`player`）、框架工具（`name-audit`）。
+- `game/` 根：动作与回合落账（`actions` / `actor-plan`）、一次命中动作的结算（`hit-settlement`，快照 → 判定 → 落账 → 观察）、数值口径（`values`）、状态层定位与投影（`actor-state` / `stage-state` / `item-state`）、观察（`observations`）、死亡宣布（`deaths`）、读侧与寻址（`lookup` / `client-view` / `route-recall`）、持久化与装配（`persistence` / `memory` / `game-state` / `create-game`）、内容校验（`world-definition`）、玩家端入口与调试接管（`player`）、框架工具（`name-audit`）。
 
 目录名回答「哪一类」，不回答「属于哪个主题」：`engine/rule-slots` / `values` 与 `hit-settlement` 之间没有上下位关系，平级。
 

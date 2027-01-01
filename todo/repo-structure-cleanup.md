@@ -6,7 +6,7 @@
 
 | 阶段 | 做什么 | 触发 | 代价／风险 |
 | --- | --- | --- | --- |
-| A | 拆 `routes/games.ts`（1994 行，占 routes 3209 行的 62%）：按资源拆成 games / snapshots / jobs / turns / plans 几个 plugin，与 `routes/schemas/` 已有拆分对齐 | 有人要改 `games.ts` 或做 OpenAPI 变更时 | 中：纯搬运 + 路由注册改造，需回归 `api-game-routes` 用例 |
+| A | 拆 `routes/games.ts`（1994 行，占 routes 3209 行的 62%）：按资源拆成 games / snapshots / jobs / turns / plans 几个 plugin，与 `routes/schemas/` 已有拆分对齐 | 有人要改 `games.ts` / 做 OpenAPI 变更时 | 中：纯搬运 + 路由注册改造，需回归 `api-game-routes` 用例 |
 | B | 统一 `scripts/` 的扩展名（`check-*.mjs` 与 `clean-dev.ts`/`screenshot.ts` 混用 `.ts`/`.mjs`） | 下一次新增根脚本时 | 低：收益小，可只写规则不做 |
 
 ## 不建议做的
@@ -16,6 +16,7 @@
 - `packages/api-client/src/schema.d.ts` 是生成物，不计入重构范围。
 - `docs/card-tapping.md` 与 `docs/hand-card-use.md` 已核对不重叠。
 - `game-ops/` 的超大文件（`play.ts` 975 行、`restore.ts` 936 行、`plans.ts` 620 行）暂不动：扁平不建子目录是 `dependency-boundary.test.ts` 守护的规则，拆它要先改规则。
+- `prompts` 四同名文件（`game/memory/prompts.ts` / `game-ops/prompts.ts` / `var-files/prompt-dump.ts` / `seeds/world-function-prompts.ts`）各有职责与层次前缀，暂不改名。
 
 ## 本地垃圾（不进版本库，随手清）
 

@@ -57,7 +57,7 @@ import { insertSignature } from "../game/persistence/signatures";
 import { JobStore } from "../jobs/store";
 import { ACTIVE_JOB_STATUSES } from "../jobs/types";
 import { type JsonValue, listSnapshots, loadSnapshot, type Snapshot } from "../var-files/snapshot";
-import { varFileScope } from "./var-file-ops";
+import { varFileScope } from "./var-files";
 
 /**
  * 快照的读取口径：id、归属与判别字段逐项校验；行内的 JSON 叶子（属性、词缀、

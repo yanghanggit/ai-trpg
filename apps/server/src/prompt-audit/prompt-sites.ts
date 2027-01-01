@@ -172,22 +172,22 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
     note: "职能宪法的段落骨架与职责说明，与各职能口径同源渲染",
   },
   {
-    entry: "seeds/agents/affixes.ts:AFFIXES_SPEC",
+    entry: "seeds/world-functions/affixes.ts:AFFIXES_SPEC",
     targets: ["framework"],
     note: "词缀职能口径，建局时渲染进职能宪法",
   },
   {
-    entry: "seeds/agents/recap.ts:RECAP_SPEC",
+    entry: "seeds/world-functions/recap.ts:RECAP_SPEC",
     targets: ["framework"],
     note: "回顾职能口径，建局时渲染进职能宪法",
   },
   {
-    entry: "seeds/agents/dialogue-audit.ts:DIALOGUE_AUDIT_SPEC",
+    entry: "seeds/world-functions/dialogue-audit.ts:DIALOGUE_AUDIT_SPEC",
     targets: ["framework"],
     note: "台词审核职能口径，建局时渲染进职能宪法",
   },
   {
-    entry: "seeds/agents/compact.ts:COMPACT_SPEC",
+    entry: "seeds/world-functions/compact.ts:COMPACT_SPEC",
     targets: ["actor", "stage", "world"],
     note: "压缩职能口径，按记忆主体三类各渲染一份职能宪法",
   },
@@ -343,7 +343,7 @@ export const PROMPT_PROJECTION_MODULES = [
   "src/game/stage-state/zones.ts",
   "src/game/stage-state/gates.ts",
   "src/game/kernel/status-effects.ts",
-  "src/game/route/describe.ts",
+  "src/game/route-recall/describe.ts",
   "src/game/agents/actor-turn/observed-stage.ts",
 ] as const;
 

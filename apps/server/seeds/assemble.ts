@@ -1,15 +1,15 @@
 import type { World } from "../src/game/world-definition/types";
-import { WORLD_FUNCTIONS } from "./agents";
 import { GLOBAL_RULES } from "./global-rules";
 import {
   renderFunctionPrompts,
   type WorldFunctionSource,
   type WorldFunctions,
 } from "./world-function-prompts";
+import { WORLD_FUNCTIONS } from "./world-functions";
 
 /**
  * 世界前提：同一内容家族剧本共用的题材、边界与生成约束。
- * 世界职能口径在 `./agents/` 共享，需要的覆盖项由剧本按条提供。
+ * 世界职能口径在 `./world-functions/` 共享，需要的覆盖项由剧本按条提供。
  */
 export type WorldPremiseSource = {
   worldPremise: string;

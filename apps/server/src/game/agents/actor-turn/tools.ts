@@ -41,7 +41,7 @@ import type { GameStateSlice } from "../../kernel/game-state";
 import type { ItemChoice } from "../../kernel/item-state";
 import { describeStatusEffect, STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
 import { isAlive } from "../../lookup";
-import type { RouteQuestion } from "../../route/types";
+import type { RouteQuestion } from "../../route-recall/types";
 import { combatReadoutOf } from "../../values/readout";
 import { describeActorRosterDetail, visibleStageItemsForActor } from "./observed-stage";
 

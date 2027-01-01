@@ -96,7 +96,7 @@ describe("审查取文范围", () => {
   it("动作工具的说明与拒因、状态文本投影在范围内，引擎内部文案不在", () => {
     expect(isRegisteredPromptFile("src/game/actions/say.ts")).toBe(true);
     expect(isRegisteredPromptFile("src/game/memory/prompts.ts")).toBe(true);
-    expect(isRegisteredPromptFile("src/game/route/describe.ts")).toBe(true);
+    expect(isRegisteredPromptFile("src/game/route-recall/describe.ts")).toBe(true);
     expect(isRegisteredPromptFile("src/game/persistence/appearances.ts")).toBe(false);
     expect(isRegisteredPromptFile("src/game/actor-plan/index.ts")).toBe(false);
   });
@@ -104,14 +104,14 @@ describe("审查取文范围", () => {
   it("共享层 seeds 的框架提示词在范围内，内容包数据不在", () => {
     expect(isRegisteredPromptFile("seeds/global-rules.ts")).toBe(true);
     expect(isRegisteredPromptFile("seeds/world-function-prompts.ts")).toBe(true);
-    expect(isRegisteredPromptFile("seeds/agents/recap.ts")).toBe(true);
+    expect(isRegisteredPromptFile("seeds/world-functions/recap.ts")).toBe(true);
     expect(isRegisteredPromptFile("seeds/dark-fantasy/bell-monastery.ts")).toBe(false);
 
     const kept = collectPromptSnippets({ dir: join(serverRoot, "seeds"), repoRoot })
       .filter((snippet) => isRegisteredPromptFile(serverPathOf(snippet.file)))
       .map((snippet) => snippet.file);
     expect(kept).toContain("apps/server/seeds/global-rules.ts");
-    expect(kept).toContain("apps/server/seeds/agents/compact.ts");
+    expect(kept).toContain("apps/server/seeds/world-functions/compact.ts");
   });
 
   it("补登记的目录与文件都真实存在", () => {

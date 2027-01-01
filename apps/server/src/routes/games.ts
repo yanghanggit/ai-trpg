@@ -66,7 +66,7 @@ import {
   readRecapOp,
   readSnapshotOp,
   snapshotOp,
-} from "../game-ops/var-file-ops";
+} from "../game-ops/var-files";
 import { readActorActions, readActorLog, readActorView } from "../game-ops/view";
 import {
   abandonWearDraft,

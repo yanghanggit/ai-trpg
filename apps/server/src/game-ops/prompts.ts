@@ -19,7 +19,7 @@ import {
   promptsRoot,
   safeFileName,
 } from "../var-files/prompt-dump";
-import { varFileScope } from "./var-file-ops";
+import { varFileScope } from "./var-files";
 
 export type PromptBundleEntry = {
   /** 容器目录名，也是这一份的地址。 */

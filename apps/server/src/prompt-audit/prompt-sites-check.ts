@@ -54,7 +54,7 @@ const LOOP_CALLS = new Set(["agentLoop", "runTurnLoop"]);
 const TASK_FILE = /^src\/(game\/agents\/|prompt-audit\/audit\.ts)/;
 const SYSTEM_FILE = /^src\/(game\/agents\/|game\/memory\/prompts\.ts|prompt-audit\/audit\.ts)/;
 const INJECT_FILE =
-  /^(src\/(game\/kernel\/observation-text\/|game\/memory\/|game\/agents\/actor-turn\/prompt-hints\.ts|game\/agents\/turn-loop\/turn\.ts)|seeds\/(global-rules\.ts|world-function-prompts\.ts|agents\/))/;
+  /^(src\/(game\/kernel\/observation-text\/|game\/memory\/|game\/agents\/actor-turn\/prompt-hints\.ts|game\/agents\/turn-loop\/turn\.ts)|seeds\/(global-rules\.ts|world-function-prompts\.ts|world-functions\/))/;
 const TEXT_SCOPE = /^src\/(game\/memory\/prompts\.ts|game\/kernel\/observation-text\/)/;
 
 /** 扫描根：登记表可指向 `src/` 与共享层 `seeds/`。 */
