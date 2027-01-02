@@ -59,6 +59,10 @@ export type JobResult = {
     appearance?: string;
     /** 扫死者名单没跑起来的原因；这一步会重试，与收尾缺口不是一回事。 */
     deathScan?: string;
+    /** 状态效果按时长结算没做成的原因（时长、DOT/HOT、到期移除）；不补跑。 */
+    statusEffects?: string;
+    /** agent 效果补充结算没做成的原因；不补跑。 */
+    effectSettlement?: string;
   };
   /** 本局回顾落在哪个文件（相对仓库根）；只有 `game.recap` 填。 */
   path?: string;
@@ -73,6 +77,26 @@ export type JobResult = {
   /** 记忆压缩的逐条读数；只有 `game.compact` 填。摘要留在记忆里。 */
   compacted?: CompactReadout[];
 };
+
+/** 落账之后的缺口：有才带，没有时结果里不出现这一格。 */
+export function incompleteOf(output: {
+  appearanceError?: string;
+  deathScanError?: string;
+  statusEffectsError?: string;
+  effectSettlementError?: string;
+}): { incomplete?: NonNullable<JobResult["incomplete"]> } {
+  const incomplete = {
+    ...(output.appearanceError === undefined ? {} : { appearance: output.appearanceError }),
+    ...(output.deathScanError === undefined ? {} : { deathScan: output.deathScanError }),
+    ...(output.statusEffectsError === undefined
+      ? {}
+      : { statusEffects: output.statusEffectsError }),
+    ...(output.effectSettlementError === undefined
+      ? {}
+      : { effectSettlement: output.effectSettlementError }),
+  };
+  return Object.keys(incomplete).length === 0 ? {} : { incomplete };
+}
 
 export type GameJobDeps = {
   db: () => Database;

@@ -127,11 +127,14 @@ describe.skipIf(!testDatabaseUrl)("status effect settlement", () => {
     // 烘干按 duration 在计算阶段就到期，到期这一回合仍然执行一次。
     expect(tick.ticks.find((entry) => entry.effectKey === "warm")?.expired).toBe(true);
 
-    const outcome = await runEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
+    const result = await runEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
       service,
     });
+    if (!result.ok) {
+      throw new Error(result.reason);
+    }
 
-    expect(outcome).toMatchObject({
+    expect(result.outcome).toMatchObject({
       evaluation: "applied",
       removed: [{ key: "drenched", name: "淋湿" }],
       appearanceChanged: true,
@@ -173,11 +176,14 @@ describe.skipIf(!testDatabaseUrl)("status effect settlement", () => {
 
     const service = new ScriptedService([toolCall("finish_status_settlement", {})]);
     const tick = await tickActorStatusEffects(handle.db, game.game.id, game.keeperId);
-    const outcome = await runEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
+    const result = await runEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
       service,
     });
+    if (!result.ok) {
+      throw new Error(result.reason);
+    }
 
-    expect(outcome).toMatchObject({ evaluation: "noop", removed: [] });
+    expect(result.outcome).toMatchObject({ evaluation: "noop", removed: [] });
     const state = await getGameState(handle.db, game.slug);
     const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
@@ -200,12 +206,46 @@ describe.skipIf(!testDatabaseUrl)("status effect settlement", () => {
       toolCall("finish_status_settlement", {}),
     ]);
     const tick = await tickActorStatusEffects(handle.db, game.game.id, game.keeperId);
-    const outcome = await runEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
+    const result = await runEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
       service,
     });
+    if (!result.ok) {
+      throw new Error(result.reason);
+    }
 
     // 引擎把拒绝交回模型；它这一回合什么都没移除，账上就是空的。
-    expect(outcome).toMatchObject({ removed: [] });
+    expect(result.outcome).toMatchObject({ removed: [] });
+    const state = await getGameState(handle.db, game.slug);
+    const keeper = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === KEEPER);
+    expect(keeper?.statusEffects).toEqual([]);
+  });
+
+  it("补充结算失败不抛错，原因交回调用方", async () => {
+    const game = await freshGame("结算失败局", [
+      {
+        key: "warm",
+        name: "暖和",
+        content: "炉火烘着。",
+        duration: 1,
+        mode: "agent",
+      },
+    ]);
+    const tick = await tickActorStatusEffects(handle.db, game.game.id, game.keeperId);
+    const failing: ChatCompletionService = {
+      async complete() {
+        throw new Error("模型不可用");
+      },
+    };
+    const result = await runEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
+      service: failing,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.reason).toContain("模型不可用");
+    }
+    // 时长与数值已经提交，不回滚。
     const state = await getGameState(handle.db, game.slug);
     const keeper = state.world.stages
       .flatMap((stage) => stage.actors)

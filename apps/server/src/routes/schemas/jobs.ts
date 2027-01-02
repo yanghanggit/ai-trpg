@@ -39,6 +39,8 @@ const jobResultSchema = z
       .object({
         appearance: z.string().optional(),
         deathScan: z.string().optional(),
+        statusEffects: z.string().optional(),
+        effectSettlement: z.string().optional(),
       })
       .optional(),
     /** 探针的回答；只有 `game.probe` 填。 */

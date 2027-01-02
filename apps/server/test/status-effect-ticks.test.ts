@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import "../src/db/env";
@@ -15,7 +16,7 @@ import type { StatusEffectTick } from "../src/game/status-effects/tick";
 import { appearanceNeedsUpdate, tickActorStatusEffects } from "../src/game/status-effects/tick";
 import { submitIdentityCognition } from "../src/game-ops/cognition";
 import { CORPSE_JOB } from "../src/game-ops/corpse-jobs";
-import { emptyTurn, submitPlayerAction } from "../src/game-ops/play";
+import { emptyTurn, settleAfterCommit, submitPlayerAction } from "../src/game-ops/play";
 import { createRoundOp } from "../src/game-ops/round";
 import { DEVELOPER_USER } from "../src/identity";
 import type { ChatCompletionService } from "../src/llm/protocol";
@@ -371,6 +372,17 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.id === game.keeperId);
     expect(keeper?.statusEffects).toMatchObject([{ key: "poison", duration: 2 }]);
+  });
+
+  it("状态效果结算失败不抛错，原因回到结果面的缺口", async () => {
+    const game = await freshGame("状态效果失败露出局", []);
+    const settled = await settleAfterCommit(handle.db, game.game.id, {
+      actorId: randomUUID(),
+      services: {},
+    });
+    expect(settled.status).toBeUndefined();
+    expect(settled.effectsChangedAppearance).toBe(false);
+    expect(settled.statusEffectsError).toContain("actor 不存在");
   });
 });
 

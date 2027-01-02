@@ -173,27 +173,32 @@ export async function tickActorStatusEffects(
   return result;
 }
 
+export type StatusEffectPhaseResult =
+  | { ok: true; status: StatusEffectTickResult }
+  | { ok: false; reason: string };
+
 /**
  * 回合后结算的容错入口：动作已经落账，状态效果时长维护失败只记轨迹与告警，
- * 不能把已经发生的回合反过来判成失败。
+ * 不能把已经发生的回合反过来判成失败；原因交回调用方进结果面的缺口。
  */
 export async function runStatusEffectPhase(
   db: Database,
   gameId: string,
   actorId: string,
   options: StatusEffectTickOptions = {},
-): Promise<StatusEffectTickResult | undefined> {
+): Promise<StatusEffectPhaseResult> {
   try {
-    return await tickActorStatusEffects(db, gameId, actorId, options);
+    return { ok: true, status: await tickActorStatusEffects(db, gameId, actorId, options) };
   } catch (error) {
+    const reason = describeError(error);
     await traceEvent(options.trace, {
       event: "phase",
       name: "status-effect",
       status: "failed",
-      detail: { reason: describeError(error) },
+      detail: { reason },
     });
     options.logger?.warn("状态效果结算失败", error);
-    return undefined;
+    return { ok: false, reason };
   }
 }
 

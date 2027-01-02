@@ -39,7 +39,7 @@ import {
 import { APPEARANCE_JOB } from "./appearance-jobs";
 import { cancelWindow } from "./cancel";
 import { CORPSE_JOB } from "./corpse-jobs";
-import type { GameJobDeps, JobResult } from "./jobs";
+import { type GameJobDeps, incompleteOf, type JobResult } from "./jobs";
 import { PLAN_JOB } from "./plan-kinds";
 import {
   advanceAgentTurns,
@@ -279,17 +279,6 @@ async function runPlayerTurnJob(
   };
 }
 
-/** 落账之后的缺口：有才带，没有时结果里不出现这一格。 */
-function incompleteOf(output: { appearanceError?: string; deathScanError?: string }): {
-  incomplete?: NonNullable<JobResult["incomplete"]>;
-} {
-  const incomplete = {
-    ...(output.appearanceError === undefined ? {} : { appearance: output.appearanceError }),
-    ...(output.deathScanError === undefined ? {} : { deathScan: output.deathScanError }),
-  };
-  return Object.keys(incomplete).length === 0 ? {} : { incomplete };
-}
-
 async function runStageTurn(
   deps: GameJobDeps,
   payload: z.infer<typeof stagePayload>,
@@ -326,11 +315,23 @@ async function runEmptyTurnJob(
     { ...deps.services(), deathDispatch: "job" },
   );
   const hit = output.results.find((result) => result.needsStage);
+  const join = (pick: (result: (typeof output.results)[number]) => string | undefined) => {
+    const reasons = output.results
+      .map(pick)
+      .filter((reason): reason is string => reason !== undefined);
+    return reasons.length === 0 ? undefined : reasons.join("；");
+  };
+  const statusEffectsError = join((result) => result.statusEffectsError);
+  const effectSettlementError = join((result) => result.effectSettlementError);
   return {
     ok: true,
     actions: [],
     needsStage: hit !== undefined,
     ...(hit?.stage === undefined ? {} : { stage: hit.stage }),
+    ...incompleteOf({
+      ...(statusEffectsError === undefined ? {} : { statusEffectsError }),
+      ...(effectSettlementError === undefined ? {} : { effectSettlementError }),
+    }),
   };
 }
 

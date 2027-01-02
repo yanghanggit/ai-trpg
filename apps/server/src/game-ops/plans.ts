@@ -41,6 +41,7 @@ import { findStage } from "../game/stage-state/locate";
 import { createTurnTrace, type TraceContext, traceEvent } from "../var-files/trace";
 import { refreshAppearanceForStageEffects } from "./appearance";
 import { settleTurnDeaths } from "./death-after-turn";
+import { incompleteOf, type JobResult } from "./jobs";
 import {
   type ActorTurnOutput,
   assertExpectedVersion,
@@ -450,6 +451,12 @@ async function executeActorPlanRecord(
       ...(appearance.appearanceError === undefined
         ? {}
         : { appearanceError: appearance.appearanceError }),
+      ...(settled.statusEffectsError === undefined
+        ? {}
+        : { statusEffectsError: settled.statusEffectsError }),
+      ...(settled.effectSettlementError === undefined
+        ? {}
+        : { effectSettlementError: settled.effectSettlementError }),
       ...(record.meta.dialogueBlocked === undefined
         ? {}
         : { dialogueBlocked: record.meta.dialogueBlocked }),
@@ -586,7 +593,7 @@ export function planExecutionJobResult(outcome: ExecutePlanOutcome): {
   stage?: { id: string; name: string };
   loopSuccess?: boolean;
   dialogueBlocked?: NonNullable<ActorTurnOutput["dialogueBlocked"]>;
-  incomplete?: { appearance?: string; deathScan?: string };
+  incomplete?: NonNullable<JobResult["incomplete"]>;
 } {
   if (outcome.kind !== "actor") {
     return {
@@ -596,10 +603,6 @@ export function planExecutionJobResult(outcome: ExecutePlanOutcome): {
     };
   }
   const result = outcome.result;
-  const incomplete = {
-    ...(result.appearanceError === undefined ? {} : { appearance: result.appearanceError }),
-    ...(result.deathScanError === undefined ? {} : { deathScan: result.deathScanError }),
-  };
   return {
     ok: result.ok,
     messageCursor: result.messageCursor,
@@ -615,6 +618,6 @@ export function planExecutionJobResult(outcome: ExecutePlanOutcome): {
             categories: [...result.dialogueBlocked.categories],
           },
         }),
-    ...(Object.keys(incomplete).length === 0 ? {} : { incomplete }),
+    ...incompleteOf(result),
   };
 }

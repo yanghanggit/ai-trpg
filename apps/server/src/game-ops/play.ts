@@ -409,6 +409,7 @@ export async function submitPlayerAction(
       ...(appearance.appearanceError === undefined
         ? {}
         : { appearanceError: appearance.appearanceError }),
+      ...settledErrors(settled),
       needsStage: result.needsStage || appearance.appearanceNotified === true,
       ...(await settleTurnDeaths(
         db,
@@ -449,6 +450,10 @@ export type ActorTurnOutput = {
   /** 落账之后的缺口：缺的是哪一段、为什么。 */
   appearanceError?: string;
   deathScanError?: string;
+  /** 状态效果按时长结算没做成的原因（时长、DOT/HOT、到期移除）；这一段不补跑。 */
+  statusEffectsError?: string;
+  /** agent 效果补充结算没做成的原因；这一段不补跑。 */
+  effectSettlementError?: string;
 };
 
 export type StageTurnOutput = {
@@ -458,6 +463,20 @@ export type StageTurnOutput = {
   state: GameStateSlice;
   messageCursor: number;
 };
+
+/** 落账之后两段的失败原因，有才带。 */
+function settledErrors(
+  settled: Pick<ActorTurnOutput, "statusEffectsError" | "effectSettlementError">,
+): Pick<ActorTurnOutput, "statusEffectsError" | "effectSettlementError"> {
+  return {
+    ...(settled.statusEffectsError === undefined
+      ? {}
+      : { statusEffectsError: settled.statusEffectsError }),
+    ...(settled.effectSettlementError === undefined
+      ? {}
+      : { effectSettlementError: settled.effectSettlementError }),
+  };
+}
 
 /** 回合结果 → 交付形状。 */
 export function actorTurnOutput(result: ActorTurnResult): ActorTurnOutput {
@@ -492,14 +511,20 @@ export async function settleAfterCommit(
     services: AfterCommitServices;
     trace?: TraceContext;
   },
-): Promise<{ status?: StatusEffectTickResult; effectsChangedAppearance: boolean }> {
+): Promise<{
+  status?: StatusEffectTickResult;
+  effectsChangedAppearance: boolean;
+  statusEffectsError?: string;
+  effectSettlementError?: string;
+}> {
   const { actorId, affixFollowUps, services, trace } = input;
   await services.onStep?.("finalizing");
-  const status = await runStatusEffectPhase(db, gameId, actorId, {
+  const statusPhase = await runStatusEffectPhase(db, gameId, actorId, {
     ...(trace === undefined ? {} : { trace }),
     ...(services.logger === undefined ? {} : { logger: services.logger }),
   });
-  const effectSettlement =
+  const status = statusPhase.ok ? statusPhase.status : undefined;
+  const effectPhase =
     status === undefined
       ? undefined
       : await runEffectSettlement(db, gameId, actorId, status, {
@@ -507,6 +532,7 @@ export async function settleAfterCommit(
           ...(trace === undefined ? {} : { trace }),
           ...(services.logger === undefined ? {} : { logger: services.logger }),
         });
+  const effectSettlement = effectPhase?.ok === true ? effectPhase.outcome : undefined;
   for (const request of affixFollowUps ?? []) {
     await runAffixPhase(db, gameId, request, services.service, trace, services.logger);
   }
@@ -515,6 +541,8 @@ export async function settleAfterCommit(
     effectsChangedAppearance:
       (status !== undefined && appearanceNeedsUpdate(status)) ||
       effectSettlement?.appearanceChanged === true,
+    ...(statusPhase.ok ? {} : { statusEffectsError: statusPhase.reason }),
+    ...(effectPhase?.ok === false ? { effectSettlementError: effectPhase.reason } : {}),
   };
 }
 
@@ -736,6 +764,7 @@ export async function advanceAgentTurns(
           ...(appearance.appearanceError === undefined
             ? {}
             : { appearanceError: appearance.appearanceError }),
+          ...settledErrors(settled),
           needsStage: result.needsStage || appearance.appearanceNotified === true,
           ...(await settleTurnDeaths(
             db,
@@ -797,6 +826,9 @@ export type EmptyTurnResult = {
   needsStage: boolean;
   /** 需要舞台回合时表达的那一处。 */
   stage?: { id: string; name: string };
+  /** 落账之后的缺口：状态效果结算与 agent 效果补充结算；这两段不补跑。 */
+  statusEffectsError?: string;
+  effectSettlementError?: string;
 };
 
 /**
@@ -845,7 +877,12 @@ export async function emptyTurn(
         { actorId: actor.id, actorName: actor.name, killed: [] },
         { ...options, ...(trace === undefined ? {} : { trace }) },
       );
-      results.push({ actorName: actor.name, counted, needsStage: false });
+      results.push({
+        actorName: actor.name,
+        counted,
+        needsStage: false,
+        ...settledErrors(settled),
+      });
       continue;
     }
     // 效果可能在这个空回合里到期：看得见的东西少了，就要重算并广播。
@@ -868,6 +905,7 @@ export async function emptyTurn(
       actorName: actor.name,
       counted,
       needsStage: notified,
+      ...settledErrors(settled),
       ...(notified ? { stage: { id: stage.id, name: stage.name } } : {}),
     });
   }

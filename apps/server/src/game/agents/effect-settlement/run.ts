@@ -27,9 +27,13 @@ export type EffectSettlementOutcome = {
   appearanceChanged: boolean;
 };
 
+export type EffectSettlementPhaseResult =
+  | { ok: true; outcome: EffectSettlementOutcome | undefined }
+  | { ok: false; reason: string };
+
 /**
  * 结算端的容错入口：时长与数值已经提交，补充后果失败只记轨迹与告警，
- * 不能把已经落账的回合反过来判成失败。
+ * 不能把已经落账的回合反过来判成失败；原因交回调用方进结果面的缺口。
  */
 export async function runEffectSettlement(
   db: Database,
@@ -37,18 +41,22 @@ export async function runEffectSettlement(
   actorId: string,
   tick: StatusEffectTickResult,
   options: EffectSettlementOptions = {},
-): Promise<EffectSettlementOutcome | undefined> {
+): Promise<EffectSettlementPhaseResult> {
   try {
-    return await settleAgentStatusEffects(db, gameId, actorId, tick, options);
+    return {
+      ok: true,
+      outcome: await settleAgentStatusEffects(db, gameId, actorId, tick, options),
+    };
   } catch (error) {
+    const reason = describeError(error);
     await traceEvent(options.trace, {
       event: "phase",
       name: "effect-settlement",
       status: "failed",
-      detail: { reason: describeError(error) },
+      detail: { reason },
     });
     options.logger?.warn("状态效果补充结算失败", error);
-    return undefined;
+    return { ok: false, reason };
   }
 }
 
