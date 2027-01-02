@@ -268,7 +268,7 @@ const itemObjectSchema = z
       if (item.actions?.includes(trigger) && (item.affixes?.[trigger]?.length ?? 0) === 0) {
         ctx.addIssue({
           code: "custom",
-          message: `声明 ${trigger} 的武器必须声明 affixes.${trigger}`,
+          message: `声明 ${trigger} 的道具必须声明 affixes.${trigger}`,
           path: ["affixes", trigger],
         });
       }

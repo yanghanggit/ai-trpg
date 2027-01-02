@@ -27,7 +27,7 @@ import { submitPlayerAction } from "../src/game-ops/play";
 import { readActorActions } from "../src/game-ops/view";
 import { ChatError } from "../src/llm/errors";
 import type { ChatCompletionService } from "../src/llm/protocol";
-import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
+import { ChatCompletionResult, type ToolCall, type ToolDefinition } from "../src/llm/types";
 import { buildActorTurnInput } from "./actor-turn-input";
 import { createGameWithoutActorControls } from "./engine-game";
 import { actorItemSeq, zoneItemSeq } from "./item-seq";
@@ -228,9 +228,11 @@ function toolCallResult(
 /** 只记录本回合装配了哪些工具，然后交一份空转计划。 */
 class ToolCaptureService implements ChatCompletionService {
   tools: string[] = [];
+  definitions: readonly ToolDefinition[] = [];
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     this.tools = request.tools?.map((tool) => tool.function.name) ?? [];
+    this.definitions = request.tools ?? [];
     const toolCalls: ToolCall[] = [
       {
         id: randomUUID(),
@@ -517,6 +519,98 @@ const AFFIX_WORLD = {
         }
       : actor,
   ),
+};
+
+/** 武器与饰品都提供 strike，饰品还提供上限更高的 cleave；门边再站一位客人凑够三个目标。 */
+const BONE_RING = {
+  key: "bone-ring",
+  name: "骨戒",
+  look: "一枚磨白的骨戒，戒面刻着细密的齿纹。",
+  kind: "accessory" as const,
+  participatesInAppearance: true,
+  count: 1,
+  stats: { damage: 2, block: 0 },
+  actions: ["strike", "cleave"] as const,
+  maxTargets: 3,
+  affixes: {
+    strike: [
+      {
+        key: "ring-stab",
+        name: "骨刺",
+        content: "骨戒刺入，造成 {{actor.damage}} 点伤害",
+        ops: [{ kind: "damage" as const, plugin: "affix-actor-damage", version: 1, params: {} }],
+      },
+    ],
+    cleave: [
+      {
+        key: "ring-sweep",
+        name: "骨扫",
+        content: "骨戒扫过，造成 {{actor.damage}} 点伤害",
+        ops: [{ kind: "damage" as const, plugin: "affix-actor-damage", version: 1, params: {} }],
+      },
+    ],
+  },
+};
+
+const GATE_GUEST = {
+  key: "gate-guest",
+  stageKey: "gate",
+  name: "门边客人",
+  profile: "站在门边看热闹的人。",
+  signature: { form: "人类:裹着灰布，站在门边。" },
+  hp: 10,
+  stats: { maxHp: 10, strength: 5, wisdom: 1, agility: 1, damage: 0, block: 0 },
+  items: [],
+  actions: ["wait"] as const,
+};
+
+const DUAL_GRANT_WORLD: World = {
+  ...TEST_WORLD,
+  actors: [
+    ...TEST_WORLD.actors.map((actor) => {
+      if (actor.name === "守烬人") {
+        return {
+          ...actor,
+          equipment: { ...actor.equipment, accessory: "bone-ring" },
+          items: [
+            ...actor.items.map((item) =>
+              item.key === "cracked-blade"
+                ? {
+                    ...item,
+                    actions: ["strike", "cleave"] as const,
+                    maxTargets: 2,
+                    affixes: {
+                      ...item.affixes,
+                      cleave: [
+                        {
+                          key: "blade-sweep",
+                          name: "刃扫",
+                          content: "刀锋横过，造成 {{actor.damage}} 点伤害",
+                          ops: [
+                            {
+                              kind: "damage" as const,
+                              plugin: "affix-actor-damage",
+                              version: 1,
+                              params: {},
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  }
+                : item,
+            ),
+            BONE_RING,
+          ],
+        };
+      }
+      if (actor.name === "缄默抄经人") {
+        return { ...actor, stageKey: "gate" };
+      }
+      return actor;
+    }),
+    GATE_GUEST,
+  ],
 };
 
 /** 基础伤害就能打死目标：词缀判定仍会发生，但落账必须是 no-op。 */
@@ -2166,6 +2260,101 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     expect(bareCapture.tools).not.toContain("strike");
     // 固有动作不受影响，只有武器提供的动作消失。
     expect(bareCapture.tools).toContain("say");
+  });
+
+  it("exposes all grants in strike/cleave tools and resolves the selected item", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "多来源动作工具测试局",
+      world: DUAL_GRANT_WORLD,
+    });
+    const capture = new ToolCaptureService();
+    await runAgentTurn(handle.db, created.game.slug, "守烬人", capture);
+    const strike = capture.definitions.find((tool) => tool.function.name === "strike");
+    const cleave = capture.definitions.find((tool) => tool.function.name === "cleave");
+    if (strike === undefined || cleave === undefined) {
+      throw new Error("缺少 strike 或 cleave 工具");
+    }
+    expect(strike.function.parameters.required).toEqual(["itemSeq", "targetSignatureSeq"]);
+    const strikeProps = strike.function.parameters.properties as Record<
+      string,
+      { description?: string }
+    >;
+    expect(strikeProps.itemSeq?.description).toEqual(expect.stringContaining("裂齿短刃（道具序号"));
+    expect(strikeProps.itemSeq?.description).toEqual(expect.stringContaining("骨戒（道具序号"));
+    expect(cleave.function.parameters.required).toEqual(["itemSeq", "targets"]);
+    expect(
+      (cleave.function.parameters.properties as Record<string, unknown>).targets,
+    ).toMatchObject({ maxItems: 3 });
+
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const before = await getGameState(handle.db, created.game.slug);
+    const keeper = before.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "守烬人");
+    const ringSeq = keeper?.items.find((item) => item.name === "骨戒")?.seq;
+    if (ringSeq === undefined) {
+      throw new Error("缺少骨戒");
+    }
+
+    // 多来源不传 item 时明确拒绝，不静默取第一条。
+    await expect(
+      playerTurn(handle.db, created.game.slug, "守烬人", { kind: "strike", target: "提灯修士" }),
+    ).rejects.toThrow("有多件道具提供 strike");
+
+    const struck = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "strike",
+      target: "提灯修士",
+      item: ringSeq,
+    });
+    expect(struck.ok).toBe(true);
+    const afterStrike = await getGameState(handle.db, created.game.slug);
+    const strikeMessage = afterStrike.messages
+      .filter((message) => message.kind === "strike")
+      .at(-1);
+    expect(strikeMessage?.content).toContain("使用骨戒");
+    expect(strikeMessage?.content).not.toContain("使用裂齿短刃");
+  });
+
+  it("rejects cleave beyond the selected item's maxTargets and accepts the larger source", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "多来源横扫上限测试局",
+      world: DUAL_GRANT_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    const state = await getGameState(handle.db, created.game.slug);
+    const gate = state.world.stages.find((stage) => stage.name === "灰烬门廊");
+    const keeper = gate?.actors.find((actor) => actor.name === "守烬人");
+    const targets = (gate?.actors ?? [])
+      .filter((actor) => actor.name !== "守烬人")
+      .map((actor) => actor.signature.seq);
+    const ringSeq = keeper?.items.find((item) => item.name === "骨戒")?.seq;
+    const bladeSeq = keeper?.items.find((item) => item.name === "裂齿短刃")?.seq;
+    if (ringSeq === undefined || bladeSeq === undefined || targets.length < 3) {
+      throw new Error("缺少骨戒、裂齿短刃或三个目标");
+    }
+
+    await expect(
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "cleave",
+        targetSignatureSeqs: targets.slice(0, 3),
+        item: bladeSeq,
+      }),
+    ).rejects.toThrow("一次最多横扫 2 个目标");
+
+    const swept = await playerTurn(handle.db, created.game.slug, "守烬人", {
+      kind: "cleave",
+      targetSignatureSeqs: targets.slice(0, 3),
+      item: ringSeq,
+    });
+    expect(swept.ok).toBe(true);
+    const after = await getGameState(handle.db, created.game.slug);
+    expect(
+      after.messages
+        .filter((message) => message.kind === "cleave")
+        .every((message) => message.content.includes("使用骨戒")),
+    ).toBe(true);
   });
 
   it("gives an owned item to a living actor in the same stage", async () => {

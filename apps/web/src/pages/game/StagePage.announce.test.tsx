@@ -11,7 +11,7 @@ describe("StagePage：手牌里的宣告", () => {
       kind: "announce" as const,
       name: "宣告",
       summary: "不指定目标地公开说话，舞台内所有角色都会听见",
-      source: { kind: "innate" as const },
+      sources: [{ kind: "innate" as const }],
       maxTargets: 1,
     },
   ];

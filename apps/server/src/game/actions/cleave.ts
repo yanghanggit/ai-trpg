@@ -5,36 +5,68 @@ import { applyHitSettlement } from "../hit-settlement/apply";
 import { settleHit } from "../hit-settlement/settle";
 import { buildHitActorSnapshot } from "../hit-settlement/snapshot";
 import type { HitResult } from "../hit-settlement/types";
-import { toItemState } from "../item-state/project";
-import { grantOf } from "../item-state/slots";
+import {
+  type ActionGrant,
+  describeActionGrant,
+  grantsForKind,
+  selectActionGrant,
+} from "../item-state/slots";
 import type { CleaveAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
-import { parseSignatureSeq, type SignatureSeq } from "../kernel/addressing/refs";
+import {
+  itemSeqOf,
+  parseItemSeq,
+  parseSignatureSeq,
+  type SignatureSeq,
+} from "../kernel/addressing/refs";
 import { type AffixStaticEntry, type AffixStaticResult, hasAffixesFor } from "../kernel/affixes";
-import { assertNotSelf, resolveEquippedItems } from "../lookup";
+import { assertNotSelf, resolveActorItemBySeq } from "../lookup";
 import type { ActorRow, ActorWithStageRow, Executor } from "../persistence/rows";
 import type { RuleSnapshot } from "../values/rule-snapshot";
+import { itemSeqSchema } from "./item-targets";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 import type { ResolvedCleave } from "./types";
 
 /**
- * 武器动作：一次挥击命中多个目标，动作本身不带道具参数，武器隐式来自 `weapon` 槽。
+ * 横扫工具：来源来自道具授予，上限由选中道具的 `maxTargets` 决定。
  *
- * 上限由武器的 `maxTargets` 给出；工具形状里写 `maxItems` 只是给模型看的形状，
- * 真正的约束在 `resolveCleave` 里按武器行复核一次。
+ * 工具形状里的 `maxItems` 取所有候选中的最大值，只能算描述；真正的约束按选中道具复核。
  */
 export function buildCleaveTool(
   targetSignatureSeqs: readonly SignatureSeq[],
   maxTargets: number,
+  actionGrants: readonly ActionGrant[] = [],
 ): ToolDefinition {
+  const sources = grantsForKind(actionGrants, "cleave");
+  const cap = sources.reduce(
+    (max, grant) => Math.max(max, grant.maxTargets),
+    Math.max(1, maxTargets),
+  );
+  const itemSeq =
+    sources.length === 0
+      ? undefined
+      : itemSeqSchema(
+          sources.map((grant) => ({ seq: itemSeqOf(grant.itemSeq), name: grant.itemName })),
+          sources.length > 1
+            ? "用来横扫的道具序号（有多件提供横扫的道具时必填）"
+            : "用来横扫的道具序号（可省略，当前来源唯一）",
+        );
+  const only = sources.length === 1 ? sources[0] : undefined;
+  const description =
+    only !== undefined
+      ? `用${describeActionGrant(only)}同时攻击同舞台的多个角色，一次最多 ${cap} 个。`
+      : sources.length > 1
+        ? `从多件提供横扫的道具中选择一件，同时攻击同舞台的多个角色；一次上限由所选道具决定（最多 ${cap} 个）。`
+        : `用提供横扫的装备同时攻击同舞台的多个角色，一次最多 ${cap} 个。`;
   return {
     type: "function",
     function: {
       name: ACTION_TOOL_NAMES.cleave,
-      description: "用装备的武器同时攻击同舞台的多个角色。",
+      description,
       parameters: {
         type: "object",
         properties: {
+          ...(itemSeq === undefined ? {} : { itemSeq }),
           targets: {
             type: "array",
             items: {
@@ -43,11 +75,11 @@ export function buildCleaveTool(
               ...(targetSignatureSeqs.length > 0 ? { enum: [...targetSignatureSeqs] } : {}),
             },
             minItems: 1,
-            maxItems: maxTargets,
-            description: `这次横扫的目标，按顺序结算；最多 ${maxTargets} 个`,
+            maxItems: cap,
+            description: `这次横扫的目标，按顺序结算；最多 ${cap} 个`,
           },
         },
-        required: ["targets"],
+        required: sources.length > 1 ? ["itemSeq", "targets"] : ["targets"],
       },
     },
   };
@@ -56,7 +88,7 @@ export function buildCleaveTool(
 /**
  * 目标允许写成任意多条的列表；解析只做形状校验，不给数量上限。
  *
- * 上限属于武器，不属于动作语法：解析层拿不到武器，硬编码一个数字会让两处规则打架。
+ * 上限属于道具，不属于动作语法：解析层拿不到道具，硬编码一个数字会让两处规则打架。
  */
 export function parseCleave(args: Record<string, unknown>): CleaveAction {
   const raw = args.targets;
@@ -69,15 +101,23 @@ export function parseCleave(args: Record<string, unknown>): CleaveAction {
   if (targetSignatureSeqs.length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.cleave} 需要非空的 targets 列表`);
   }
-  return { kind: "cleave", targetSignatureSeqs };
+  const itemSeq =
+    args.itemSeq === undefined
+      ? undefined
+      : parseItemSeq(args.itemSeq, `${ACTION_TOOL_NAMES.cleave} 的 itemSeq`);
+  return {
+    kind: "cleave",
+    targetSignatureSeqs,
+    ...(itemSeq === undefined ? {} : { itemSeq }),
+  };
 }
 
 /**
  * 目标不要求存活：尸体也能被扫到，伤害结算会在 `isAlive` 处空转；
  * 唯一的存活要求是行动者自己。
  *
- * 武器由 `grantOf` 定位，必须声明 `cleave` 词缀，且带 `maxTargets` 约束目标数。
- * `maxTargets` 之外还有两条静态约束：目标不能重复、不能包含自己。
+ * 来源由授予源选定，必须声明 `affixes.cleave`，且按选中道具的 `maxTargets` 约束目标数；
+ * 另外目标不能重复、不能包含自己。
  */
 export async function resolveCleave(
   executor: Executor,
@@ -85,20 +125,13 @@ export async function resolveCleave(
   actorRow: ActorWithStageRow,
   action: CleaveAction,
   targets: readonly ActorRow[],
+  actionGrants: readonly ActionGrant[],
 ): Promise<ResolvedCleave> {
-  const equipped = await resolveEquippedItems(executor, actorRow.actor);
-  // 授予只看穿戴槽里的道具：用已取出的装备行拼最小状态视图。
-  const grant = grantOf(
-    { equipment: actorRow.actor.equipment, items: equipped.map(toItemState) },
-    "cleave",
-  );
-  const item = grant ? equipped.find((row) => row.seq === grant.itemSeq) : undefined;
-  if (!item) {
-    throw new GameError("invalid_action", "没有能提供 cleave 的装备（weapon 槽）");
-  }
+  const grant = selectActionGrant(actionGrants, "cleave", action.itemSeq, actorRow.actor.name);
+  const item = await resolveActorItemBySeq(executor, actorRow.actor.id, grant.itemSeq);
   // 横扫有自己的触发：同一个动作最多引用一件道具，后果全由该触发的词缀承担。
   if (!hasAffixesFor(item, "cleave")) {
-    throw new GameError("invalid_action", `weapon 槽的武器没有横扫词缀: ${item.name}`);
+    throw new GameError("invalid_action", `道具 ${item.name} 没有横扫词缀`);
   }
   if (targets.length === 0) {
     throw new GameError("invalid_action", `${ACTION_TOOL_NAMES.cleave} 需要至少一个目标`);

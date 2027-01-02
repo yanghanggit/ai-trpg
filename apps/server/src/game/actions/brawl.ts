@@ -14,7 +14,7 @@ import type { ResolvedBrawl } from "./types";
 /**
  * 身体动作：不读任何道具，伤害只来自行动者自身 stats。
  *
- * 与武器动作分开是因为触发条件不同：武器动作要求 `weapon` 槽有提供对应动作的武器，
+ * 与携带道具动作分开是因为触发条件不同：携带动作要求装备中有提供对应动作的道具，
  * 肉搏只要求角色自己的 actions 里有 `brawl`。
  */
 export function buildBrawlTool(targetSignatureSeqs: readonly SignatureSeq[]): ToolDefinition {
@@ -52,7 +52,7 @@ export function resolveBrawl(
   return { kind: "brawl", action, stage, target };
 }
 
-/** 应用 brawl：不带道具，生成规则换成 unarmed，其余与武器动作走同一条结算。 */
+/** 应用 brawl：不带道具，生成规则换成 unarmed，其余与道具动作走同一条结算。 */
 export async function applyBrawl(
   executor: Executor,
   gameId: string,

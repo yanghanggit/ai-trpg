@@ -68,11 +68,13 @@ const announceInput = z.object({
 });
 const controlInput = z.object({ ...gameAndActor });
 const targetInput = z.object({ ...gameAndActor, target: targetSeq });
+const strikeInput = targetInput.extend({ item: itemSeqArg.optional() });
 /** 横扫一次指多个目标：`--target` 可重复，也可一次给多个。 */
 const targetsInput = z.object({
   ...gameAndActor,
   target: z.array(z.string().trim().min(1)).min(1),
 });
+const cleaveInput = targetsInput.extend({ item: itemSeqArg.optional() });
 const targetItemInput = z.object({ ...gameAndActor, target: targetSeq, item: itemSeqArg });
 const moveInput = z.object({
   ...gameAndActor,
@@ -325,23 +327,35 @@ export function registerPlayerCommands(program: Command): void {
   actionCommand(program, {
     command: "player-strike",
     kind: "strike",
-    summary: "用 weapon 槽的武器攻击目标",
-    options: [gameOption(), actorOption(), target()],
-    schema: targetInput,
-    body: (input) => ({ target: input.target }),
+    summary: "用提供挥击的道具攻击目标",
+    options: [
+      gameOption(),
+      actorOption(),
+      target(),
+      optionalOption("--item <seq>", "可选：用来挥击的道具序号；只有一件提供时省略"),
+    ],
+    schema: strikeInput,
+    body: (input) => ({
+      target: input.target,
+      ...(input.item === undefined ? {} : { item: input.item }),
+    }),
   });
 
   actionCommand(program, {
     command: "player-cleave",
     kind: "cleave",
-    summary: "用 weapon 槽的武器同时攻击同舞台的多个目标",
+    summary: "用提供横扫的道具同时攻击同舞台的多个目标",
     options: [
       gameOption(),
       actorOption(),
       requiredOption("--target <actorName|id...>", "目标真名或 id，可重复用或一次给多个"),
+      optionalOption("--item <seq>", "可选：用来横扫的道具序号；只有一件提供时省略"),
     ],
-    schema: targetsInput,
-    body: (input) => ({ targets: input.target }),
+    schema: cleaveInput,
+    body: (input) => ({
+      targets: input.target,
+      ...(input.item === undefined ? {} : { item: input.item }),
+    }),
   });
 
   actionCommand(program, {

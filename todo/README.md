@@ -6,4 +6,4 @@
 | ----------------------------------------------- | --------------- |
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
-| [动作授予源非唯一](action-source-multiplicity.md) | `ActionGrant` 一等化、多来源选择、客户端多来源 |
+| [动作手牌按来源实例化](action-card-per-source.md) | 每来源一张动作牌、牌 id 含来源、提交带来源 |

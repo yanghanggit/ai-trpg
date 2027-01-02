@@ -118,7 +118,7 @@ export type ResolvedCleave = {
   kind: "cleave";
   action: CleaveAction;
   stage: StageRow;
-  /** 已按武器 `maxTargets` 校验过的目标；顺序即结算顺序。 */
+  /** 已按选中道具的 `maxTargets` 校验过的目标；顺序即结算顺序。 */
   targets: ActorRow[];
   item: ItemRow;
 };

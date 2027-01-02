@@ -1,6 +1,6 @@
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import { ActorPortraitCard } from "../actors/Portrait";
-import { actionSourceLabel } from "../deck/card";
+import { actionSourceWithCapLabel } from "../deck/card";
 
 /**
  * 一个动作的详情：同层面板，只读——不选目标、不提交。
@@ -31,14 +31,12 @@ export default function ActionDialog({
           <dl className="rows">
             <div>
               <dt>来源</dt>
-              <dd>{actionSourceLabel(action.source)}</dd>
+              <dd>
+                {action.sources.length === 0
+                  ? "固有"
+                  : action.sources.map(actionSourceWithCapLabel).join("、")}
+              </dd>
             </div>
-            {action.maxTargets > 1 ? (
-              <div>
-                <dt>目标上限</dt>
-                <dd>一次最多 {action.maxTargets} 个</dd>
-              </div>
-            ) : null}
             <div>
               <dt>说明</dt>
               <dd>{action.summary}</dd>

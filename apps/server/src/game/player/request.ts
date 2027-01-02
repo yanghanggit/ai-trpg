@@ -81,12 +81,13 @@ export const playerActionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("wait") }),
   z.object({ kind: z.literal("hide") }),
   z.object({ kind: z.literal("reveal") }),
-  z.object({ kind: z.literal("strike"), ...actorTargetFields }),
-  // 上限与重复由结算层复核；入口只收目标列表，不写死上限。
+  z.object({ kind: z.literal("strike"), ...actorTargetFields, item: itemSeq.optional() }),
+  // 上限与重复由结算层复核；入口只收目标列表与可选来源，不写死上限。
   z.object({
     kind: z.literal("cleave"),
     targets: z.array(text("target")).min(1).optional(),
     targetSignatureSeqs: z.array(seq("targetSignatureSeq")).min(1).optional(),
+    item: itemSeq.optional(),
   }),
   z.object({ kind: z.literal("brawl"), ...actorTargetFields }),
   z.object({ kind: z.literal("examine"), ...actorTargetFields }),

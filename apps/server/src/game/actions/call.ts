@@ -81,11 +81,7 @@ export async function resolveCall(
   }
   // 与 `resolvePlan` 用同一份合并口径，避免两处各算一遍。
   const targetSources = await resolveActionSources(executor, target.actor);
-  if (
-    !allowedActionKinds(target.actor.actions, targetSources.slot, targetSources.held).includes(
-      "call",
-    )
-  ) {
+  if (!allowedActionKinds(target.actor.actions, targetSources).includes("call")) {
     throw new GameError("invalid_action", `目标没有传音能力: ${target.actor.name}`);
   }
   return {

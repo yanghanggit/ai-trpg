@@ -1,13 +1,7 @@
 import { ACTION_NAMES, ACTION_SUMMARIES } from "../actions";
 import { stageOfActor } from "../actor-state/locate";
 import { actorTurnContext } from "../agents/actor-turn/context";
-import {
-  type ActionGrant,
-  actionMaxTargets,
-  carriedActions,
-  type HeldActionGrant,
-  heldActions,
-} from "../item-state/slots";
+import { type ActionGrant, actionMaxTargets } from "../item-state/slots";
 import type { ActionKind } from "../kernel/actor-action";
 import type { ActorState } from "../kernel/actor-state";
 import { nameOf } from "../kernel/addressing/projection";
@@ -19,9 +13,8 @@ import { stageItemNames, stageSceneryChoices } from "../stage-state/zones";
 /**
  * 这个角色此刻能用的动作清单：给客户端读，不给模型读。
  *
- * 来源有三处，合并规则只存在于 `actorTurnContext.allowed`（固有 ∪ 槽位携带 ∪ 持有携带）——
- * 这里不重新拼一遍，只把它翻成客户端能直接用的一行：动作、说明、来源、候选、目标上限。
- * 同一份清单同时喂着提示词与工具表，所以「界面说能做、提交却被拒」这类错位不会在这里发生。
+ * 来源由 `ActionGrant` 列表汇总而来，一个 kind 可以有多条来源；动作本身
+ * 仍由 `actorTurnContext.allowed` 派生，与提示词、工具表同源。
  *
  * 引用一律是观察者的称呼（`targets` / `stages`），不给 id、不给真名：这是观看者投影的一部分，
  * 不是控制面读数。
@@ -29,8 +22,8 @@ import { stageItemNames, stageSceneryChoices } from "../stage-state/zones";
 export type ViewerActionSource =
   | { kind: "innate" }
   /** 槽位携带：哪一件、在哪个槽；`slotLabel` 是槽位自己的名字（武器 / 护甲 / 饰品）。 */
-  | { kind: "slot"; slot: EquipmentSlot; slotLabel: string; item: string }
-  | { kind: "held"; item: string };
+  | { kind: "slot"; slot: EquipmentSlot; slotLabel: string; item: string; maxTargets: number }
+  | { kind: "held"; item: string; maxTargets: number };
 
 export type ViewerAction = {
   kind: ActionKind;
@@ -38,8 +31,9 @@ export type ViewerAction = {
   name: string;
   /** 一句说明：详情里读它。 */
   summary: string;
-  source: ViewerActionSource;
-  /** 一次最多指向几个目标；多目标动作（横扫）才读得出大于 1 的值。 */
+  /** 这个动作的全部来源；同一 kind 可有多条。 */
+  sources: ViewerActionSource[];
+  /** 所有来源里的最大目标上限；单个来源的上限在 `sources` 上。 */
   maxTargets: number;
   /** 可指向的角色：签名序号 + 观察者称呼。`use` 里含自己。 */
   targets?: { signatureSeq: number; label: string }[];
@@ -64,33 +58,34 @@ const TARGET_ACTION_KINDS: readonly ActionKind[] = [
   "give",
 ];
 
-/** 这个动作是从哪儿来的：固有优先，其次槽位，最后持有。 */
-function sourceOf(
+/** 这个动作的全部来源：固有声明与所有匹配的授予源都列出，不取第一条。 */
+function sourcesOf(
   kind: ActionKind,
-  actor: Pick<ActorState, "actions" | "items">,
-  slots: readonly ActionGrant[],
-  held: readonly HeldActionGrant[],
-): ViewerActionSource {
+  actor: Pick<ActorState, "actions">,
+  grants: readonly ActionGrant[],
+): ViewerActionSource[] {
+  const sources: ViewerActionSource[] = [];
   if ((actor.actions as readonly ActionKind[]).includes(kind)) {
-    return { kind: "innate" };
+    sources.push({ kind: "innate" });
   }
-  const slot = slots.find((grant) => grant.kind === kind);
-  if (slot !== undefined) {
-    const item = actor.items.find((candidate) => candidate.seq === slot.itemSeq);
-    return {
-      kind: "slot",
-      slot: slot.slot,
-      slotLabel: EQUIPMENT_SLOT_LABELS[slot.slot],
-      item: item?.name ?? `道具 ${slot.itemSeq}`,
-    };
+  for (const grant of grants) {
+    if (grant.kind !== kind) {
+      continue;
+    }
+    if (grant.carrier === "slot" && grant.slot !== undefined) {
+      sources.push({
+        kind: "slot",
+        slot: grant.slot,
+        slotLabel: EQUIPMENT_SLOT_LABELS[grant.slot],
+        item: grant.itemName,
+        maxTargets: grant.maxTargets,
+      });
+    } else if (grant.carrier === "held") {
+      sources.push({ kind: "held", item: grant.itemName, maxTargets: grant.maxTargets });
+    }
   }
-  const hold = held.find((grant) => grant.kind === kind);
-  if (hold !== undefined) {
-    const item = actor.items.find((candidate) => candidate.seq === hold.itemSeq);
-    return { kind: "held", item: item?.name ?? `道具 ${hold.itemSeq}` };
-  }
-  // 走到这里说明清单与来源对不上；宁可标成固有，也不编一个来源出来。
-  return { kind: "innate" };
+  // 引擎授予的 `wait` 等没有角色声明也没有道具来源：按固有展示。
+  return sources.length === 0 ? [{ kind: "innate" }] : sources;
 }
 
 /**
@@ -99,7 +94,7 @@ function sourceOf(
  * 只给「这一下要指向谁 / 哪」的东西。`equip` 与 `unequip` 不给候选：
  * 它们是人的固有动作——「我能不能穿」与「此刻有没有东西可穿」是两件事，
  * 列上道具名就等于把后一件混进了清单。同理，`strike` 这类由装备借出的动作
- * 只写 `source`（哪件武器），不再重复列一遍道具。
+ * 只写 `sources`（哪件道具），不再重复列一遍道具。
  */
 function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnContext>) {
   const candidates: Partial<ViewerAction> = {};
@@ -116,7 +111,7 @@ function candidatesOf(kind: ActionKind, context: ReturnType<typeof actorTurnCont
   }));
   switch (kind) {
     case "use":
-      // 用哪件道具是 `source` 说的（能力和来源两件事），这里只给能指向谁。
+      // 用哪件道具是 `sources` 说的（能力和来源两件事），这里只给能指向谁。
       candidates.targets = [context.current.actor, ...context.others].map(targetRef);
       if (sceneryItems.length > 0) {
         candidates.sceneryItems = sceneryItems;
@@ -148,15 +143,13 @@ export function viewerActionsFor(state: GameStateSlice, actor: ActorState): View
   // actor 用调用方给的那一份，其余字段与状态里的同源。
   const { stage } = stageOfActor(state, actor.id);
   const context = actorTurnContext(state, { actor, stage });
-  const slots = carriedActions(actor);
-  const held = heldActions(actor);
 
   return context.allowed.map((kind) => ({
     kind,
     name: ACTION_NAMES[kind],
     summary: ACTION_SUMMARIES[kind],
-    source: sourceOf(kind, actor, slots, held),
-    maxTargets: actionMaxTargets(actor, kind),
+    sources: sourcesOf(kind, actor, context.actionGrants),
+    maxTargets: actionMaxTargets(context.actionGrants, kind),
     ...candidatesOf(kind, context),
   }));
 }

@@ -187,7 +187,11 @@ function actionOf(
       return { kind: "hide" };
     case "reveal":
       return { kind: "reveal" };
-    case "strike":
+    case "strike": {
+      const itemSeq =
+        request.item === undefined
+          ? undefined
+          : itemSeqIn(actor.items, request.item, (value) => `actor 没有这件道具: ${value}`);
       return {
         kind: "strike",
         targetSignatureSeq: actorSeqOf(
@@ -196,7 +200,9 @@ function actionOf(
           request.targetSignatureSeq,
           request.kind,
         ),
+        ...(itemSeq === undefined ? {} : { itemSeq }),
       };
+    }
     case "cleave": {
       // 引擎只收签名序号，名字/id 在这里归一。
       const targetSignatureSeqs =
@@ -207,7 +213,15 @@ function actionOf(
           : (request.targets ?? []).map((ref) =>
               signatureSeqOf(findActorByRef(state, ref).signature.seq),
             );
-      return { kind: "cleave", targetSignatureSeqs };
+      const itemSeq =
+        request.item === undefined
+          ? undefined
+          : itemSeqIn(actor.items, request.item, (value) => `actor 没有这件道具: ${value}`);
+      return {
+        kind: "cleave",
+        targetSignatureSeqs,
+        ...(itemSeq === undefined ? {} : { itemSeq }),
+      };
     }
     case "brawl":
       return {

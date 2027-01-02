@@ -101,8 +101,8 @@ export function cardLabel(card: Card): string {
   }
 }
 
-/** 动作的来源，卡面、详情与「当前可用动作」共用一句。 */
-export function actionSourceLabel(source: ViewerAction["source"]): string {
+/** 动作的单条来源，卡面、详情与「当前可用动作」共用一句。 */
+export function actionSourceLabel(source: ViewerAction["sources"][number]): string {
   switch (source.kind) {
     case "innate":
       return "固有";
@@ -112,6 +112,19 @@ export function actionSourceLabel(source: ViewerAction["source"]): string {
     case "held":
       return `随身 · ${source.item}`;
   }
+}
+
+/** 多来源并排写一句；没有来源时（旧数据）退回固有。 */
+export function actionSourcesLabel(sources: ViewerAction["sources"]): string {
+  return sources.length === 0 ? "固有" : sources.map(actionSourceLabel).join("、");
+}
+
+/** 来源标签带上该来源自己的上限；上限不分来源时只在多目标动作上出现。 */
+export function actionSourceWithCapLabel(source: ViewerAction["sources"][number]): string {
+  const label = actionSourceLabel(source);
+  return source.kind !== "innate" && source.maxTargets > 1
+    ? `${label}（一次最多 ${source.maxTargets} 个）`
+    : label;
 }
 
 /** 能穿才有槽：换装的唯一判据，不按大类猜。 */

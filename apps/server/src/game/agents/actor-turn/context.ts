@@ -4,11 +4,11 @@ import { perceivedOthersInStage } from "../../actor-state/perception";
 import { itemChoiceOf } from "../../item-state/choice";
 import { isWearable } from "../../item-state/project";
 import {
+  type ActionGrant,
+  actionGrants,
   actionMaxTargets,
-  equippedItemActions,
   equippedItems,
   equippedSlotOf,
-  heldItemActions,
 } from "../../item-state/slots";
 import type { ActionKind } from "../../kernel/actor-action";
 import type { ActorState } from "../../kernel/actor-state";
@@ -44,8 +44,10 @@ export type ActorTurnContext = {
   targets: SignatureSeq[];
   /** `use` 能指向的角色：自己与同舞台他人。 */
   selfAndTargets: SignatureSeq[];
-  /** 本回合真正会出现在工具列表里的动作：固有动作 ∪ 槽位携带 ∪ 持有携带。 */
+  /** 本回合真正会出现在工具列表里的动作：固有动作 ∪ 道具授予的能力视图。 */
   allowed: ActionKind[];
+  /** 本回合全部动作授予源；同一 kind 可以有多条。 */
+  actionGrants: ActionGrant[];
   /** 自己持有的全部道具候选：give 等动作按序号指认。 */
   ownItems: ItemChoice[];
   /**
@@ -58,7 +60,7 @@ export type ActorTurnContext = {
   wearableItems: ItemChoice[];
   /** 穿着中的道具，`unequip` 的候选。 */
   wornItems: ItemChoice[];
-  /** 每个动作的目标上限：由授予那个动作的道具声明，没授予者或没声明时为 1。 */
+  /** 每个动作在所有来源里的最大目标上限；单次动作按选中的来源复核。 */
   actionCaps: Record<ActionKind, number>;
 };
 
@@ -67,7 +69,7 @@ export function actorTurnContext(state: GameStateSlice, current: ActorWithStage)
   const address = addressLookupFor(state, current.actor, current.stage);
   const targets = others.map((actor) => signatureSeqOf(actor.signature.seq));
   const selfSignatureSeq = signatureSeqOf(current.actor.signature.seq);
-  const slotActions = equippedItemActions(current.actor);
+  const grants = actionGrants(current.actor);
   const triggerItems = Object.fromEntries(
     AFFIX_TRIGGER_KINDS.map((trigger) => [
       trigger,
@@ -84,7 +86,8 @@ export function actorTurnContext(state: GameStateSlice, current: ActorWithStage)
     selfSignatureSeq,
     targets,
     selfAndTargets: [selfSignatureSeq, ...targets],
-    allowed: allowedActionKinds(current.actor.actions, slotActions, heldItemActions(current.actor)),
+    allowed: allowedActionKinds(current.actor.actions, grants),
+    actionGrants: grants,
     ownItems: current.actor.items.map(itemChoiceOf),
     triggerItems,
     wearableItems: current.actor.items
@@ -95,7 +98,7 @@ export function actorTurnContext(state: GameStateSlice, current: ActorWithStage)
       .map(itemChoiceOf),
     wornItems: equippedItems(current.actor).map(({ item }) => itemChoiceOf(item)),
     actionCaps: Object.fromEntries(
-      ACTION_KINDS.map((kind) => [kind, actionMaxTargets(current.actor, kind)]),
+      ACTION_KINDS.map((kind) => [kind, actionMaxTargets(grants, kind)]),
     ) as Record<ActionKind, number>,
   };
 }

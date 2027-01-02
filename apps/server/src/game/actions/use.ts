@@ -2,6 +2,7 @@ import type { ToolDefinition } from "../../llm/types";
 import type { TraceContext } from "../../var-files/trace";
 import { triggerDamageAllowedAt } from "../actions";
 import { GameError } from "../errors";
+import { type ActionGrant, selectActionGrant } from "../item-state/slots";
 import type { UseAction } from "../kernel/actor-action";
 import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
 import {
@@ -103,6 +104,7 @@ export async function resolveUse(
   stage: ResolvedUse["stage"],
   actorRow: ActorWithStageRow,
   action: UseAction,
+  actionGrants: readonly ActionGrant[],
   targetActor?: ResolvedUse["target"],
 ): Promise<ResolvedUse> {
   const transferItem = await resolveActorItemBySeq(executor, actorRow.actor.id, action.itemSeq);
@@ -110,6 +112,7 @@ export async function resolveUse(
   if (!hasAffixesFor(transferItem, "use")) {
     throw new GameError("invalid_action", `道具没有可用的使用词缀: ${transferItem.name}`);
   }
+  selectActionGrant(actionGrants, "use", action.itemSeq, actorRow.actor.name);
   if (action.targetItemSeq !== undefined && action.targetStageSeq === undefined) {
     throw new GameError("invalid_action", "targetItemSeq 只能与 targetStageSeq 一起使用");
   }

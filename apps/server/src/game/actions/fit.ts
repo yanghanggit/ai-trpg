@@ -1,6 +1,7 @@
 import type { ToolDefinition } from "../../llm/types";
 import type { TraceContext } from "../../var-files/trace";
 import { GameError } from "../errors";
+import { type ActionGrant, selectActionGrant } from "../item-state/slots";
 import type { FitAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import { parseItemSeq } from "../kernel/addressing/refs";
@@ -62,6 +63,7 @@ export async function resolveFit(
   stage: ResolvedFit["stage"],
   actorRow: ActorWithStageRow,
   action: FitAction,
+  actionGrants: readonly ActionGrant[],
 ): Promise<ResolvedFit> {
   const scenery = await resolveStageSceneryBySeq(executor, stage.id, action.targetItemSeq);
   const transferItem = await resolveActorItemBySeq(executor, actorRow.actor.id, action.itemSeq);
@@ -69,6 +71,7 @@ export async function resolveFit(
   if (!hasAffixesFor(transferItem, "fit")) {
     throw new GameError("invalid_action", `这件道具没有可以拿去对上的词缀: ${transferItem.name}`);
   }
+  selectActionGrant(actionGrants, "fit", action.itemSeq, actorRow.actor.name);
   return {
     kind: "fit",
     action,

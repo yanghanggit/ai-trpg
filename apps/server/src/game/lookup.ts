@@ -8,13 +8,11 @@ import {
   stages,
   worlds,
 } from "../db/schema";
-import { HELD_ACTION_KINDS } from "./actions";
 import { GameError } from "./errors";
-import { itemSlotActions } from "./item-state/slots";
-import type { HeldActionKind, SlotActionKind } from "./kernel/actor-action";
+import { toItemState } from "./item-state/project";
+import { type ActionGrant, actionGrants } from "./item-state/slots";
 import { type AddressLookup, makeAddressLookup, withSelf } from "./kernel/addressing/projection";
 import { type SignatureSeq, type StageSeq, signatureSeqOf } from "./kernel/addressing/refs";
-import { hasAffixesFor } from "./kernel/affixes";
 import { EQUIPMENT_SLOTS } from "./kernel/item-kinds";
 
 import { isPassageOpen } from "./persistence/edges";
@@ -250,26 +248,13 @@ export async function resolveEquippedItems(
   });
 }
 
-/** 结算期的动作来源：从行重算，与 `item-state` 的派生同构。 */
+/** 结算期的动作授予源：从行重算，与 `item-state` 的派生同构。 */
 export async function resolveActionSources(
   executor: Executor,
   actor: ActorRow,
-): Promise<{ slot: SlotActionKind[]; held: HeldActionKind[] }> {
+): Promise<ActionGrant[]> {
   const rows = await listActorItems(executor, actor.id);
-  const bySeq = new Map(rows.map((row) => [row.seq, row] as const));
-  const slot: SlotActionKind[] = EQUIPMENT_SLOTS.flatMap((equippedSlot) => {
-    const seq = actor.equipment[equippedSlot];
-    const row = seq === undefined ? undefined : bySeq.get(seq);
-    if (!row) {
-      return [];
-    }
-    // 与 `carriedActions` 同口径，判定只写在 `itemSlotActions`。
-    return itemSlotActions(row);
-  });
-  const held: HeldActionKind[] = HELD_ACTION_KINDS.filter((kind) =>
-    rows.some((row) => hasAffixesFor(row, kind)),
-  );
-  return { slot, held };
+  return actionGrants({ equipment: actor.equipment, items: rows.map(toItemState) });
 }
 
 /**

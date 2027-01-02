@@ -40,8 +40,8 @@ export async function resolvePlan(
   // actor-facing 目标只走当前舞台的签名序号；名字与 id 都不从解析器进入。
   const visibleTarget = (signatureSeq: SignatureSeq) => lookupVisible(stage.id, signatureSeq);
   // 归属与装备在本回合解析期不回灌：本回合的卸下/换上要到下一回合才影响可用动作。
-  const sources = await resolveActionSources(executor, actorRow.actor);
-  const allowed = allowedActionKinds(actorRow.actor.actions, sources.slot, sources.held);
+  const grants = await resolveActionSources(executor, actorRow.actor);
+  const allowed = allowedActionKinds(actorRow.actor.actions, grants);
 
   // 同一计划可有多条换装动作：顺序模拟索引，避免后一条从旧索引算而覆盖前一条。
   let simulatedEquipment = actorRow.actor.equipment;
@@ -62,6 +62,7 @@ export async function resolvePlan(
       world,
       actorRow: effectiveActorRow,
       stage,
+      actionGrants: grants,
       visible: visibleTarget,
     };
     const resolvedAction = await spec.resolve(context, action);

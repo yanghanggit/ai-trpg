@@ -330,20 +330,30 @@ describe("action parsers", () => {
     });
     expect(() => parseTeleport({ targetStageName: "  " })).toThrow("targetStageName");
     expect(parseWait()).toEqual({ kind: "wait" });
-    // strike 不再接收道具名：武器由 weapon 槽决定。
+    // strike 接收可选来源 itemSeq；旧的 itemName 不参与解析。
     expect(parseStrike({ targetSignatureSeq: seq2, itemName: "裂齿短刃" })).toEqual({
       kind: "strike",
       targetSignatureSeq: seq2,
+    });
+    expect(parseStrike({ targetSignatureSeq: seq2, itemSeq: 4 })).toEqual({
+      kind: "strike",
+      targetSignatureSeq: seq2,
+      itemSeq: 4,
     });
     // 肉搏同样只接收目标：身体不是道具，没有可指定的武器。
     expect(parseBrawl({ targetSignatureSeq: seq2, itemName: "裂齿短刃" })).toEqual({
       kind: "brawl",
       targetSignatureSeq: seq2,
     });
-    // 横扫接收目标列表；数量上限不在语法层，由武器的 maxTargets 在结算端复核。
+    // 横扫接收目标列表与可选来源；数量上限不在语法层，由选中道具的 maxTargets 在结算端复核。
     expect(parseCleave({ targets: [seq2, seq3] })).toEqual({
       kind: "cleave",
       targetSignatureSeqs: [seq2, seq3],
+    });
+    expect(parseCleave({ targets: [seq2, seq3], itemSeq: 4 })).toEqual({
+      kind: "cleave",
+      targetSignatureSeqs: [seq2, seq3],
+      itemSeq: 4,
     });
     expect(() => parseCleave({ targets: [] })).toThrow(/targets/);
     expect(() => parseCleave({ targets: [seq2, "x"] })).toThrow(/targets/);
@@ -597,7 +607,7 @@ describe("read-only descriptions", () => {
     expect(describeItems(actor)).toContain("伤害 3");
     expect(describeItems(actor)).not.toContain("damage ");
     // 动作写中文名与机制摘要，不把内部 kind 甩给 actor。
-    expect(describeItems(actor)).toContain("已可用：挥击——用装备的武器攻击同舞台目标");
+    expect(describeItems(actor)).toContain("已可用：挥击——用提供挥击的装备攻击同舞台目标");
     expect(describeItems(actor)).not.toContain("提供 strike");
     // 观察投影不露词缀文本。
     expect(describeItems(actor)).not.toContain("[吹响]");
@@ -623,7 +633,7 @@ describe("read-only descriptions", () => {
     expect(selfDetail).toContain("已可用：挥击");
     expect(selfDetail).toContain("- [裂齿]造成 6 点伤害");
     // 细节给道具自己的词缀，不重复动作表里的通用说明。
-    expect(selfDetail).not.toContain("用装备的武器攻击同舞台目标");
+    expect(selfDetail).not.toContain("用提供挥击的装备攻击同舞台目标");
     // 未穿戴时写「装备后可用」；占位符按动用这件道具时的读数渲染。
     const unwornBlade = describeSelfDetail(
       { ...actor, equipment: {} },
@@ -730,14 +740,14 @@ describe("read-only descriptions", () => {
     const text = describeItems({ items: [blade, whistle], equipment: {} });
     // 没穿戴的武器写「装备后可用」，横扫带上武器自己的上限。
     expect(text).toContain(
-      "装备后可用：挥击——用装备的武器攻击同舞台目标；横扫——用装备的武器同时攻击同舞台的多个目标，一次最多 2 个目标",
+      "装备后可用：挥击——用提供挥击的装备攻击同舞台目标；横扫——用提供横扫的装备同时攻击同舞台的多个目标，一次最多 2 个目标",
     );
     // 声明了 use 词缀的道具借出 `use`，不靠 item.actions 里的裸 key。
     expect(text).toContain("携带即可用：使用——用自己的道具作用于角色、当前舞台或布景");
     expect(text).not.toContain("提供 ");
     // 穿上后换成「已可用」。
     expect(describeItems({ items: [blade], equipment: { weapon: 1 } })).toContain(
-      "已可用：挥击——用装备的武器攻击同舞台目标；",
+      "已可用：挥击——用提供挥击的装备攻击同舞台目标；",
     );
 
     // 自身索引只有名字类；完整行（外观、描述、读数、可用动作）在细节投影里。

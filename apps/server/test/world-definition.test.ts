@@ -2347,6 +2347,68 @@ describe("world content validation", () => {
   });
 });
 
+describe("饰品授予动作", () => {
+  const ringAffix = (key: string, name: string) => [
+    {
+      key,
+      name,
+      content: `${name}造成伤害`,
+      ops: [
+        {
+          kind: "damage" as const,
+          plugin: "affix-flat-damage",
+          version: 1,
+          params: { damageAmount: 1 },
+        },
+      ],
+    },
+  ];
+  const withRing = (patch: Record<string, unknown>) => ({
+    ...TEST_WORLD,
+    actors: TEST_WORLD.actors.map((actor) =>
+      actor.name === "守烬人"
+        ? {
+            ...actor,
+            items: [
+              ...actor.items,
+              {
+                key: "bone-ring",
+                name: "骨戒",
+                look: "一枚磨白的骨戒。",
+                kind: "accessory" as const,
+                participatesInAppearance: true,
+                count: 1,
+                stats: { damage: 1, block: 0 },
+                actions: ["strike", "cleave"] as const,
+                maxTargets: 2,
+                affixes: {
+                  strike: ringAffix("ring-stab", "骨刺"),
+                  cleave: ringAffix("ring-sweep", "骨扫"),
+                },
+                ...patch,
+              },
+            ],
+          }
+        : actor,
+    ),
+  });
+
+  it("accepts accessory granting strike and cleave", () => {
+    const parsed = parseWorldContent(withRing({}));
+    const ring = parsed.actors
+      .flatMap((actor) => actor.items)
+      .find((item) => item.key === "bone-ring");
+    expect(ring?.actions).toEqual(["strike", "cleave"]);
+    expect(ring?.maxTargets).toBe(2);
+  });
+
+  it("requires matching affixes for accessory slot actions", () => {
+    expect(() => parseWorldContent(withRing({ actions: ["strike"], affixes: {} }))).toThrow(
+      /affixes.strike/,
+    );
+  });
+});
+
 describe("默认可控角色", () => {
   it("要求恰好一个：零个与两个都拒绝", () => {
     const none = {

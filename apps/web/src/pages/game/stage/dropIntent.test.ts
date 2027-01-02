@@ -39,7 +39,7 @@ const pickup = actionCard({
   kind: "pickup",
   name: "拾取",
   summary: "拾起舞台道具",
-  source: { kind: "innate" },
+  sources: [{ kind: "innate" }],
   maxTargets: 1,
 });
 /** 宣告牌：唯一的落点是画布底面。 */
@@ -47,7 +47,7 @@ const announce = actionCard({
   kind: "announce",
   name: "宣告",
   summary: "不指定目标地公开说话",
-  source: { kind: "innate" },
+  sources: [{ kind: "innate" }],
   maxTargets: 1,
 });
 /** 说话牌：唯一的落点是一张在场卡。 */
@@ -55,7 +55,7 @@ const say = actionCard({
   kind: "say",
   name: "说话",
   summary: "对目标公开说话",
-  source: { kind: "innate" },
+  sources: [{ kind: "innate" }],
   maxTargets: 1,
 });
 /** 指针底下那张在场卡：`signatureSeq` 是可提交的目标序号。 */

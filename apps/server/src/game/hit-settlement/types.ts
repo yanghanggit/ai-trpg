@@ -65,7 +65,7 @@ export type HitOutcome = Readonly<{
   /** 是否出一次命中：触发恒命中，或声明了 damage op。 */
   hit: boolean;
   hasDamageOps: boolean;
-  /** 减防前的伤害；`brawl` 取快照 `damage`，武器动作是词缀求和。 */
+  /** 减防前的伤害；`brawl` 取快照 `damage`，`strike` / `cleave` 是词缀求和。 */
   intended: number;
   /** 减一次 `affected.stats.block` 之后的伤害。 */
   mitigated: number;

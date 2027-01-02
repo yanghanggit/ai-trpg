@@ -269,16 +269,23 @@ export const viewerActionSchema = z
     kind: z.enum(ACTION_KINDS),
     name: z.string(),
     summary: z.string(),
-    source: z.discriminatedUnion("kind", [
-      z.object({ kind: z.literal("innate") }),
-      z.object({
-        kind: z.literal("slot"),
-        slot: z.enum(EQUIPMENT_SLOTS),
-        slotLabel: z.string(),
-        item: z.string(),
-      }),
-      z.object({ kind: z.literal("held"), item: z.string() }),
-    ]),
+    sources: z.array(
+      z.discriminatedUnion("kind", [
+        z.object({ kind: z.literal("innate") }),
+        z.object({
+          kind: z.literal("slot"),
+          slot: z.enum(EQUIPMENT_SLOTS),
+          slotLabel: z.string(),
+          item: z.string(),
+          maxTargets: z.number(),
+        }),
+        z.object({
+          kind: z.literal("held"),
+          item: z.string(),
+          maxTargets: z.number(),
+        }),
+      ]),
+    ),
     maxTargets: z.number(),
     targets: z.array(z.object({ signatureSeq: z.number(), label: z.string() })).optional(),
     stages: z.array(z.object({ stageSeq: z.number(), label: z.string() })).optional(),

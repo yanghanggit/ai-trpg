@@ -87,7 +87,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
       kind: "equip",
       name: "穿上",
       summary: "穿上一件随身道具，同槽那件被换下",
-      source: { kind: "innate" },
+      sources: [{ kind: "innate" }],
       maxTargets: 1,
     });
     const unequip = actions.find((action) => action.kind === "unequip");
@@ -95,7 +95,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
       kind: "unequip",
       name: "脱下",
       summary: "脱下身上穿着的一件道具",
-      source: { kind: "innate" },
+      sources: [{ kind: "innate" }],
       maxTargets: 1,
     });
   });
@@ -175,23 +175,29 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
 
     const { actions } = await readActorActions(handle.db, slug, "提灯修士");
     const strike = actions.find((action) => action.kind === "strike");
-    expect(strike?.source).toEqual({
-      kind: "slot",
-      slot: "weapon",
-      slotLabel: "武器",
-      item: "测试重锤",
-    });
+    expect(strike?.sources).toEqual([
+      {
+        kind: "slot",
+        slot: "weapon",
+        slotLabel: "武器",
+        item: "测试重锤",
+        maxTargets: 2,
+      },
+    ]);
     const cleave = actions.find((action) => action.kind === "cleave");
     expect(cleave?.maxTargets).toBe(2);
 
     // 默认可控角色手里是单目标短刃：只有挥击，没有横扫——上限仍是默认的 1。
     const asPlayer = await readActorActions(handle.db, slug);
-    expect(asPlayer.actions.find((action) => action.kind === "strike")?.source).toEqual({
-      kind: "slot",
-      slot: "weapon",
-      slotLabel: "武器",
-      item: "裂齿短刃",
-    });
+    expect(asPlayer.actions.find((action) => action.kind === "strike")?.sources).toEqual([
+      {
+        kind: "slot",
+        slot: "weapon",
+        slotLabel: "武器",
+        item: "裂齿短刃",
+        maxTargets: 1,
+      },
+    ]);
     expect(asPlayer.actions.some((action) => action.kind === "cleave")).toBe(false);
   });
 
@@ -242,16 +248,19 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
 
     const { actions } = await readActorActions(handle.db, slug);
     const use = actions.find((action) => action.kind === "use");
-    expect(use?.source).toEqual({ kind: "held", item: "测试骨哨" });
+    expect(use?.sources).toEqual([{ kind: "held", item: "测试骨哨", maxTargets: 1 }]);
     // 用哪件道具写在来源里，候选只剩「指向谁」——不再重复一遍道具名。
     expect(use).not.toHaveProperty("items");
     // 短刃只提供挥击，没有横扫。
-    expect(actions.find((action) => action.kind === "strike")?.source).toEqual({
-      kind: "slot",
-      slot: "weapon",
-      slotLabel: "武器",
-      item: "裂齿短刃",
-    });
+    expect(actions.find((action) => action.kind === "strike")?.sources).toEqual([
+      {
+        kind: "slot",
+        slot: "weapon",
+        slotLabel: "武器",
+        item: "裂齿短刃",
+        maxTargets: 1,
+      },
+    ]);
     expect(actions.some((action) => action.kind === "cleave")).toBe(false);
   });
 
@@ -289,13 +298,110 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     const slug = await newGame("动作清单·对上", world);
 
     const { actions } = await readActorActions(handle.db, slug);
-    expect(actions.find((action) => action.kind === "fit")?.source).toEqual({
-      kind: "held",
-      item: "测试钥匙",
-    });
+    expect(actions.find((action) => action.kind === "fit")?.sources).toEqual([
+      { kind: "held", item: "测试钥匙", maxTargets: 1 },
+    ]);
 
     // 没有带 fit 道具的角色不会获得这个动作。
     const asMonk = await readActorActions(handle.db, slug, "提灯修士");
     expect(asMonk.actions.some((action) => action.kind === "fit")).toBe(false);
+  });
+
+  it("lists every source when weapon and accessory both grant the same action", async () => {
+    const damageAffix = (key: string, name: string) => [
+      {
+        key,
+        name,
+        mode: "static" as const,
+        content: `${name}造成伤害`,
+        ops: [
+          {
+            kind: "damage" as const,
+            plugin: "affix-flat-damage",
+            version: 1,
+            params: { damageAmount: 1 },
+          },
+        ],
+      },
+    ];
+    const ring = {
+      key: "bone-ring",
+      name: "骨戒",
+      look: "一枚磨白的骨戒。",
+      kind: "accessory" as const,
+      participatesInAppearance: true,
+      count: 1,
+      stats: { damage: 1, block: 0 },
+      actions: ["strike", "cleave"] as const,
+      maxTargets: 3,
+      affixes: {
+        strike: damageAffix("ring-stab", "骨刺"),
+        cleave: damageAffix("ring-sweep", "骨扫"),
+      },
+    };
+    const world = {
+      ...TEST_WORLD,
+      actors: TEST_WORLD.actors.map((actor) =>
+        actor.name === "守烬人"
+          ? {
+              ...actor,
+              equipment: { ...actor.equipment, accessory: "bone-ring" },
+              items: [
+                ...actor.items.map((item) =>
+                  item.key === "cracked-blade"
+                    ? {
+                        ...item,
+                        actions: ["strike", "cleave"] as const,
+                        maxTargets: 2,
+                        affixes: {
+                          ...item.affixes,
+                          cleave: damageAffix("blade-sweep", "刃扫"),
+                        },
+                      }
+                    : item,
+                ),
+                ring,
+              ],
+            }
+          : actor,
+      ),
+    };
+    const slug = await newGame("动作清单·多来源", world);
+    const { actions } = await readActorActions(handle.db, slug);
+    const strike = actions.find((action) => action.kind === "strike");
+    expect(strike?.sources).toEqual([
+      {
+        kind: "slot",
+        slot: "weapon",
+        slotLabel: "武器",
+        item: "裂齿短刃",
+        maxTargets: 2,
+      },
+      {
+        kind: "slot",
+        slot: "accessory",
+        slotLabel: "饰品",
+        item: "骨戒",
+        maxTargets: 3,
+      },
+    ]);
+    const cleave = actions.find((action) => action.kind === "cleave");
+    expect(cleave?.sources).toEqual([
+      {
+        kind: "slot",
+        slot: "weapon",
+        slotLabel: "武器",
+        item: "裂齿短刃",
+        maxTargets: 2,
+      },
+      {
+        kind: "slot",
+        slot: "accessory",
+        slotLabel: "饰品",
+        item: "骨戒",
+        maxTargets: 3,
+      },
+    ]);
+    expect(cleave?.maxTargets).toBe(3);
   });
 });

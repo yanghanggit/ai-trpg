@@ -6,7 +6,6 @@ import type {
   DeclaredActionKind,
   DialogueKind,
   EventActionKind,
-  HeldActionKind,
   InnateActionKind,
   SlotActionKind,
 } from "../kernel/actor-action";
@@ -168,6 +167,7 @@ export const MULTI_TARGET_ACTION_KINDS = ["cleave"] as const satisfies readonly 
 /** 槽位携带者表：没登记的大类不能授予任何槽位动作；持有携带不看这张表。 */
 export const CARRIED_ACTIONS_BY_ITEM_KIND = {
   weapon: SLOT_ACTION_KINDS,
+  accessory: SLOT_ACTION_KINDS,
 } as const satisfies Partial<Record<ItemKind, readonly SlotActionKind[]>>;
 
 export function carriedActionsForKind(kind: ItemKind): readonly SlotActionKind[] {
@@ -231,8 +231,8 @@ export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   wait: "留在原地",
   hide: "隐入暗处，旁人不再被动看见你",
   reveal: "从暗处现身，让同舞台旁人看见你",
-  strike: "用装备的武器攻击同舞台目标",
-  cleave: "用装备的武器同时攻击同舞台的多个目标",
+  strike: "用提供挥击的装备攻击同舞台目标",
+  cleave: "用提供横扫的装备同时攻击同舞台的多个目标",
   brawl: "用身体攻击同舞台目标，不使用武器",
   steal: "从活着的目标身上取物，旁人不察觉",
   examine: "查看同舞台目标随身携带的全部道具，目标与在场者会察觉",
@@ -327,20 +327,19 @@ export const CONCEALMENT_QUIET_LABELS = labelsWhere(
 export const CONCEALMENT_BOUNDARY_SENTENCE = `你在隐匿中：${CONCEALMENT_REVEALING_LABELS}会先现身；${CONCEALMENT_QUIET_LABELS}不会自动现身。`;
 
 /**
- * 角色可用的行动：固有动作 ∪ 槽位携带 ∪ 持有携带；顺序固定，不随合并顺序变化。
+ * 角色可用的行动：固有动作 ∪ 道具授予（槽位携带 ∪ 持有携带）；顺序固定，不随合并顺序变化。
  *
- * 工具列表、提示词里的动作列举、结算前的授权都用这一份结果，避免三处各自算。
+ * 工具列表、提示词里的动作列举、结算前的授权都用这一份能力视图，
+ * 具体由哪件道具授予由 `ActionGrant` 列表回答。
  */
 export function allowedActionKinds(
   innateActions: readonly DeclaredActionKind[],
-  slotCarriedActions: readonly SlotActionKind[] = [],
-  heldActions: readonly HeldActionKind[] = [],
+  grants: readonly { kind: CarriedActionKind }[] = [],
 ): ActionKind[] {
   const available = new Set<ActionKind | EventActionKind>([
     ...ENGINE_ACTION_KINDS,
     ...innateActions,
-    ...slotCarriedActions,
-    ...heldActions,
+    ...grants.map((grant) => grant.kind),
   ]);
   return ACTION_KINDS.filter((kind) => available.has(kind));
 }

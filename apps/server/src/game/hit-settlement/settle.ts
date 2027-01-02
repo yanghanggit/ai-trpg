@@ -180,7 +180,7 @@ export function settleHit(input: HitInput): HitOutcome {
     }
   }
 
-  // `brawl` 恒命中；武器动作看触发表，`use` 只有声明伤害才出命中。
+  // `brawl` 恒命中；`strike` / `cleave` 看触发表，`use` 只有声明伤害才出命中。
   const hit = trigger === undefined ? true : triggerAlwaysHits(trigger) || hasDamageOps;
   const intended = (action === "brawl" ? initiator.stats.damage : 0) + affixDamage;
 

@@ -104,12 +104,14 @@ const targetInput = z.object({
   ...gameAndActor,
   target: targetSeq,
 });
+const strikeInput = targetInput.extend({ item: itemSeqArg.optional() });
 
 /** 横扫一次指多个目标：`--target` 可重复，也可一次给多个。 */
 const targetsInput = z.object({
   ...gameAndActor,
   target: z.array(z.string().trim().min(1)).min(1),
 });
+const cleaveInput = targetsInput.extend({ item: itemSeqArg.optional() });
 
 const pickupInput = z.object({
   ...gameAndActor,
@@ -396,16 +398,25 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-strike",
     group: GROUP,
-    summary: "用 weapon 槽的武器攻击目标",
-    options: [gameOption(), actorOption(), targetOption()],
-    schema: targetInput,
+    summary: "用提供挥击的道具攻击目标",
+    options: [
+      gameOption(),
+      actorOption(),
+      targetOption(),
+      optionalOption("--item <seq>", "可选：用来挥击的道具序号；只有一件提供时省略"),
+    ],
+    schema: strikeInput,
     run: (input, ctx) =>
       ctx.db((db) =>
         submitPlayerAction(
           db,
           input.game,
           input.actor,
-          turnOf({ kind: "strike", target: input.target }),
+          turnOf({
+            kind: "strike",
+            target: input.target,
+            ...(input.item === undefined ? {} : { item: input.item }),
+          }),
           services,
         ),
       ),
@@ -414,20 +425,25 @@ export function registerPlayerCommands(program: Command, ctx: CommandContext): v
   addCommand(program, ctx, {
     name: "player-cleave",
     group: GROUP,
-    summary: "用 weapon 槽的武器同时攻击同舞台的多个目标",
+    summary: "用提供横扫的道具同时攻击同舞台的多个目标",
     options: [
       gameOption(),
       actorOption(),
       requiredOption("--target <actorName|id...>", "目标真名或 id，可重复用或一次给多个"),
+      optionalOption("--item <seq>", "可选：用来横扫的道具序号；只有一件提供时省略"),
     ],
-    schema: targetsInput,
+    schema: cleaveInput,
     run: (input, ctx) =>
       ctx.db((db) =>
         submitPlayerAction(
           db,
           input.game,
           input.actor,
-          turnOf({ kind: "cleave", targets: input.target }),
+          turnOf({
+            kind: "cleave",
+            targets: input.target,
+            ...(input.item === undefined ? {} : { item: input.item }),
+          }),
           services,
         ),
       ),

@@ -65,12 +65,16 @@ export function equippedItems(actor: ItemHolder): EquippedItemState[] {
   return equipped;
 }
 
-/** 穿戴中的道具实际授予给角色的动作，带来源：哪一件、在哪个槽。 */
+/** 一件道具此刻借给角色的一个动作；同一个 kind 可以有多条 grant。 */
 export type ActionGrant = {
-  kind: SlotActionKind;
-  slot: EquipmentSlot;
+  kind: CarriedActionKind;
+  carrier: "slot" | "held";
+  /** `carrier === "slot"` 时填提交该动作的槽位。 */
+  slot?: EquipmentSlot;
   itemId: string;
   itemSeq: number;
+  itemName: string;
+  maxTargets: number;
 };
 
 /** 一件道具能借出的槽位动作：在大类可授予的表内，且声明在 `actions` 里。 */
@@ -86,7 +90,7 @@ export function itemHeldActions(item: Pick<ItemBaseState, "affixes">): HeldActio
   return HELD_ACTION_KINDS.filter((kind) => hasAffixesFor(item, kind));
 }
 
-/** 穿戴中的道具借出槽位动作；大类表外的动作不生效。 */
+/** 穿戴中的道具借出槽位动作；槽位或大类表外的行不授予。 */
 export function carriedActions(actor: ItemHolder): ActionGrant[] {
   const grants: ActionGrant[] = [];
   for (const { slot, item } of equippedItems(actor)) {
@@ -95,7 +99,15 @@ export function carriedActions(actor: ItemHolder): ActionGrant[] {
       continue;
     }
     for (const kind of itemSlotActions(item)) {
-      grants.push({ kind, slot, itemId: item.id, itemSeq: item.seq });
+      grants.push({
+        kind,
+        carrier: "slot",
+        slot,
+        itemId: item.id,
+        itemSeq: item.seq,
+        itemName: item.name,
+        maxTargets: item.maxTargets,
+      });
     }
   }
   return grants;
@@ -103,28 +115,82 @@ export function carriedActions(actor: ItemHolder): ActionGrant[] {
 
 /** 穿戴中的道具提供的动作；槽位索引指向不存在的道具时不授予。 */
 export function equippedItemActions(actor: ItemHolder): SlotActionKind[] {
-  return carriedActions(actor).map((grant) => grant.kind);
+  return carriedActions(actor).flatMap((grant) =>
+    isSlotActionKind(grant.kind) ? [grant.kind] : [],
+  );
 }
 
-/** 持有携带的动作：与槽位无关，来源只有那件道具。 */
-export type HeldActionGrant = {
-  kind: HeldActionKind;
-  itemId: string;
-  itemSeq: number;
-};
-
 /** 持有携带：身上任何声明了 `affixes.use` / `affixes.fit` 的道具都借出 `use` / `fit`，与是否穿在槽里无关。 */
-export function heldActions(actor: ItemHolder): HeldActionGrant[] {
+export function heldActions(actor: ItemHolder): ActionGrant[] {
   return onBodyItems(actor).flatMap((item) =>
-    itemHeldActions(item).map((kind) => ({ kind, itemId: item.id, itemSeq: item.seq })),
+    itemHeldActions(item).map((kind) => ({
+      kind,
+      carrier: "held" as const,
+      itemId: item.id,
+      itemSeq: item.seq,
+      itemName: item.name,
+      maxTargets: 1,
+    })),
   );
 }
 
 export function heldItemActions(actor: ItemHolder): HeldActionKind[] {
-  return heldActions(actor).map((grant) => grant.kind);
+  return heldActions(actor).flatMap((grant) => (isSlotActionKind(grant.kind) ? [] : [grant.kind]));
 }
 
-/** 单件道具能借出的动作，以及此刻是否已经授予；与 carriedActions / heldActions 同源。 */
+/** 角色此刻全部道具授予的动作：槽位携带在前，持有携带在后。 */
+export function actionGrants(actor: ItemHolder): ActionGrant[] {
+  return [...carriedActions(actor), ...heldActions(actor)];
+}
+
+/** 动作授予源的展示写法：槽位 · 道具名（道具序号 N）。 */
+export function describeActionGrant(grant: ActionGrant): string {
+  const slot =
+    grant.carrier === "slot" && grant.slot !== undefined
+      ? `${EQUIPMENT_SLOT_LABELS[grant.slot]} · `
+      : "";
+  return `${slot}${grant.itemName}（道具序号 ${grant.itemSeq}）`;
+}
+
+/** 按动作 kind 取全部授予源；同一 kind 可以有多条。 */
+export function grantsForKind(grants: readonly ActionGrant[], kind: ActionKind): ActionGrant[] {
+  return grants.filter((grant) => grant.kind === kind);
+}
+
+/** 选一个具体来源：指定 itemSeq 时精确匹配；省略时只在唯一来源时成立。 */
+export function selectActionGrant(
+  grants: readonly ActionGrant[],
+  kind: CarriedActionKind,
+  itemSeq: number | undefined,
+  actorName: string,
+): ActionGrant {
+  const candidates = grantsForKind(grants, kind);
+  if (itemSeq !== undefined) {
+    const grant = candidates.find((candidate) => candidate.itemSeq === itemSeq);
+    if (!grant) {
+      throw new GameError("invalid_action", `${actorName}没有由道具序号 ${itemSeq} 提供的 ${kind}`);
+    }
+    return grant;
+  }
+  const [only] = candidates;
+  if (candidates.length === 1 && only !== undefined) {
+    return only;
+  }
+  if (candidates.length === 0) {
+    throw new GameError("invalid_action", `${actorName}没有提供 ${kind} 的道具`);
+  }
+  const choices = candidates
+    .map((candidate) => `${candidate.itemName}（道具序号 ${candidate.itemSeq}）`)
+    .join("、");
+  throw new GameError(
+    "invalid_action",
+    `${actorName}有多件道具提供 ${kind}：${choices}；请用 itemSeq 指定用哪一件`,
+  );
+}
+
+/**
+ * 一件道具借出的动作以及此刻是否已经授予；与 `carriedActions` / `heldActions` 同源。
+ */
 export type ItemAffordance = {
   kind: CarriedActionKind;
   borrowedAs: "slot" | "held";
@@ -152,29 +218,11 @@ export function itemAffordances(
 }
 
 /**
- * 这个槽位动作由哪件道具授予：展示形状与结算侧共用这一条判定。
- *
- * 槽位携带的口径全在 `carriedActions` / `itemSlotActions` 里，这里只按 `kind` 取一条；
- * 非槽位动作（固有、持有携带）查不到。
+ * 一个动作在所有来源里的目标上限最大值；没有来源或没声明时为 1。
+ * 单个动作的实际上限仍按选中的 `ActionGrant.maxTargets` 复核。
  */
-export function grantOf(actor: ItemHolder, kind: ActionKind): ActionGrant | undefined {
-  return carriedActions(actor).find((candidate) => candidate.kind === kind);
-}
-
-/**
- * 一个动作最多能指向几个目标：读授予它的那件道具的 `maxTargets`。
- *
- * 没有槽位授予者（固有动作、`use` / `fit` 这类持有携带）或道具没声明时为 1；
- * 工具形状里的数字只作描述，真正的授权由 `allowedActionKinds` 与结算端复核决定。
- * 持有携带写不进 `actions`，而 `maxTargets` 只对声明了 `actions` 的道具成立，上限恒为 1。
- * 多件道具授予同一动作时取第一件。
- */
-export function actionMaxTargets(actor: ItemHolder, kind: ActionKind): number {
-  const grant = grantOf(actor, kind);
-  if (!grant) {
-    return 1;
-  }
-  return onBodyItems(actor).find((item) => item.id === grant.itemId)?.maxTargets ?? 1;
+export function actionMaxTargets(grants: readonly ActionGrant[], kind: ActionKind): number {
+  return grantsForKind(grants, kind).reduce((max, grant) => Math.max(max, grant.maxTargets), 1);
 }
 
 /**

@@ -402,7 +402,7 @@ describe("mock 目录", () => {
 
     const bare = openActions();
     expect(within(bare).queryByText("武器 · 拾骨钩")).not.toBeInTheDocument();
-    expect(within(bare).queryByText("用装备的武器攻击同舞台目标")).not.toBeInTheDocument();
+    expect(within(bare).queryByText("用提供挥击的装备攻击同舞台目标")).not.toBeInTheDocument();
     expect(within(bare).getByText("留在原地")).toBeInTheDocument();
   });
 

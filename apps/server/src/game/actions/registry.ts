@@ -3,6 +3,7 @@ import type { TraceContext } from "../../var-files/trace";
 import type { ActorTurnContext } from "../agents/actor-turn/context";
 import { GameError } from "../errors";
 import type { HitResult } from "../hit-settlement/types";
+import type { ActionGrant } from "../item-state/slots";
 import type { ActionKind, ActorAction } from "../kernel/actor-action";
 import type { AddressLookup } from "../kernel/addressing/projection";
 import { type SignatureSeq, stageSeqOf } from "../kernel/addressing/refs";
@@ -59,6 +60,8 @@ export type ResolveContext = {
   actorRow: ActorWithStageRow;
   /** 解析期此刻的舞台：位移动作会把它改成目标舞台。 */
   stage: StageRow;
+  /** 本回合开始时的动作授予源快照；同一 kind 可有多条。 */
+  actionGrants: readonly ActionGrant[];
   /** 把引用解析成本舞台内可见角色。 */
   visible: (seq: SignatureSeq) => Promise<ActorRow>;
 };
@@ -287,7 +290,7 @@ export const ACTOR_ACTIONS = {
     // 只有真的造成伤害才需要舞台表达；未命中不留下环境后果。
     needsStage: (result) =>
       (result.outcomes ?? []).some((outcome) => outcome.dealtDamage > 0 || outcome.targetDied),
-    buildTool: (context) => buildStrikeTool(context.targets),
+    buildTool: (context) => buildStrikeTool(context.targets, context.actionGrants),
     parse: parseStrike,
     resolve: async (context, action) =>
       resolveStrike(
@@ -296,6 +299,7 @@ export const ACTOR_ACTIONS = {
         context.actorRow,
         action,
         await context.visible(action.targetSignatureSeq),
+        context.actionGrants,
       ),
     apply: async (context, resolved) =>
       applyStrike(
@@ -316,7 +320,8 @@ export const ACTOR_ACTIONS = {
     // 只有真的造成伤害才需要舞台表达；未命中不留下环境后果。
     needsStage: (result) =>
       (result.outcomes ?? []).some((outcome) => outcome.dealtDamage > 0 || outcome.targetDied),
-    buildTool: (context) => buildCleaveTool(context.targets, context.actionCaps.cleave),
+    buildTool: (context) =>
+      buildCleaveTool(context.targets, context.actionCaps.cleave, context.actionGrants),
     parse: parseCleave,
     resolve: async (context, action) => {
       // 目标逐个解析：每个目标都在当前舞台，且不受本回合位移影响。
@@ -324,7 +329,14 @@ export const ACTOR_ACTIONS = {
       for (const seq of action.targetSignatureSeqs) {
         targets.push(await context.visible(seq));
       }
-      return resolveCleave(context.executor, context.stage, context.actorRow, action, targets);
+      return resolveCleave(
+        context.executor,
+        context.stage,
+        context.actorRow,
+        action,
+        targets,
+        context.actionGrants,
+      );
     },
     apply: async (context, resolved) =>
       applyCleave(
@@ -488,7 +500,14 @@ export const ACTOR_ACTIONS = {
       const target = action.targetSignatureSeq
         ? await context.visible(action.targetSignatureSeq)
         : undefined;
-      return resolveUse(context.executor, context.stage, context.actorRow, action, target);
+      return resolveUse(
+        context.executor,
+        context.stage,
+        context.actorRow,
+        action,
+        context.actionGrants,
+        target,
+      );
     },
     apply: async (context, resolved) =>
       applyUse(
@@ -517,7 +536,7 @@ export const ACTOR_ACTIONS = {
       buildFitTool(context.triggerItems.fit, stageSceneryChoices(context.current.stage)),
     parse: parseFit,
     resolve: async (context, action) =>
-      resolveFit(context.executor, context.stage, context.actorRow, action),
+      resolveFit(context.executor, context.stage, context.actorRow, action, context.actionGrants),
     apply: async (context, resolved) =>
       applyFit(
         context.executor,

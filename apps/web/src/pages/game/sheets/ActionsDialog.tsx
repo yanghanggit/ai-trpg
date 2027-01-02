@@ -1,5 +1,5 @@
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
-import { actionSourceLabel } from "../deck/card";
+import { actionSourcesLabel } from "../deck/card";
 import Dialog from "./Dialog";
 
 /**
@@ -39,7 +39,7 @@ export default function ActionsDialog({
               <div className="actions__head">
                 <span className="actions__name">{action.name}</span>
                 <code className="actions__kind">{action.kind}</code>
-                <span className="actions__source">{actionSourceLabel(action.source)}</span>
+                <span className="actions__source">{actionSourcesLabel(action.sources)}</span>
               </div>
               <p className="actions__summary">{action.summary}</p>
             </li>

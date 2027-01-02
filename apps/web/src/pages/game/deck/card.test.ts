@@ -3,6 +3,8 @@ import { requireActions } from "../../../mock/fixtures/actions";
 import { gameViewFixtures } from "../../../test/gameViews";
 import {
   actionSourceLabel,
+  actionSourcesLabel,
+  actionSourceWithCapLabel,
   cardLabel,
   cardsOf,
   effectCard,
@@ -104,9 +106,30 @@ describe("动作牌", () => {
     if (strike === undefined) {
       throw new Error("fixture 里没有挥击");
     }
-    expect(actionSourceLabel(strike.source)).toBe("武器 · 短刀");
+    const source = strike.sources[0];
+    if (source === undefined) {
+      throw new Error("fixture 里缺少挥击来源");
+    }
+    expect(actionSourceLabel(source)).toBe("武器 · 短刀");
     expect(actionSourceLabel({ kind: "innate" })).toBe("固有");
-    expect(actionSourceLabel({ kind: "held", item: "旧骨哨" })).toBe("随身 · 旧骨哨");
+    expect(actionSourceLabel({ kind: "held", item: "旧骨哨", maxTargets: 1 })).toBe(
+      "随身 · 旧骨哨",
+    );
+    expect(
+      actionSourcesLabel([
+        { kind: "slot", slot: "weapon", slotLabel: "武器", item: "短刀", maxTargets: 1 },
+        { kind: "slot", slot: "accessory", slotLabel: "饰品", item: "骨戒", maxTargets: 3 },
+      ]),
+    ).toBe("武器 · 短刀、饰品 · 骨戒");
+    expect(
+      actionSourceWithCapLabel({
+        kind: "slot",
+        slot: "accessory",
+        slotLabel: "饰品",
+        item: "骨戒",
+        maxTargets: 3,
+      }),
+    ).toBe("饰品 · 骨戒（一次最多 3 个）");
   });
 });
 

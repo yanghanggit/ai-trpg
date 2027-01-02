@@ -61,21 +61,25 @@ export type WaitAction = {
   kind: "wait";
 };
 
-/** 用武器攻击同舞台角色；武器隐式取自 `equipment.weapon`，且必须提供 `strike`。 */
+/** 用一件提供 `strike` 的装备攻击同舞台角色；`itemSeq` 省略时要求恰好一个来源。 */
 export type StrikeAction = {
   kind: "strike";
   targetSignatureSeq: SignatureSeq;
+  /** 来源道具的序号；多件道具都提供挥击时必须指定。 */
+  itemSeq?: ItemSeq;
 };
 
 /**
- * 用武器同时攻击同舞台的多个角色；武器隐式取自 `equipment.weapon`，且必须提供 `cleave`。
+ * 用一件提供 `cleave` 的装备同时攻击同舞台的多个角色；`itemSeq` 省略时要求恰好一个来源。
  *
- * 目标是列表，但动作层不自己定上限：一次能命中几个由武器的 `maxTargets` 决定，
- * 结算端按每把武器静态复核。
+ * 目标是列表，但动作层不自己定上限：一次能命中几个由所选道具的 `maxTargets` 决定，
+ * 结算端按选中道具静态复核。
  */
 export type CleaveAction = {
   kind: "cleave";
   targetSignatureSeqs: SignatureSeq[];
+  /** 来源道具的序号；多件道具都提供横扫时必须指定。 */
+  itemSeq?: ItemSeq;
 };
 
 /** 用身体攻击同舞台角色；不读道具，伤害只来自自身 stats。 */

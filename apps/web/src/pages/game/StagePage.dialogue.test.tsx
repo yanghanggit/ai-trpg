@@ -11,7 +11,7 @@ const dialogueActions = [
     kind: "say" as const,
     name: "说话",
     summary: "对目标公开说话，舞台内所有角色都会听见",
-    source: { kind: "innate" as const },
+    sources: [{ kind: "innate" as const }],
     maxTargets: 1,
     targets: [
       { signatureSeq: 2, label: "收尸人卡尔" },

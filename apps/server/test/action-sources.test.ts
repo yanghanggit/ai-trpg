@@ -9,19 +9,24 @@ import {
   triggerDamageAllowedAt,
   triggerTargetsActor,
 } from "../src/game/actions";
+import { buildCleaveTool, parseCleave } from "../src/game/actions/cleave";
 import { buildFitTool, parseFit } from "../src/game/actions/fit";
+import { buildStrikeTool, parseStrike } from "../src/game/actions/strike";
 import { itemChoiceOf } from "../src/game/item-state/choice";
 import { toItemState } from "../src/game/item-state/project";
 import {
   type ActionGrant,
+  actionGrants,
   actionMaxTargets,
   carriedActions,
   equippedItemActions,
-  grantOf,
+  grantsForKind,
   heldActions,
   heldItemActions,
   itemAffordances,
+  selectActionGrant,
 } from "../src/game/item-state/slots";
+import { signatureSeqOf } from "../src/game/kernel/addressing/refs";
 import { AFFIX_TRIGGER_KINDS, itemsWithTrigger } from "../src/game/kernel/affixes";
 import { actorInnateActions } from "../src/game/world-definition/types";
 import { DEVELOPER_USER } from "../src/identity";
@@ -94,16 +99,27 @@ describe("action sources", () => {
     const actor = { equipment: { weapon: 1 }, items: [blade()] };
     const grants: ActionGrant[] = carriedActions(actor);
     expect(grants).toEqual([
-      { kind: "strike", slot: "weapon", itemId: "item-blade", itemSeq: 1 },
-      { kind: "cleave", slot: "weapon", itemId: "item-blade", itemSeq: 1 },
+      {
+        kind: "strike",
+        carrier: "slot",
+        slot: "weapon",
+        itemId: "item-blade",
+        itemSeq: 1,
+        itemName: "裂齿短刃",
+        maxTargets: 2,
+      },
+      {
+        kind: "cleave",
+        carrier: "slot",
+        slot: "weapon",
+        itemId: "item-blade",
+        itemSeq: 1,
+        itemName: "裂齿短刃",
+        maxTargets: 2,
+      },
     ]);
     expect(equippedItemActions(actor)).toEqual(["strike", "cleave"]);
-    expect(grantOf(actor, "cleave")).toEqual({
-      kind: "cleave",
-      slot: "weapon",
-      itemId: "item-blade",
-      itemSeq: 1,
-    });
+    expect(grantsForKind(grants, "cleave")).toEqual([grants[1]]);
     // 自身信息里的单件道具授予状态与这里同源。
     expect(itemAffordances(actor, blade())).toEqual([
       { kind: "strike", borrowedAs: "slot", active: true },
@@ -114,22 +130,18 @@ describe("action sources", () => {
       { kind: "cleave", borrowedAs: "slot", active: false },
     ]);
     // 标为 active 的动作必须真的在 allowed 里；未穿戴时不能混进 allowed。
-    const allowed = allowedActionKinds([], equippedItemActions(actor), heldItemActions(actor));
+    const allowed = allowedActionKinds([], actionGrants(actor));
     expect(allowed).toEqual(expect.arrayContaining(["strike", "cleave"]));
-    expect(
-      allowedActionKinds(
-        [],
-        equippedItemActions({ equipment: {}, items: [blade()] }),
-        heldItemActions({ equipment: {}, items: [blade()] }),
-      ),
-    ).toEqual(["wait"]);
+    expect(allowedActionKinds([], actionGrants({ equipment: {}, items: [blade()] }))).toEqual([
+      "wait",
+    ]);
     // 上限属于那把武器，不属于动作本身。
-    expect(actionMaxTargets(actor, "cleave")).toBe(2);
-    expect(actionMaxTargets(actor, "strike")).toBe(2);
+    expect(actionMaxTargets(grants, "cleave")).toBe(2);
+    expect(actionMaxTargets(grants, "strike")).toBe(2);
     // 没有携带者时回落到 1（此时也不会授权）。
-    expect(actionMaxTargets({ equipment: {}, items: [] }, "cleave")).toBe(1);
+    expect(actionMaxTargets(actionGrants({ equipment: {}, items: [] }), "cleave")).toBe(1);
     // 固有动作也有一条：上限是「指向几个目标」的通用形状，不属于某个动作名。
-    expect(actionMaxTargets({ equipment: {}, items: [] }, "say")).toBe(1);
+    expect(actionMaxTargets([], "say")).toBe(1);
     // 持有携带不贡献上限：`use` / `fit` 写不进 `actions`，内容校验也就不会让它们带 `maxTargets`。
     const whistle = toItemState({
       id: "item-whistle",
@@ -153,7 +165,77 @@ describe("action sources", () => {
         ],
       },
     });
-    expect(actionMaxTargets({ equipment: {}, items: [whistle] }, "use")).toBe(1);
+    expect(actionMaxTargets(actionGrants({ equipment: {}, items: [whistle] }), "use")).toBe(1);
+  });
+
+  it("keeps every grant when weapon and accessory both provide strike", () => {
+    const accessory = toItemState({
+      id: "item-ring",
+      seq: 2,
+      name: "骨戒",
+      look: "一枚磨白了的骨戒。",
+      kind: "accessory",
+      participatesInAppearance: true,
+      count: 1,
+      stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
+      actions: ["strike", "cleave"],
+      maxTargets: 3,
+    });
+    const actor = { equipment: { weapon: 1, accessory: 2 }, items: [blade(), accessory] };
+    const grants = actionGrants(actor);
+    expect(grantsForKind(grants, "strike").map((grant) => [grant.itemSeq, grant.itemName])).toEqual(
+      [
+        [1, "裂齿短刃"],
+        [2, "骨戒"],
+      ],
+    );
+    expect(
+      grantsForKind(grants, "cleave").map((grant) => [grant.itemSeq, grant.maxTargets]),
+    ).toEqual([
+      [1, 2],
+      [2, 3],
+    ]);
+    expect(allowedActionKinds([], grants)).toEqual(["wait", "strike", "cleave"]);
+    expect(actionMaxTargets(grants, "cleave")).toBe(3);
+    expect(() => selectActionGrant(grants, "strike", undefined, "测试角色")).toThrow(
+      "有多件道具提供 strike",
+    );
+    expect(selectActionGrant(grants, "strike", 2, "测试角色").itemName).toBe("骨戒");
+
+    const targets = [signatureSeqOf(2)];
+    const strikeTool = buildStrikeTool(targets, grants);
+    expect(strikeTool.function.parameters.required).toEqual(["itemSeq", "targetSignatureSeq"]);
+    expect(
+      (strikeTool.function.parameters.properties as Record<string, unknown>).itemSeq,
+    ).toMatchObject({ enum: [1, 2] });
+    expect(
+      (
+        (strikeTool.function.parameters.properties as Record<string, unknown>).itemSeq as {
+          description?: string;
+        }
+      ).description,
+    ).toContain("骨戒（道具序号 2）");
+    expect(strikeTool.function.description).toContain("多件");
+    const cleaveTool = buildCleaveTool(targets, 2, grants);
+    expect(cleaveTool.function.parameters.required).toEqual(["itemSeq", "targets"]);
+    expect(
+      (cleaveTool.function.parameters.properties as Record<string, unknown>).targets,
+    ).toMatchObject({ maxItems: 3 });
+
+    // 单一来源：itemSeq 可省略，描述直接写出来源。
+    const single = buildStrikeTool(targets, grantsForKind(grants, "strike").slice(0, 1));
+    expect(single.function.parameters.required).toEqual(["targetSignatureSeq"]);
+    expect(single.function.description).toContain("武器 · 裂齿短刃（道具序号 1）");
+    expect(parseStrike({ targetSignatureSeq: targets[0], itemSeq: 2 })).toEqual({
+      kind: "strike",
+      targetSignatureSeq: targets[0],
+      itemSeq: 2,
+    });
+    expect(parseCleave({ targets, itemSeq: 2 })).toEqual({
+      kind: "cleave",
+      targetSignatureSeqs: targets,
+      itemSeq: 2,
+    });
   });
 
   it("only grants what the carrier table allows", () => {
@@ -172,8 +254,8 @@ describe("action sources", () => {
     const actor = { equipment: { armor: 2 }, items: [apron] };
     expect(carriedActions(actor)).toEqual([]);
     expect(equippedItemActions(actor)).toEqual([]);
-    expect(grantOf(actor, "cleave")).toBeUndefined();
-    expect(actionMaxTargets(actor, "cleave")).toBe(1);
+    expect(grantsForKind(actionGrants(actor), "cleave")).toEqual([]);
+    expect(actionMaxTargets(actionGrants(actor), "cleave")).toBe(1);
   });
 
   // 双用途武器：既借 strike 又借 use。
@@ -197,20 +279,29 @@ describe("action sources", () => {
 
   it("borrows use from any item that declares it, equipped or not", () => {
     const armed = { equipment: { weapon: 1 }, items: [dual] };
-    expect(heldActions(armed)).toEqual([{ kind: "use", itemId: "item-blade", itemSeq: 1 }]);
+    expect(heldActions(armed)).toEqual([
+      {
+        kind: "use",
+        carrier: "held",
+        itemId: "item-blade",
+        itemSeq: 1,
+        itemName: "裂齿短刃",
+        maxTargets: 1,
+      },
+    ]);
     expect(itemAffordances(armed, dual)).toEqual([
       { kind: "strike", borrowedAs: "slot", active: true },
       { kind: "cleave", borrowedAs: "slot", active: true },
       { kind: "use", borrowedAs: "held", active: true },
     ]);
-    expect(allowedActionKinds([], equippedItemActions(armed), heldItemActions(armed))).toEqual(
+    expect(allowedActionKinds([], actionGrants(armed))).toEqual(
       expect.arrayContaining(["strike", "cleave", "use"]),
     );
     expect(heldItemActions(armed)).toEqual(["use"]);
     expect(equippedItemActions(armed)).toEqual(["strike", "cleave"]);
-    // `use` 是持有携带，不是授予者，也不读 maxTargets。
-    expect(grantOf(armed, "use")).toBeUndefined();
-    expect(actionMaxTargets(armed, "use")).toBe(1);
+    // `use` 是持有携带，不是槽位授予源，也不读道具的 maxTargets。
+    expect(grantsForKind(carriedActions(armed), "use")).toEqual([]);
+    expect(actionMaxTargets(actionGrants(armed), "use")).toBe(1);
 
     const sheathed = { equipment: {}, items: [dual] };
     expect(heldItemActions(sheathed)).toEqual(["use"]);
@@ -225,6 +316,7 @@ describe("action sources", () => {
     // 槽位动作仍只看大类与 actions；fit 与 use 一样由持有词缀借出。
     expect(carriedActionsForKind("special")).toEqual([]);
     expect(carriedActionsForKind("weapon")).toEqual(["strike", "cleave"]);
+    expect(carriedActionsForKind("accessory")).toEqual(["strike", "cleave"]);
 
     const fitAffix = {
       key: "unlock",
@@ -256,7 +348,14 @@ describe("action sources", () => {
     expect(itemsWithTrigger([key], "fit")).toEqual([key]);
     expect(itemsWithTrigger([blade()], "fit")).toEqual([]);
     expect(heldActions({ equipment: {}, items: [key] })).toEqual([
-      { kind: "fit", itemId: "item-key", itemSeq: 3 },
+      {
+        kind: "fit",
+        carrier: "held",
+        itemId: "item-key",
+        itemSeq: 3,
+        itemName: "测试钥匙",
+        maxTargets: 1,
+      },
     ]);
     expect(heldItemActions({ equipment: {}, items: [key] })).toEqual(["fit"]);
     expect(heldItemActions({ equipment: {}, items: [blade()] })).toEqual([]);
@@ -278,10 +377,7 @@ describe("action sources", () => {
 
   it("merges engine, innate, slot and held actions in a fixed order", () => {
     const actor = { equipment: { weapon: 1 }, items: [blade()] };
-    const allowed = allowedActionKinds(
-      ["say", "move", "wait", "brawl"],
-      equippedItemActions(actor),
-    );
+    const allowed = allowedActionKinds(["say", "move", "wait", "brawl"], actionGrants(actor));
     // 顺序由 ACTION_KINDS 决定：strike / cleave 排在 wait 与 brawl 之间。
     expect(allowed).toEqual(["say", "move", "wait", "strike", "cleave", "brawl"]);
     expect(allowedActionKinds(["say", "brawl"])).toEqual(["say", "wait", "brawl"]);
@@ -298,9 +394,14 @@ describe("action sources", () => {
       affixes: { use: [useAffix] },
     });
     const armed = { equipment: { weapon: 1 }, items: [blade(), gateKey] };
-    expect(
-      allowedActionKinds(["say", "brawl"], equippedItemActions(armed), heldItemActions(armed)),
-    ).toEqual(["say", "wait", "strike", "cleave", "brawl", "use"]);
+    expect(allowedActionKinds(["say", "brawl"], actionGrants(armed))).toEqual([
+      "say",
+      "wait",
+      "strike",
+      "cleave",
+      "brawl",
+      "use",
+    ]);
   });
 });
 
