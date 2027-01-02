@@ -12,6 +12,7 @@ import {
   grantOf,
   heldActions,
   heldItemActions,
+  itemAffordances,
 } from "../src/game/item-state/slots";
 import { itemsWithTrigger } from "../src/game/kernel/affixes";
 import { actorInnateActions } from "../src/game/world-definition/types";
@@ -80,6 +81,25 @@ describe("action sources", () => {
       itemId: "item-blade",
       itemSeq: 1,
     });
+    // 自身信息里的单件道具授予状态与这里同源。
+    expect(itemAffordances(actor, blade())).toEqual([
+      { kind: "strike", borrowedAs: "slot", active: true },
+      { kind: "cleave", borrowedAs: "slot", active: true },
+    ]);
+    expect(itemAffordances({ equipment: {}, items: [blade()] }, blade())).toEqual([
+      { kind: "strike", borrowedAs: "slot", active: false },
+      { kind: "cleave", borrowedAs: "slot", active: false },
+    ]);
+    // 标为 active 的动作必须真的在 allowed 里；未穿戴时不能混进 allowed。
+    const allowed = allowedActionKinds([], equippedItemActions(actor), heldItemActions(actor));
+    expect(allowed).toEqual(expect.arrayContaining(["strike", "cleave"]));
+    expect(
+      allowedActionKinds(
+        [],
+        equippedItemActions({ equipment: {}, items: [blade()] }),
+        heldItemActions({ equipment: {}, items: [blade()] }),
+      ),
+    ).toEqual(["wait"]);
     // 上限属于那把武器，不属于动作本身。
     expect(actionMaxTargets(actor, "cleave")).toBe(2);
     expect(actionMaxTargets(actor, "strike")).toBe(2);
@@ -155,6 +175,14 @@ describe("action sources", () => {
   it("borrows use from any item that declares it, equipped or not", () => {
     const armed = { equipment: { weapon: 1 }, items: [dual] };
     expect(heldActions(armed)).toEqual([{ kind: "use", itemId: "item-blade", itemSeq: 1 }]);
+    expect(itemAffordances(armed, dual)).toEqual([
+      { kind: "strike", borrowedAs: "slot", active: true },
+      { kind: "cleave", borrowedAs: "slot", active: true },
+      { kind: "use", borrowedAs: "held", active: true },
+    ]);
+    expect(allowedActionKinds([], equippedItemActions(armed), heldItemActions(armed))).toEqual(
+      expect.arrayContaining(["strike", "cleave", "use"]),
+    );
     expect(heldItemActions(armed)).toEqual(["use"]);
     expect(equippedItemActions(armed)).toEqual(["strike", "cleave"]);
     // `use` 是持有携带，不是授予者，也不读 maxTargets。

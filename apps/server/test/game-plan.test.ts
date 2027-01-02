@@ -548,6 +548,34 @@ describe("read-only descriptions", () => {
           actions: ["strike" as const],
           components: [],
         },
+        {
+          id: "item-3",
+          seq: 4,
+          key: "old-bone-whistle",
+          name: "旧骨哨",
+          look: "磨得发亮。",
+          kind: "special" as const,
+          count: 1,
+          maxTargets: 1,
+          stats: { maxHp: 0, strength: 0, wisdom: 0, agility: 0, damage: 0, block: 0 },
+          affixes: {
+            use: [
+              {
+                key: "blow",
+                name: "吹响",
+                content: "哨声传得很远。",
+                ops: [
+                  {
+                    kind: "observe" as const,
+                    template: [{ ref: "source" as const }, { text: "吹响了它。" }],
+                  },
+                ],
+              },
+            ],
+          },
+          actions: [],
+          components: [],
+        },
       ],
     };
 
@@ -571,21 +599,44 @@ describe("read-only descriptions", () => {
     // 动作写中文名与机制摘要，不把内部 kind 甩给 actor。
     expect(describeItems(actor)).toContain("已可用：挥击——用装备的武器攻击同舞台目标");
     expect(describeItems(actor)).not.toContain("提供 strike");
+    // 观察投影不露词缀文本。
+    expect(describeItems(actor)).not.toContain("[吹响]");
     expect(describeItems({ items: [], equipment: {} })).toBe("道具：无");
-    expect(describeEquipment(actor)).toContain("武器：裂齿短刃");
+    expect(describeEquipment(actor)).toContain("武器：裂齿短刃（道具序号 2）");
     expect(describeSelf(actor)).toContain("外观：披着旧斗篷。");
     expect(describeSelf(actor)).toContain("裂齿短刃（道具序号 2，武器，count 1，已穿戴）");
-    // 自身索引只列名字类；描述、读数与可用动作在三级细节里。
+    expect(describeSelf(actor)).toContain("武器：裂齿短刃（道具序号 2）");
+    // 自身索引只列名字类与借出动作标签；描述、读数与词缀文本在细节里。
+    expect(describeSelf(actor)).toContain("旧骨哨（道具序号 4，特殊道具，count 1）：携带可用 使用");
     expect(describeSelf(actor)).not.toContain("伤害 3");
-    expect(describeSelf(actor)).not.toContain("可用：挥击");
+    expect(describeSelf(actor)).not.toContain("已可用：挥击");
     expect(describeSelf(actor)).not.toContain("外观：刃口崩了三处。");
+    expect(describeSelf(actor)).not.toContain("[裂齿]");
     expect(describeSelf(actor, undefined, ["items"])).toBe(
-      "道具：\n- 裂齿短刃（道具序号 2，武器，count 1，已穿戴）",
+      "道具：\n- 裂齿短刃（道具序号 2，武器，count 1，已穿戴）：已可用 挥击\n- 旧骨哨（道具序号 4，特殊道具，count 1）：携带可用 使用",
     );
     const selfDetail = describeSelfDetail(actor, { itemSeqs: [itemSeqOf(2)], effectNames: [] });
+    expect(selfDetail).toContain("- 裂齿短刃（道具序号 2，武器，count 1，已穿戴）");
     expect(selfDetail).toContain("外观：刃口崩了三处。");
     expect(selfDetail).toContain("伤害 3");
-    expect(selfDetail).toContain("已可用：挥击——用装备的武器攻击同舞台目标");
+    expect(selfDetail).not.toContain("格挡 0");
+    expect(selfDetail).toContain("已可用：挥击");
+    expect(selfDetail).toContain("- [裂齿]造成 6 点伤害");
+    // 细节给道具自己的词缀，不重复动作表里的通用说明。
+    expect(selfDetail).not.toContain("用装备的武器攻击同舞台目标");
+    // 未穿戴时写「装备后可用」；占位符按动用这件道具时的读数渲染。
+    const unwornBlade = describeSelfDetail(
+      { ...actor, equipment: {} },
+      { itemSeqs: [itemSeqOf(2)], effectNames: [] },
+    );
+    expect(unwornBlade).toContain("装备后可用：挥击");
+    expect(unwornBlade).toContain("- [裂齿]造成 6 点伤害");
+    const whistleDetail = describeSelfDetail(actor, {
+      itemSeqs: [itemSeqOf(4)],
+      effectNames: [],
+    });
+    expect(whistleDetail).toContain("携带可用：使用");
+    expect(whistleDetail).toContain("- [吹响]哨声传得很远。");
 
     // 状态效果：数值计进力量，面板只列名字与文本，不重复算第二遍。
     const hungry = {
@@ -601,12 +652,12 @@ describe("read-only descriptions", () => {
     };
     expect(describeStats(hungry)).toContain("力量：2");
     expect(describeStats(hungry)).toContain("伤害：5");
-    // 数值面板只列读数；效果名在自身索引，展开说明在三级细节。
+    // 数值面板只列读数；效果名与时长在自身索引，展开说明在自身细节。
     expect(describeStats(hungry)).not.toContain("状态效果");
-    expect(describeSelf(hungry)).toContain("状态效果：饥饿");
+    expect(describeSelf(hungry)).toContain("状态效果：饥饿（永久）");
     expect(describeSelf(hungry)).not.toContain("力气被抽走");
     expect(describeSelfDetail(hungry, { itemSeqs: [], effectNames: ["饥饿"] })).toContain(
-      "- [饥饿]力气被抽走。",
+      "- [饥饿]力气被抽走。（永久｜属性调整：力量 -1）",
     );
     expect(() => describeSelfDetail(hungry, { itemSeqs: [], effectNames: ["不存在"] })).toThrow(
       "你没有这个状态效果",
@@ -694,8 +745,11 @@ describe("read-only descriptions", () => {
       items: [{ ...blade, description: "刃上有暗槽。" }],
       equipment: {},
     });
-    expect(own).toBe("道具：\n- 双锋长刃（道具序号 1，武器，count 1）");
+    expect(own).toBe("道具：\n- 双锋长刃（道具序号 1，武器，count 1）：装备后可用 挥击、横扫");
     expect(own).not.toContain("描述：刃上有暗槽。");
+    expect(describeOwnItemIndex({ items: [blade], equipment: { weapon: 1 } })).toContain(
+      "已可用 挥击、横扫",
+    );
     const detail = describeItemDetailLine({ ...blade, description: "刃上有暗槽。" }, false);
     expect(detail).toContain("描述：刃上有暗槽。");
     expect(detail).toContain("装备后可用：挥击");

@@ -248,7 +248,7 @@ export async function buildAgentActorPlan(
         [getSelfTool.function.name]: (args) =>
           describeSelf(current.actor, state.world.gameplayRules, parseSelfSections(args)),
         [getSelfDetailTool.function.name]: (args) =>
-          describeSelfDetail(current.actor, parseSelfDetail(args)),
+          describeSelfDetail(current.actor, parseSelfDetail(args), state.world.gameplayRules),
         [getVisitedStagesTool.function.name]: () =>
           describeVisitedStages(state, current.actor.id, current.stage.id),
         [queryTool.function.name]: async (args: Record<string, unknown>) => {

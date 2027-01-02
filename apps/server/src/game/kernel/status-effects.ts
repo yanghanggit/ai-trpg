@@ -1,6 +1,7 @@
 import {
   EFFECT_STAT_KEYS,
   EMPTY_STATS,
+  STAT_LABELS,
   type StatKey,
   type Stats,
   toStats,
@@ -105,7 +106,7 @@ export function effectParticipatesInAppearance(effect: StatusEffect): boolean {
 }
 
 /** 读运行时效果时把缺失/非法的时长按永久处理，老行不会因为没这个字段就卡住推进。 */
-export function statusEffectDuration(effect: StatusEffect): number {
+export function statusEffectDuration(effect: Pick<StatusEffect, "duration">): number {
   const duration = effect.duration;
   return Number.isInteger(duration) && duration >= PERMANENT_STATUS_EFFECT_DURATION
     ? duration
@@ -132,7 +133,52 @@ export function statusEffectSources(
   return total;
 }
 
-/** 单条效果的展示文本；面板与提示词共用。 */
+/** 效果剩余时长的可读文本。 */
+export function describeStatusEffectDuration(effect: Pick<StatusEffect, "duration">): string {
+  const duration = statusEffectDuration(effect);
+  if (duration < 0) {
+    return "永久";
+  }
+  return duration === 0 ? "即将消散" : `剩余 ${duration} 回合`;
+}
+
+function effectStatsText(effect: StatusEffect): string | undefined {
+  const parts = (Object.keys(STAT_LABELS) as StatKey[]).flatMap((key) => {
+    const value = effect.stats[key];
+    if (value === 0) {
+      return [];
+    }
+    return [`${STAT_LABELS[key]} ${value > 0 ? "+" : ""}${value}`];
+  });
+  return parts.length === 0 ? undefined : `属性调整：${parts.join("、")}`;
+}
+
+function effectOpsText(effect: StatusEffect): string | undefined {
+  if (effect.ops === undefined || effect.ops.length === 0) {
+    return undefined;
+  }
+  return effect.ops
+    .map((op) => {
+      const amount = op.kind === "damage" ? op.damageAmount : op.healAmount;
+      return `${STATUS_EFFECT_OP_LABELS[op.kind]} ${amount}`;
+    })
+    .join("、");
+}
+
+/** 单条效果的细节行：名称、内容与声明字段（时长、属性、每回合结算、外观）。 */
 export function describeStatusEffect(effect: StatusEffect): string {
-  return `[${effect.name}]${effect.content}`;
+  const parts = [describeStatusEffectDuration(effect)];
+  const stats = effectStatsText(effect);
+  if (stats !== undefined) {
+    parts.push(stats);
+  }
+  const ops = effectOpsText(effect);
+  if (ops !== undefined) {
+    parts.push(ops);
+  }
+  const appearance = effect.appearance?.trim();
+  if (appearance !== undefined && appearance.length > 0) {
+    parts.push(`外观：${appearance}`);
+  }
+  return `[${effect.name}]${effect.content}（${parts.join("｜")}）`;
 }

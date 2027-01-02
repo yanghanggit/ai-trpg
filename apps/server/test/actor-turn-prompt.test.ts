@@ -109,7 +109,7 @@ describe("actor 任务提示词", () => {
     expect(step1).toContain("环境段只给现场索引与核心读数，够用就不必再查");
     expect(step1).toContain("需要定点细看舞台内角色或道具时用 look_stage");
     expect(step1).toContain("自身信息索引用 get_self");
-    expect(step1).toContain("道具完整行与状态效果说明用 get_self_detail");
+    expect(step1).toContain("道具细节与状态效果说明用 get_self_detail");
     expect(step1).toContain("互不依赖的查询可以放在同一次回复里一并发出");
   });
 

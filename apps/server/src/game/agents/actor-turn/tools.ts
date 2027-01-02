@@ -23,8 +23,8 @@ import { visitedStagesForActor } from "../../actor-state/visit";
 import { GameError } from "../../errors";
 import {
   describeEquipment,
-  describeItemDetailLine,
   describeObservedItemDetail,
+  describeOwnItemDetail,
   describeOwnItemIndex,
 } from "../../item-state/describe";
 import type { ActorState } from "../../kernel/actor-state";
@@ -40,7 +40,11 @@ import {
 } from "../../kernel/addressing/refs";
 import type { GameStateSlice } from "../../kernel/game-state";
 import type { ItemChoice } from "../../kernel/item-state";
-import { describeStatusEffect, STATUS_EFFECT_LABEL } from "../../kernel/status-effects";
+import {
+  describeStatusEffect,
+  describeStatusEffectDuration,
+  STATUS_EFFECT_LABEL,
+} from "../../kernel/status-effects";
 import { isAlive } from "../../lookup";
 import type { RouteQuestion } from "../../route-recall/types";
 import { combatReadoutOf } from "../../values/readout";
@@ -55,7 +59,7 @@ export function buildGetSelfTool(): ToolDefinition {
     function: {
       name: ACTOR_TOOL_NAMES.getSelf,
       description:
-        "查看自身信息的索引：外观、完整数值、存活与隐匿状态、穿戴槽、状态效果名单与全部道具索引（名称、道具序号、种类、数量、已穿戴）。sections 可只取需要的块，省略则全部返回。环境段只给一行核心读数；道具描述与可用动作、状态效果说明用 get_self_detail 查。数值里的力量与敏捷是源属性（含穿戴加成）；伤害与格挡是结算口径的现值：力量换算成伤害，再加上装备的伤害；格挡全部来自穿戴的装备。敏捷只影响回合顺位。这些是结算的读数，不是面板上限。只读。",
+        "查看自身信息的索引：外观、完整数值、存活与隐匿状态、穿戴槽（带道具序号）、状态效果名单（带剩余时长）与全部道具索引（名称、道具序号、种类、数量、已穿戴、可借出的动作）。sections 可只取需要的块，省略则全部返回。环境段只给一行核心读数；道具细节（外观、描述、读数、动作对应的词缀文本）与状态效果说明用 get_self_detail 查。数值里的力量与敏捷是源属性（含穿戴加成）；伤害与格挡是结算口径的现值：力量换算成伤害，再加上装备的伤害；格挡全部来自穿戴的装备。敏捷只影响回合顺位。这些是结算的读数，不是面板上限。只读。",
       parameters: {
         type: "object",
         properties: {
@@ -99,7 +103,7 @@ export function buildGetSelfDetailTool(
     type: "function",
     function: {
       name: ACTOR_TOOL_NAMES.getSelfDetail,
-      description: `查看自身信息的细节：按道具序号展开单件道具的完整行（外观、描述、数值与可用动作），按状态效果名展开效果说明。${available}`,
+      description: `查看自身信息的细节：按道具序号展开单件道具（外观、描述、非零读数、可借出的动作与该动作声明的词缀文本），按状态效果名展开效果说明（时长、属性调整、每回合结算与外观）。${available}`,
       parameters: {
         type: "object",
         properties,
@@ -515,8 +519,10 @@ export function describeSelf(
     blocks.push(describeEquipment(actor));
   }
   if (chosen.has("effects")) {
-    const names = actor.statusEffects.map((effect) => effect.name);
-    blocks.push(`${STATUS_EFFECT_LABEL}：${names.length === 0 ? "无" : names.join("、")}`);
+    const effects = actor.statusEffects.map(
+      (effect) => `${effect.name}（${describeStatusEffectDuration(effect)}）`,
+    );
+    blocks.push(`${STATUS_EFFECT_LABEL}：${effects.length === 0 ? "无" : effects.join("、")}`);
   }
   if (chosen.has("items")) {
     blocks.push(describeOwnItemIndex(actor));
@@ -524,8 +530,12 @@ export function describeSelf(
   return blocks.join("\n");
 }
 
-/** 自身信息细节：展开选中的道具完整行与状态效果说明。 */
-export function describeSelfDetail(actor: ActorState, selection: SelfDetailSelection): string {
+/** 自身信息细节：展开选中的道具词缀与状态效果说明。 */
+export function describeSelfDetail(
+  actor: ActorState,
+  selection: SelfDetailSelection,
+  rules: GameplayRules = GAMEPLAY_RULES,
+): string {
   if (selection.itemSeqs.length === 0 && selection.effectNames.length === 0) {
     if (actor.items.length === 0 && actor.statusEffects.length === 0) {
       return "你身上没有可展开的道具，也没有状态效果。";
@@ -542,8 +552,7 @@ export function describeSelfDetail(actor: ActorState, selection: SelfDetailSelec
       if (item === undefined) {
         throw new GameError("invalid_action", `道具不在你身上: ${seq}`);
       }
-      const worn = Object.values(actor.equipment).some((equipped) => equipped === seq);
-      return describeItemDetailLine(item, worn);
+      return describeOwnItemDetail(actor, item, rules);
     });
     sections.push(`# 道具细节\n${lines.join("\n")}`);
   }

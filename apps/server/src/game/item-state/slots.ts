@@ -1,6 +1,11 @@
 import { carriedActionsForKind, HELD_ACTION_KINDS, isSlotActionKind } from "../actions";
 import { GameError } from "../errors";
-import type { ActionKind, HeldActionKind, SlotActionKind } from "../kernel/actor-action";
+import type {
+  ActionKind,
+  CarriedActionKind,
+  HeldActionKind,
+  SlotActionKind,
+} from "../kernel/actor-action";
 import type { ActorState } from "../kernel/actor-state";
 import { hasAffixesFor } from "../kernel/affixes";
 import {
@@ -117,6 +122,33 @@ export function heldActions(actor: ItemHolder): HeldActionGrant[] {
 
 export function heldItemActions(actor: ItemHolder): HeldActionKind[] {
   return heldActions(actor).map((grant) => grant.kind);
+}
+
+/** 单件道具能借出的动作，以及此刻是否已经授予；与 carriedActions / heldActions 同源。 */
+export type ItemAffordance = {
+  kind: CarriedActionKind;
+  borrowedAs: "slot" | "held";
+  active: boolean;
+};
+
+export function itemAffordances(
+  actor: ItemHolder,
+  item: Pick<ItemBaseState, "seq" | "kind" | "actions" | "affixes">,
+): ItemAffordance[] {
+  const slotGrants = carriedActions(actor).filter((grant) => grant.itemSeq === item.seq);
+  const heldGrants = heldActions(actor).filter((grant) => grant.itemSeq === item.seq);
+  return [
+    ...itemSlotActions(item).map((kind) => ({
+      kind,
+      borrowedAs: "slot" as const,
+      active: slotGrants.some((grant) => grant.kind === kind),
+    })),
+    ...itemHeldActions(item).map((kind) => ({
+      kind,
+      borrowedAs: "held" as const,
+      active: heldGrants.some((grant) => grant.kind === kind),
+    })),
+  ];
 }
 
 /**

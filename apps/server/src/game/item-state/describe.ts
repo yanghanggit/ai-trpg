@@ -1,18 +1,29 @@
 /**
  * 道具与穿戴的文本投影：同一份状态，给模型看的样子。
  *
- * 只做投影：不查库、不裁决。同一件道具会在自己、旁人、舞台区域与尸体掉落道具的投影里读到，
- * 渲染只留这一份，免得各处说法不一致。
+ * 只做投影：不查库、不裁决。旁人、舞台区域与尸体掉落只展示基础行，不露词缀文本；
+ * 自己的道具索引带借出动作，细节再展开词缀。
  */
 
+import { GAMEPLAY_RULES } from "@ai-trpg/engine/rule-slots";
+import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import { ACTION_NAMES, ACTION_SUMMARIES, MULTI_TARGET_ACTION_KINDS } from "../actions";
 import type { CarriedActionKind } from "../kernel/actor-action";
 import type { ActorState } from "../kernel/actor-state";
+import { renderAffixContent } from "../kernel/affix-content";
+import { affixesFor, affixMode } from "../kernel/affixes";
 import { EQUIPMENT_SLOT_LABELS, EQUIPMENT_SLOTS, ITEM_KIND_LABELS } from "../kernel/item-kinds";
 import type { ItemState } from "../kernel/item-state";
+import { combatReadoutOf } from "../values/readout";
 import { participatesInAppearance } from "./project";
-import { itemHeldActions, itemSlotActions } from "./slots";
+import {
+  equippedSlotOf,
+  type ItemAffordance,
+  itemAffordances,
+  itemHeldActions,
+  itemSlotActions,
+} from "./slots";
 
 /** 道具文本投影：外观必写，特殊描述可选；清单、查看与详情共用这一份。 */
 export function describeItemText(item: Pick<ItemState, "look" | "description">): string {
@@ -113,18 +124,85 @@ export function describeItems(actor: Pick<ActorState, "items" | "equipment">): s
   return describeItemList("道具", actor.items, actor.equipment);
 }
 
-/** 自己道具的索引清单：名字类信息。 */
+/** 道具能借出的动作标签（索引用）：说明装备后/携带才能用，不写词缀文本。 */
+function describeAffordanceTags(affordances: readonly ItemAffordance[]): string[] {
+  const tags: string[] = [];
+  const slotActive = affordances
+    .filter((affordance) => affordance.borrowedAs === "slot" && affordance.active)
+    .map((affordance) => ACTION_NAMES[affordance.kind]);
+  const slotInactive = affordances
+    .filter((affordance) => affordance.borrowedAs === "slot" && !affordance.active)
+    .map((affordance) => ACTION_NAMES[affordance.kind]);
+  if (slotActive.length > 0) {
+    tags.push(`已可用 ${slotActive.join("、")}`);
+  }
+  if (slotInactive.length > 0) {
+    tags.push(`装备后可用 ${slotInactive.join("、")}`);
+  }
+  const held = affordances
+    .filter((affordance) => affordance.borrowedAs === "held")
+    .map((affordance) => ACTION_NAMES[affordance.kind]);
+  if (held.length > 0) {
+    tags.push(`携带可用 ${held.join("、")}`);
+  }
+  return tags;
+}
+
+/** 自己道具的索引清单：名字类信息加借出动作标签。 */
 export function describeOwnItemIndex(actor: Pick<ActorState, "items" | "equipment">): string {
   if (actor.items.length === 0) {
     return "道具：无";
   }
-  const lines = actor.items.map((item) =>
-    describeItemIndexOwn(
-      item,
-      Object.values(actor.equipment).some((seq) => seq === item.seq),
-    ),
-  );
+  const lines = actor.items.map((item) => {
+    const worn = equippedSlotOf(actor.equipment, item.seq) !== undefined;
+    const tags = describeAffordanceTags(itemAffordances(actor, item));
+    const suffix = tags.length === 0 ? "" : `：${tags.join("；")}`;
+    return `${describeItemIndexOwn(item, worn)}${suffix}`;
+  });
   return `道具：\n${lines.join("\n")}`;
+}
+
+function describeItemOwnStats(item: ItemState): string | undefined {
+  const parts: string[] = [];
+  if (item.stats.damage > 0) {
+    parts.push(`${STAT_LABELS.damage} ${item.stats.damage}`);
+  }
+  if (item.stats.block > 0) {
+    parts.push(`${STAT_LABELS.block} ${item.stats.block}`);
+  }
+  return parts.length === 0 ? undefined : parts.join("，");
+}
+
+/** 自己道具的细节：基础行、非零读数、借出动作及该动作声明的词缀文本。 */
+export function describeOwnItemDetail(
+  actor: ActorState,
+  item: ItemState,
+  rules: GameplayRules = GAMEPLAY_RULES,
+): string {
+  const wornNote = equippedSlotOf(actor.equipment, item.seq) === undefined ? "" : "，已穿戴";
+  const lines = [
+    `- ${item.name}（道具序号 ${item.seq}，${ITEM_KIND_LABELS[item.kind]}，count ${item.count}${wornNote}）`,
+    `  ${describeItemText(item)}`,
+  ];
+  const stats = describeItemOwnStats(item);
+  if (stats !== undefined) {
+    lines.push(`  ${stats}`);
+  }
+  // 占位符按结算读数渲染：动用这件道具时的出手者读数。
+  const readout = combatReadoutOf(actor, rules, { mode: "armed", instrument: item }).stats;
+  for (const affordance of itemAffordances(actor, item)) {
+    const prefix =
+      affordance.borrowedAs === "held" ? "携带可用" : affordance.active ? "已可用" : "装备后可用";
+    lines.push(`  ${prefix}：${ACTION_NAMES[affordance.kind]}`);
+    for (const affix of affixesFor(item, affordance.kind)) {
+      const content =
+        affixMode(affix) === "agent"
+          ? affix.content
+          : renderAffixContent({ stats: readout, item, affix, rules });
+      lines.push(`    - [${affix.name}]${content}`);
+    }
+  }
+  return lines.join("\n");
 }
 
 /** 尸体掉落道具的观察投影：空清单返回空串，非空块整体缩进，挂在尸体行下。 */
@@ -155,7 +233,8 @@ export function describeEquipment(actor: Pick<ActorState, "equipment" | "items">
       return [];
     }
     const item = bySeq.get(seq);
-    return [`- ${EQUIPMENT_SLOT_LABELS[slot]}：${item?.name ?? `道具 ${seq}`}`];
+    const label = item === undefined ? `道具 ${seq}` : `${item.name}（道具序号 ${seq}）`;
+    return [`- ${EQUIPMENT_SLOT_LABELS[slot]}：${label}`];
   });
   return lines.length === 0 ? "穿戴：无" : `穿戴：\n${lines.join("\n")}`;
 }

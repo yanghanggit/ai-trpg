@@ -1,12 +1,11 @@
 import { evaluateAffixPlugin } from "@ai-trpg/engine/affixes/engine";
 import type { AffixActorFacts, AffixPluginContext } from "@ai-trpg/engine/affixes/types";
-import { itemDamageOf, mitigateDamage } from "@ai-trpg/engine/rule-slots";
-import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
+import { mitigateDamage } from "@ai-trpg/engine/rule-slots";
 import { type Stats, toStats } from "@ai-trpg/engine/stats";
 import { GameError } from "../errors";
+import { renderAffixContent } from "../kernel/affix-content";
 import {
   type Affix,
-  type AffixStatRef,
   type AffixTriggerKind,
   observationTemplateAudience,
   staticAffixes,
@@ -37,16 +36,6 @@ type StaticContext = {
   affix: Affix;
 };
 
-function statValue(context: StaticContext, ref: AffixStatRef, rules: GameplayRules): number {
-  if (ref === "actor.damage") {
-    return context.stats.damage;
-  }
-  if (ref === "item.damage") {
-    return itemDamageOf(context.item.stats, rules.itemDamage);
-  }
-  return toStats(context.affix.stats).damage;
-}
-
 function actorFacts(snapshot: HitActorSnapshot): AffixActorFacts {
   return {
     stats: snapshot.stats,
@@ -54,20 +43,6 @@ function actorFacts(snapshot: HitActorSnapshot): AffixActorFacts {
     concealed: snapshot.concealed,
     deathDeclared: snapshot.deathDeclared,
   };
-}
-
-/** `{{actor.damage}}` / `{{item.damage}}` / `{{affix.damage}}` / `{{item.name}}`；未知引用属于内容错误。 */
-function renderContent(context: StaticContext, content: string, rules: GameplayRules): string {
-  return content.replace(/\{\{([^}]+)\}\}/g, (_match, token: string) => {
-    const key = token.trim();
-    if (key === "item.name") {
-      return context.item.name;
-    }
-    if (key === "actor.damage" || key === "item.damage" || key === "affix.damage") {
-      return String(statValue(context, key as AffixStatRef, rules));
-    }
-    throw new GameError("invalid_state", `词缀文本引用了未知属性: ${key}`);
-  });
 }
 
 /** 减防、截断、派生效果：所有伤害路径共用的收尾，减伤只在这一次发生。 */
@@ -161,7 +136,12 @@ export function settleHit(input: HitInput): HitOutcome {
       ...pluginBase,
       affix: { stats: toStats(affix.stats) },
     };
-    const line = `[${affix.name}]${renderContent(contextForAffix, affix.content, rules.switches)}`;
+    const line = `[${affix.name}]${renderAffixContent({
+      stats: contextForAffix.stats,
+      item: contextForAffix.item,
+      affix,
+      rules: rules.switches,
+    })}`;
     let active = false;
     let hasDamage = false;
     for (const op of affix.ops ?? []) {

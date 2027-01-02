@@ -10,6 +10,7 @@ import {
   describeStats,
 } from "../src/game/agents/actor-turn/tools";
 import { createGame } from "../src/game/create-game";
+import { toStatusEffect } from "../src/game/kernel/status-effects";
 import { effectiveSourcesOf } from "../src/game/values/effective";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
@@ -78,11 +79,31 @@ describe.skipIf(!testDatabaseUrl)("status effects", () => {
     expect(describeStats(keeper)).toContain("力量：4");
     expect(describeStats(keeper)).toContain("伤害：7");
     expect(describeStats(keeper)).not.toContain("状态效果");
-    // 效果名在自身索引，展开说明在三级细节。
-    expect(describeSelf(keeper)).toContain("状态效果：饥饿");
+    // 自身索引只给效果名与时长；完整说明在自身细节里。
+    expect(describeSelf(keeper)).toContain("状态效果：饥饿（永久）");
     expect(describeSelf(keeper)).not.toContain("力气被抽走");
     expect(describeSelfDetail(keeper, { itemSeqs: [], effectNames: ["饥饿"] })).toContain(
-      "- [饥饿]力气被抽走。",
+      "- [饥饿]力气被抽走。（永久｜属性调整：力量 -2）",
+    );
+
+    // 有期限、每回合结算与外观的效果：两层各给应有的事实。
+    const burning = {
+      ...keeper,
+      statusEffects: [
+        toStatusEffect({
+          key: "burn",
+          name: "灼烧",
+          content: "皮肉发烫。",
+          duration: 2,
+          stats: { strength: -1 },
+          ops: [{ kind: "damage", damageAmount: 1 }],
+          appearance: "皮肉焦红。",
+        }),
+      ],
+    };
+    expect(describeSelf(burning)).toContain("状态效果：灼烧（剩余 2 回合）");
+    expect(describeSelfDetail(burning, { itemSeqs: [], effectNames: ["灼烧"] })).toContain(
+      "- [灼烧]皮肉发烫。（剩余 2 回合｜属性调整：力量 -1｜每回合伤害 1｜外观：皮肉焦红。）",
     );
   });
 });
