@@ -33,6 +33,7 @@ import {
   type ItemSeq,
   parseItemSeq,
   parseSignatureName,
+  parseSignatureNote,
   parseSignatureSeq,
   type SignatureSeq,
   UNNAMED_STAGE_LABEL,
@@ -387,7 +388,8 @@ export function parseSelfSections(args: Record<string, unknown>): readonly SelfS
 /**
  * 记下一个签名的当前名字。
  *
- * 名字是观察者的认知，不要求是真名；同一个目标序号再次调用会覆盖旧名字。
+ * 名字是观察者的认知，不要求是真名；同一个目标序号再次调用会覆盖旧名字与旧注释。
+ * 注释是你自己的备注（凭什么对上号），只用于以后回想；不写就清空。
  * 它只改自己的记忆，不产生公共事件，也不占行动名额。
  */
 export function buildRecognizeIdentityTool(targetSeqs: readonly SignatureSeq[]): ToolDefinition {
@@ -395,9 +397,9 @@ export function buildRecognizeIdentityTool(targetSeqs: readonly SignatureSeq[]):
     type: "function",
     function: {
       name: ACTOR_TOOL_NAMES.recognizeIdentity,
-      description: `把某个目标序号记成你认得的名字。
+      description: `把某个目标序号记成你认得的名字，可以顺手写一句注释备查。
 
-同一个目标序号再次记录会覆盖旧名字。它只写进你自己的记忆。
+同一个目标序号再次记录会覆盖旧名字与旧注释。它只写进你自己的记忆。
 目标序号只能取自你此刻看到的名单，不要凭印象或猜想去写。`,
       parameters: {
         type: "object",
@@ -410,6 +412,11 @@ export function buildRecognizeIdentityTool(targetSeqs: readonly SignatureSeq[]):
           name: {
             type: "string",
             description: "你想怎么称呼对方；用一小段，不必是真名",
+          },
+          note: {
+            type: "string",
+            description:
+              "可选注释：你凭什么把这个人对上号（自称、长相、听谁提过、你的猜测）；不写或写空会清空旧注释",
           },
         },
         required: ["targetSignatureSeq", "name"],
@@ -460,6 +467,7 @@ export function parseRecallRoute(args: Record<string, unknown>): RouteQuestion {
 export function parseRecognizeIdentity(args: Record<string, unknown>): {
   targetSignatureSeq: SignatureSeq;
   name: string;
+  note: string;
 } {
   return {
     targetSignatureSeq: parseSignatureSeq(
@@ -467,6 +475,7 @@ export function parseRecognizeIdentity(args: Record<string, unknown>): {
       `${ACTOR_TOOL_NAMES.recognizeIdentity} 的 targetSignatureSeq`,
     ),
     name: parseSignatureName(args.name),
+    note: parseSignatureNote(args.note),
   };
 }
 

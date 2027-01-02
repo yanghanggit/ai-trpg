@@ -286,6 +286,7 @@ export const gameViewFixtures = {
     names: [
       {
         name: "收尸人卡尔",
+        note: "",
         signatureSeq: 2,
         form: "人类:瘦高，左眼被蜡封住",
         source: "content",
@@ -293,6 +294,7 @@ export const gameViewFixtures = {
       },
       {
         name: "塔下那个人",
+        note: "披着粗布围裙，说话带石灰味",
         signatureSeq: 8,
         form: "人类:浸过石灰的粗布围裙",
         source: "self",

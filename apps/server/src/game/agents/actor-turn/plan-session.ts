@@ -65,7 +65,7 @@ export function describePlanProgress(plan: ActorPlan | null): string {
 export type TurnPlanSession = {
   /** 暂存一个行动；超过每回合上限或跨动作段类别直接拒绝。 */
   addAction(action: ActorAction): void;
-  /** 记下一个称呼；同一个目标序号重复记时覆盖前一次。 */
+  /** 记下一个称呼；同一个目标序号重复记时覆盖前一次（名字与注释一起覆盖）。 */
   addIdentity(binding: IdentityBinding): "added" | "updated";
   readonly identities: readonly IdentityBinding[];
   /** 记下一条路线问题；同一条问题只记一次，返回是否真的记下。 */
@@ -139,6 +139,7 @@ export function createPlanSession(): TurnPlanSession {
       );
       if (known) {
         known.name = binding.name;
+        known.note = binding.note;
         snapshot();
         return "updated";
       }

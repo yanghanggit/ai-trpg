@@ -57,3 +57,24 @@ export function parseSignatureName(raw: unknown): string {
   }
   return name;
 }
+
+/** 称呼注释的长度上限，按 Unicode 码点计。 */
+export const SIGNATURE_NOTE_MAX_CHARS = 200;
+
+/** 解析称呼注释：省略当空串；只拦非字符串、控制字符与超长。 */
+export function parseSignatureNote(raw: unknown): string {
+  if (raw === undefined || raw === null) {
+    return "";
+  }
+  if (typeof raw !== "string") {
+    throw new GameError("invalid_action", "note 必须是字符串");
+  }
+  const note = raw.trim();
+  if (/\p{Cc}/u.test(note)) {
+    throw new GameError("invalid_action", "note 不能包含控制字符");
+  }
+  if ([...note].length > SIGNATURE_NOTE_MAX_CHARS) {
+    throw new GameError("invalid_action", `note 不能超过 ${SIGNATURE_NOTE_MAX_CHARS} 字`);
+  }
+  return note;
+}

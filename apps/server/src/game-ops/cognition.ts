@@ -9,10 +9,12 @@ import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";
 import {
   parseSignatureName,
+  parseSignatureNote,
   type SignatureSeq,
   signatureSeqOf,
 } from "../game/kernel/addressing/refs";
 import type { RouteFailure, RouteQuery } from "../game/kernel/plan/actor";
+import { identityCognitionText } from "../game/kernel/signature-name";
 import { isAlive, resolveSignatureBySeqInWorld } from "../game/lookup";
 import { MEMORY_KINDS } from "../game/memory/kinds";
 import { appendMemoryMessages, loadAgentMemory } from "../game/memory/store";
@@ -138,7 +140,10 @@ export async function submitIdentityCognition(
   checkCognitionLimit(request.identities.length);
   const { state, actorId, gameId } = await resolveCognitionActor(db, gameRef, actorRef);
   const actor = findActorByRef(state, actorRef);
-  const bindings = new Map<SignatureSeq, { targetSignatureSeq: SignatureSeq; name: string }>();
+  const bindings = new Map<
+    SignatureSeq,
+    { targetSignatureSeq: SignatureSeq; name: string; note: string }
+  >();
   for (const item of request.identities) {
     const targetSignatureSeq =
       item.targetSignatureSeq !== undefined
@@ -146,12 +151,14 @@ export async function submitIdentityCognition(
         : signatureSeqOf(findActorByRef(state, item.target ?? "").signature.seq);
     const target = findActorBySignatureSeq(state, targetSignatureSeq).actor;
     const name = parseSignatureName(item.name);
+    const note = parseSignatureNote(item.note);
     if (target.id === actor.id) {
       throw new GameError("invalid_action", "不能给自己起名");
     }
     bindings.set(targetSignatureSeq, {
       targetSignatureSeq,
       name,
+      note,
     });
   }
 
@@ -181,12 +188,13 @@ export async function submitIdentityCognition(
           observerActorId: context.actorRow.actor.id,
           signatureId: view.signature.id,
           name: binding.name,
+          note: binding.note,
           source: "self",
           learnedStageId: context.actorRow.stage.id,
         },
         context.now,
       );
-      const text = `你把目标序号 ${binding.targetSignatureSeq} 记作「${binding.name}」。`;
+      const text = identityCognitionText(binding);
       pending.push({
         type: "human",
         content: `# 认知\n${text}`,

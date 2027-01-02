@@ -6,6 +6,8 @@ export type IdentityBinding = {
   targetSignatureSeq: SignatureSeq;
   /** 观察者当前想怎么称呼这个签名；不必是真名。 */
   name: string;
+  /** 观察者自己写的注释；空串表示不写（重新记录时缺省即清空旧注释）。 */
+  note: string;
 };
 
 /** 回忆路线：端点 id 由引擎解析后写入；结论只进自己的记忆。 */

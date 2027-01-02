@@ -91,6 +91,7 @@ export async function getActorView(
       return [
         {
           name: row.name,
+          note: row.note,
           signatureSeq: signatureSeqOf(subject.actor.signature.seq),
           form: subject.actor.signature.form,
           source: row.source,

@@ -123,6 +123,7 @@ describe.skipIf(!testDatabaseUrl)("actor view", () => {
       expect.arrayContaining([
         {
           name: "缄默抄经人",
+          note: "",
           signatureSeq: expect.any(Number),
           form: expect.stringContaining("人类"),
           source: "content",

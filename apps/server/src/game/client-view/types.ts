@@ -182,6 +182,8 @@ export type ViewerStage = {
 export type ViewerName = {
   /** 我叫他什么。 */
   name: string;
+  /** 我自己写的注释：凭什么把他对上号；空串表示没写。 */
+  note: string;
   /** 签名序号；不随称呼变。 */
   signatureSeq: number;
   /** 该签名的稳定形态，`种族:描述`。 */

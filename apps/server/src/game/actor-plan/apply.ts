@@ -15,6 +15,7 @@ import type { AddressLookup } from "../kernel/addressing/projection";
 import type { AffixFollowUp } from "../kernel/affixes";
 import type { DeathTrigger } from "../kernel/death";
 import type { ActorPlan } from "../kernel/plan/actor";
+import { identityCognitionText } from "../kernel/signature-name";
 import { isAlive } from "../lookup";
 import { MEMORY_KINDS } from "../memory/kinds";
 import {
@@ -448,13 +449,14 @@ async function runActorPlanTransaction(
           observerActorId: actorRow.actor.id,
           signatureId: identity.signatureId,
           name: identity.name,
+          note: identity.note,
           source: "self",
           learnedStageId: actorRow.stage.id,
         },
         now,
       );
       pendingMemory.push({
-        content: `# 认知\n你把目标序号 ${identity.targetSignatureSeq} 记作「${identity.name}」。`,
+        content: `# 认知\n${identityCognitionText(identity)}`,
         metadata: { kind: MEMORY_KINDS.identityUpdate },
       });
     }

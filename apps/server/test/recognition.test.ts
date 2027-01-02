@@ -17,10 +17,13 @@ import {
 } from "../src/game/agents/actor-turn/tools";
 import { runAgentTurn } from "../src/game/agents/actor-turn/turn";
 import { formatForm } from "../src/game/agents/appearance/form";
+import { getActorView } from "../src/game/client-view/actor";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { addressLookupFor, refOf } from "../src/game/kernel/addressing/projection";
 import {
+  parseSignatureNote,
+  SIGNATURE_NOTE_MAX_CHARS,
   signatureSeqOf,
   stageSeqOf,
   UNNAMED_ACTOR_LABEL,
@@ -97,12 +100,13 @@ function toolCall(name: string, args: Record<string, unknown>) {
   };
 }
 
-/** 只做一件事：把某个指代记成名字，然后提交。 */
+/** 只做一件事：把某个指代记成名字（可带注释），然后提交。 */
 class RecognizeService implements ChatCompletionService {
   calls = 0;
   constructor(
     private readonly targetSignatureSeq: number,
     private readonly name = "新来者",
+    private readonly note?: string,
   ) {}
 
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
@@ -111,6 +115,7 @@ class RecognizeService implements ChatCompletionService {
       toolCall("recognize_identity", {
         targetSignatureSeq: this.targetSignatureSeq,
         name: this.name,
+        ...(this.note === undefined ? {} : { note: this.note }),
       }),
       toolCall("finish_turn", {}),
     ];
@@ -122,6 +127,29 @@ class RecognizeService implements ChatCompletionService {
     });
   }
 }
+
+describe("recognize_identity 的 note", () => {
+  it("把省略与空白当空串，超长与控制字符拒绝", () => {
+    expect(parseSignatureNote(undefined)).toBe("");
+    expect(parseSignatureNote("")).toBe("");
+    expect(parseSignatureNote("  自称提灯人  ")).toBe("自称提灯人");
+    expect(parseSignatureNote("a".repeat(SIGNATURE_NOTE_MAX_CHARS))).toHaveLength(
+      SIGNATURE_NOTE_MAX_CHARS,
+    );
+    expect(() => parseSignatureNote("a".repeat(SIGNATURE_NOTE_MAX_CHARS + 1))).toThrow(
+      /note 不能超过/,
+    );
+    expect(() => parseSignatureNote("第一行\n第二行")).toThrow(/控制字符/);
+    expect(() => parseSignatureNote(42)).toThrow(/note 必须是字符串/);
+  });
+
+  it("parseRecognizeIdentity 透传 note", () => {
+    expect(parseRecognizeIdentity({ targetSignatureSeq: 3, name: "提灯人" }).note).toBe("");
+    expect(
+      parseRecognizeIdentity({ targetSignatureSeq: 3, name: "提灯人", note: " 自称提灯人 " }).note,
+    ).toBe("自称提灯人");
+  });
+});
 
 async function actorByName(slug: string, handle: DatabaseHandle, name: string) {
   const state = await getGameState(handle.db, slug);
@@ -515,6 +543,102 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     expect(promptAfter).not.toContain("用 recognize_identity 把它记成");
   });
 
+  it("records an optional note and reads it back in memory and the actor view", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "称呼注释测试局",
+      world: RECOGNITION_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "新来者");
+    await playerTurn(handle.db, created.game.slug, "新来者", { kind: "move", to: "灰烬门廊" });
+    const { actor: nameless } = await actorByName(created.game.slug, handle, "新来者");
+
+    const service = new RecognizeService(
+      nameless.signature.seq,
+      "粗布人",
+      "裹着半幅粗布，说话发颤",
+    );
+    const turn = await runAgentTurn(handle.db, created.game.slug, "守烬人", service);
+    expect(turn.ok).toBe(true);
+
+    const after = await getGameState(handle.db, created.game.slug);
+    const odric = after.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((candidate) => candidate.name === "守烬人");
+    if (!odric) {
+      throw new Error("缺少守烬人");
+    }
+    expect(
+      after.signatureNames.find(
+        (row) => row.observerActorId === odric.id && row.signatureId === nameless.signature.id,
+      ),
+    ).toMatchObject({ name: "粗布人", note: "裹着半幅粗布，说话发颤", source: "self" });
+
+    // 记忆里的称呼认知带上注释，下一回合能读回。
+    const memories = await getGameMemories(handle.db, created.game.id);
+    const identityNote = (memories.find((memory) => memory.name === "守烬人")?.messages ?? [])
+      .map((message) => message.content)
+      .find((content) => content.includes("记作「粗布人」"));
+    expect(identityNote).toContain("（注释：裹着半幅粗布，说话发颤）");
+
+    // 观看者投影把注释带给称呼面板。
+    const view = await getActorView(handle.db, created.game.slug, "守烬人");
+    expect(view.names.find((entry) => entry.signatureSeq === nameless.signature.seq)).toMatchObject(
+      { name: "粗布人", note: "裹着半幅粗布，说话发颤" },
+    );
+
+    // 再次记录同一个目标却不写注释：名字与注释一起被覆盖，旧注释清空。
+    const renamed = await applyActorPlan(
+      handle.db,
+      created.game.id,
+      odric.id,
+      {
+        actions: [],
+        identities: [
+          {
+            targetSignatureSeq: signatureSeqOf(nameless.signature.seq),
+            name: "灰衣人",
+            note: "",
+          },
+        ],
+      },
+      true,
+    );
+    expect(renamed.ok).toBe(true);
+    const cleared = await getGameState(handle.db, created.game.slug);
+    expect(
+      cleared.signatureNames.find(
+        (row) => row.observerActorId === odric.id && row.signatureId === nameless.signature.id,
+      ),
+    ).toMatchObject({ name: "灰衣人", note: "" });
+  });
+
+  it("keeps the note empty when the player records a name", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "玩家称呼注释测试局",
+      world: RECOGNITION_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "新来者");
+    await playerTurn(handle.db, created.game.slug, "新来者", { kind: "move", to: "灰烬门廊" });
+
+    await submitIdentityCognition(handle.db, created.game.slug, "新来者", {
+      identities: [{ target: "守烬人", name: "守墓人" }],
+    });
+    const after = await getGameState(handle.db, created.game.slug);
+    const nameless = after.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((candidate) => candidate.name === "新来者");
+    const odric = after.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((candidate) => candidate.name === "守烬人");
+    expect(
+      after.signatureNames.find(
+        (row) => row.observerActorId === nameless?.id && row.signatureId === odric?.signature.id,
+      ),
+    ).toMatchObject({ name: "守墓人", note: "" });
+  });
+
   it("names a signature in another stage", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
@@ -536,7 +660,11 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const plan: ActorPlan = {
       actions: [],
       identities: [
-        { targetSignatureSeq: signatureSeqOf(ratKing.signature.seq), name: "远处来的那个" },
+        {
+          targetSignatureSeq: signatureSeqOf(ratKing.signature.seq),
+          name: "远处来的那个",
+          note: "",
+        },
       ],
     };
     const result = await applyActorPlan(handle.db, created.game.id, odric.id, plan, true);
@@ -578,7 +706,11 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
         },
       ],
       identities: [
-        { targetSignatureSeq: signatureSeqOf(ratKing.signature.seq), name: "远处来的那个" },
+        {
+          targetSignatureSeq: signatureSeqOf(ratKing.signature.seq),
+          name: "远处来的那个",
+          note: "",
+        },
       ],
     };
     const result = await applyActorPlan(handle.db, created.game.id, cinder.id, plan, true);
@@ -614,7 +746,9 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
     const plan: ActorPlan = {
       actions: [],
-      identities: [{ targetSignatureSeq: signatureSeqOf(badLuck.signature.seq), name: "小东西" }],
+      identities: [
+        { targetSignatureSeq: signatureSeqOf(badLuck.signature.seq), name: "小东西", note: "" },
+      ],
     };
     const result = await applyActorPlan(handle.db, created.game.id, cinder.id, plan, true);
     expect(result.ok).toBe(true);
@@ -643,7 +777,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
     const unknown: ActorPlan = {
       actions: [],
-      identities: [{ targetSignatureSeq: signatureSeqOf(9999), name: "谁" }],
+      identities: [{ targetSignatureSeq: signatureSeqOf(9999), name: "谁", note: "" }],
     };
     const missing = await applyActorPlan(handle.db, created.game.id, odric.id, unknown, true);
     expect(missing.ok).toBe(false);
@@ -651,7 +785,9 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
     const self: ActorPlan = {
       actions: [],
-      identities: [{ targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "我自己" }],
+      identities: [
+        { targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "我自己", note: "" },
+      ],
     };
     const own = await applyActorPlan(handle.db, created.game.id, odric.id, self, true);
     expect(own.ok).toBe(false);
@@ -750,7 +886,9 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
 
     const plan: ActorPlan = {
       actions: [{ kind: "wait" }],
-      identities: [{ targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "灰衣人" }],
+      identities: [
+        { targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "灰衣人", note: "" },
+      ],
     };
     const turn = await applyActorPlan(handle.db, state.game.id, nameless.id, plan, true);
     expect(turn.ok).toBe(true);
@@ -926,9 +1064,9 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     const plan: ActorPlan = {
       actions: [],
       identities: [
-        { targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "守墓人" },
-        { targetSignatureSeq: signatureSeqOf(badLuck.signature.seq), name: "小东西" },
-        { targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "灰衣人" },
+        { targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "守墓人", note: "" },
+        { targetSignatureSeq: signatureSeqOf(badLuck.signature.seq), name: "小东西", note: "" },
+        { targetSignatureSeq: signatureSeqOf(odric.signature.seq), name: "灰衣人", note: "" },
       ],
     };
     const result = await applyActorPlan(handle.db, created.game.id, cinder.id, plan, true);
@@ -950,6 +1088,7 @@ describe.skipIf(!testDatabaseUrl)("names and addresses", () => {
     expect(parseRecognizeIdentity({ targetSignatureSeq: 3, name: "编号 #3" })).toEqual({
       targetSignatureSeq: signatureSeqOf(3),
       name: "编号 #3",
+      note: "",
     });
     expect(() => parseRecognizeIdentity({ targetSignatureSeq: 3, name: "" })).toThrow(/name/);
     expect(() => parseRecognizeIdentity({ targetSignatureSeq: "3", name: "守钟人" })).toThrow(

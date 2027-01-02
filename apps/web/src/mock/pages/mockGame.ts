@@ -398,6 +398,7 @@ export function recognize(
   }
   const row: ViewerName = {
     name,
+    note: "",
     signatureSeq: actor.signatureSeq,
     form: actor.form,
     source: "self",

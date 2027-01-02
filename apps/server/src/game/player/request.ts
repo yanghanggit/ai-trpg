@@ -210,7 +210,7 @@ export const playerTurnSchema = z.object(playerTurnFields).superRefine(requireTu
 
 export type PlayerTurnRequest = z.infer<typeof playerTurnSchema>;
 
-/** 直接写称呼：目标可以是玩家视角里的真名/id，或直接给签名序号。 */
+/** 直接写称呼：目标可以是玩家视角里的真名/id，或直接给签名序号；注释可选，省略即空串。 */
 export const playerIdentityCognitionSchema = z
   .object({
     identities: z
@@ -219,6 +219,7 @@ export const playerIdentityCognitionSchema = z
           target: text("target").optional(),
           targetSignatureSeq: seq("targetSignatureSeq").optional(),
           name: text("name"),
+          note: z.string().optional(),
         }),
       )
       .min(1),

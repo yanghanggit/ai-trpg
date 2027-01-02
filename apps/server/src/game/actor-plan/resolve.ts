@@ -93,6 +93,7 @@ export async function resolvePlan(
     identities.push({
       targetSignatureSeq: binding.targetSignatureSeq,
       name: binding.name,
+      note: binding.note,
       actorId: view.actor.id,
       signatureId: view.signature.id,
     });

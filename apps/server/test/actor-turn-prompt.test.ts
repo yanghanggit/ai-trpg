@@ -304,7 +304,7 @@ describe("迭代进度提示", () => {
       finishTurn: "finish_turn",
       draft: {
         actions: [],
-        identities: [{ targetSignatureSeq: signatureSeqOf(2), name: "提灯修士" }],
+        identities: [{ targetSignatureSeq: signatureSeqOf(2), name: "提灯修士", note: "" }],
       },
       lockedSegmentClass: null,
     });

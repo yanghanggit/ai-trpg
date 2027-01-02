@@ -359,6 +359,7 @@ function assembleState(rows: StateRows): GameStateSlice {
     observerActorId: row.observerActorId,
     signatureId: row.signatureId,
     name: row.name,
+    note: row.note,
     source: row.source === "content" ? "content" : "self",
     learnedStageId: row.learnedStageId,
   }));

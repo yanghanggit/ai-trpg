@@ -565,6 +565,8 @@ export const actorSignatureNames = pgTable(
       .references(() => actorSignatures.id, { onDelete: "cascade" }),
     /** 观察者当前对这个签名的称呼；可以是真名、称号、误认的名字。 */
     name: text("name").notNull(),
+    /** 观察者自己写的注释：靠什么把这个人对上号的；可为空串，改名时随称呼一起覆盖。 */
+    note: text("note").notNull().default(""),
     /** `content`：开局既知；`self`：角色自己在回合里记下的。 */
     source: text("source").notNull().default("self"),
     /** 在哪里得知的；只用于审计。 */

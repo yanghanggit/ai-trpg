@@ -44,11 +44,13 @@ export type SignatureNameWrite = {
   observerActorId: string;
   signatureId: string;
   name: string;
+  /** 观察者自己写的注释；空串表示不写。 */
+  note: string;
   source: "content" | "self";
   learnedStageId: string | null;
 };
 
-/** 同一「观察者 × 签名」只有一条当前名字；重复写入覆盖名字与来源。 */
+/** 同一「观察者 × 签名」只有一条当前名字；重复写入覆盖名字、注释与来源。 */
 export async function upsertSignatureName(
   executor: Executor,
   write: SignatureNameWrite,
@@ -62,6 +64,7 @@ export async function upsertSignatureName(
       observerActorId: write.observerActorId,
       signatureId: write.signatureId,
       name: write.name,
+      note: write.note,
       source: write.source,
       learnedStageId: write.learnedStageId,
     })
@@ -69,6 +72,7 @@ export async function upsertSignatureName(
       target: [actorSignatureNames.observerActorId, actorSignatureNames.signatureId],
       set: {
         name: write.name,
+        note: write.note,
         source: write.source,
         learnedStageId: write.learnedStageId,
         updatedAt: now,

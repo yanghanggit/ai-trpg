@@ -92,15 +92,25 @@ describe("turn plan session", () => {
 
   it("同一目标序号重复记称呼是覆盖，不是新增", () => {
     const session = createPlanSession();
-    expect(session.addIdentity({ targetSignatureSeq: signatureSeqOf(3), name: "卫兵" })).toBe(
-      "added",
-    );
-    expect(session.addIdentity({ targetSignatureSeq: signatureSeqOf(3), name: "老卫兵" })).toBe(
-      "updated",
-    );
+    expect(
+      session.addIdentity({ targetSignatureSeq: signatureSeqOf(3), name: "卫兵", note: "" }),
+    ).toBe("added");
+    expect(
+      session.addIdentity({
+        targetSignatureSeq: signatureSeqOf(3),
+        name: "老卫兵",
+        note: "左眉有疤",
+      }),
+    ).toBe("updated");
     expect(session.draft).toEqual({
       actions: [],
-      identities: [{ targetSignatureSeq: signatureSeqOf(3), name: "老卫兵" }],
+      identities: [
+        {
+          targetSignatureSeq: signatureSeqOf(3),
+          name: "老卫兵",
+          note: "左眉有疤",
+        },
+      ],
     });
   });
 
@@ -123,15 +133,20 @@ describe("turn plan session", () => {
       session.addIdentity({
         targetSignatureSeq: signatureSeqOf(index + 1),
         name: `人${index + 1}`,
+        note: "",
       });
     }
     expect(() =>
-      session.addIdentity({ targetSignatureSeq: signatureSeqOf(99), name: "多出来的人" }),
+      session.addIdentity({
+        targetSignatureSeq: signatureSeqOf(99),
+        name: "多出来的人",
+        note: "",
+      }),
     ).toThrow(`本回合最多 ${TURN_LIMITS.cognition} 条认知`);
     // 覆盖已有目标序号不算新增，满额时仍然可以改称呼。
-    expect(session.addIdentity({ targetSignatureSeq: signatureSeqOf(1), name: "改过的人" })).toBe(
-      "updated",
-    );
+    expect(
+      session.addIdentity({ targetSignatureSeq: signatureSeqOf(1), name: "改过的人", note: "" }),
+    ).toBe("updated");
 
     const mixed = createPlanSession();
     for (let index = 0; index < TURN_LIMITS.cognition; index += 1) {
@@ -146,14 +161,14 @@ describe("turn plan session", () => {
     const session = createPlanSession();
     session.addAction({ kind: "say", targetSignatureSeq: signatureSeqOf(2), message: "你好" });
     const first = session.draft;
-    session.addIdentity({ targetSignatureSeq: signatureSeqOf(2), name: "提灯修士" });
+    session.addIdentity({ targetSignatureSeq: signatureSeqOf(2), name: "提灯修士", note: "" });
 
     expect(first).toEqual({
       actions: [{ kind: "say", targetSignatureSeq: signatureSeqOf(2), message: "你好" }],
     });
     session.finish();
     expect(session.plan?.identities).toEqual([
-      { targetSignatureSeq: signatureSeqOf(2), name: "提灯修士" },
+      { targetSignatureSeq: signatureSeqOf(2), name: "提灯修士", note: "" },
     ]);
   });
 
@@ -172,7 +187,7 @@ describe("turn plan session", () => {
 
   it("计划摘要单列认知条数，不把只有认知的草稿当成空计划", () => {
     const session = createPlanSession();
-    session.addIdentity({ targetSignatureSeq: signatureSeqOf(2), name: "提灯修士" });
+    session.addIdentity({ targetSignatureSeq: signatureSeqOf(2), name: "提灯修士", note: "" });
     const progress = describePlanProgress(session.draft);
     expect(progress).toContain(`认知 1/${TURN_LIMITS.cognition} 条`);
     expect(progress).toContain("（无动作）");

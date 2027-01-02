@@ -213,6 +213,7 @@ export const actorViewSchema = z
     names: z.array(
       z.object({
         name: z.string(),
+        note: z.string(),
         signatureSeq: z.number(),
         form: z.string(),
         source: z.enum(["content", "self"]),

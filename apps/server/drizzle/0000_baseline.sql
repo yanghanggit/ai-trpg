@@ -73,6 +73,7 @@ CREATE TABLE "actor_signature_names" (
 	"observer_actor_id" uuid NOT NULL,
 	"signature_id" uuid NOT NULL,
 	"name" text NOT NULL,
+	"note" text DEFAULT '' NOT NULL,
 	"source" text DEFAULT 'self' NOT NULL,
 	"learned_stage_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,

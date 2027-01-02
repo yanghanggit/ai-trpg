@@ -367,12 +367,20 @@ function calledRows(calls: readonly [string, string]) {
   return [
     {
       name: calls[0],
+      note: "",
       signatureSeq: 2,
       form: wennaForm,
       source: "self" as const,
       learnedAt: "炉厅",
     },
-    { name: calls[1], signatureSeq: 3, form: gottForm, source: "self" as const, learnedAt: "炉厅" },
+    {
+      name: calls[1],
+      note: "",
+      signatureSeq: 3,
+      form: gottForm,
+      source: "self" as const,
+      learnedAt: "炉厅",
+    },
   ];
 }
 

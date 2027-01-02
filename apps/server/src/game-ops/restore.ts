@@ -202,6 +202,8 @@ const stateSchema = z.object({
       observerActorId: uuid,
       signatureId: uuid,
       name: z.string().min(1),
+      /** 旧快照没有注释列；缺省当空串。 */
+      note: z.string().default(""),
       source: z.enum(["content", "self"]),
       learnedStageId: uuid.nullable(),
     }),
@@ -591,6 +593,7 @@ export async function restoreSnapshotOp(
           observerActorId: remap(entry.observerActorId),
           signatureId: remap(entry.signatureId),
           name: entry.name,
+          note: entry.note,
           source: entry.source,
           learnedStageId: entry.learnedStageId === null ? null : remap(entry.learnedStageId),
         },

@@ -33,6 +33,15 @@
   color: var(--muted);
 }
 
+/* 注释：角色自己写的备注，同样压在称呼下面。 */
+.names__note {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
 .names__form {
   font-size: 12px;
   line-height: 1.6;

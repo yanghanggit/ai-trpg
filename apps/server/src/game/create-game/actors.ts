@@ -253,6 +253,7 @@ export async function bindSignatureNames(
         observerActorId: observer.actorId,
         signatureId: subject.signatureId,
         name: binding.name,
+        note: "",
         source: "content",
         learnedStageId: null,
       },

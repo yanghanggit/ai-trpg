@@ -10,6 +10,8 @@ import type { KnowledgeRecall } from "../memory/knowledge-recall";
 export type ResolvedIdentity = {
   targetSignatureSeq: number;
   name: string;
+  /** 观察者自己写的注释；空串表示不写。 */
+  note: string;
   actorId: string;
   signatureId: string;
 };

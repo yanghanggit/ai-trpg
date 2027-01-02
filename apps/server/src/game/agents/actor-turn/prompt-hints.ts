@@ -53,7 +53,7 @@ const identityHint: Hint = (context) => {
     return base;
   }
   const recognize = ACTOR_TOOL_NAMES.recognizeIdentity;
-  return `${base}名单里还有未命名或重名角色：可以用 ${recognize} 把某个目标序号记成你认得的称呼；需要改名时对同一个目标序号再记一次。`;
+  return `${base}名单里还有未命名或重名角色：可以用 ${recognize} 把某个目标序号记成你认得的称呼，顺手把凭什么对上号的写进注释；需要改名时对同一个目标序号再记一次。`;
 };
 
 // 攻击是能力面：引擎不自动授予 brawl，没武器时能用什么完全由角色固有声明决定。
