@@ -30,7 +30,7 @@ export type ApplyActorPlanOptions = {
   knowledgeRecalls?: readonly KnowledgeRecall[];
   /** 解析前就确定的拒绝原因：照常写拒绝记忆，不解析计划。 */
   rejection?: string;
-  /** 空计划或未收尾兜底 wait 时，附在行动结果后的提醒文案。 */
+  /** 空计划或未终结兜底 wait 时，附在行动结果后的提醒文案。 */
   waitFallbackNote?: string;
   /** 提交顺序与执行顺序不同时，附在末条行动结果后的实际顺序。 */
   orderNote?: string;

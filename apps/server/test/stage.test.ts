@@ -78,7 +78,7 @@ class ScriptedStageService implements ChatCompletionService {
 
 class SpeechOnlyStageService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
-    // 只说话、不调任何工具：既没写动作，也没收尾。
+    // 只说话、不调任何工具：既没写动作，也没终结。
     return new ChatCompletionResult({
       request,
       aiMessage: { type: "ai", content: "……" },

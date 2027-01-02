@@ -73,7 +73,7 @@ class CapturingWaitService extends WaitService {
 }
 
 /**
- * 从不调用收尾工具的 actor 服务：每次迭代都只写一个动作。
+ * 从不调用终结工具的 actor 服务：每次迭代都只写一个动作。
  *
  * 用来确认「没走终结工具也照常落账」，以及这件事留在作业结果里。
  */
@@ -246,7 +246,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
       status: "succeeded",
       error: null,
       errorCode: null,
-      // agent 回合跑完最后停在这一格：出计划 → 落账 → 收尾。
+      // agent 回合跑完最后停在这一格：出计划 → 落账 → 结算。
       progress: { step: "finalizing" },
       result: { ok: true, actions: ["wait"], needsStage: false },
     });
@@ -272,7 +272,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     expect(service.input).toContain(`## 本回合临时指示\n${hint}`);
   });
 
-  it("没调 finish_turn：落账最后一次暂存，作业结果记下没走到收尾", async () => {
+  it("没调 finish_turn：落账最后一次暂存，作业结果记下没走到终结", async () => {
     const game = await freshGame("回合作业未收尾局");
     await createRoundOp(handle.db, game);
     const lead = (await readRoundOp(handle.db, game)).round?.slots[0];

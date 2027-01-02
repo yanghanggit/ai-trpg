@@ -26,23 +26,23 @@ describe("stage plan session", () => {
     expect(empty.plan).toEqual({ actions: [] });
   });
 
-  it("收尾后不能再写，也不能重复收尾", () => {
+  it("终结后不能再写，也不能重复终结", () => {
     const session = createStagePlanSession();
     session.finish();
-    expect(() => session.setEnvironment("迟到的环境。")).toThrow("计划已收尾");
-    expect(() => session.addNotification("迟到的报告。")).toThrow("计划已收尾");
+    expect(() => session.setEnvironment("迟到的环境。")).toThrow("计划已终结");
+    expect(() => session.addNotification("迟到的报告。")).toThrow("计划已终结");
     expect(() =>
       session.addEffect({
         kind: "apply_status_effect",
         targetActorKey: "actor-a",
         effect: { key: "wet", name: "淋湿", content: "淋湿。", duration: 2 },
       }),
-    ).toThrow("计划已收尾");
-    expect(() => session.addPassage(stageSeqOf(1))).toThrow("计划已收尾");
+    ).toThrow("计划已终结");
+    expect(() => session.addPassage(stageSeqOf(1))).toThrow("计划已终结");
     expect(() =>
       session.addZone({ kind: "update_zone", targetZoneKey: "late", situation: "迟到。" }),
-    ).toThrow("计划已收尾");
-    expect(() => session.finish()).toThrow("计划已收尾");
+    ).toThrow("计划已终结");
+    expect(() => session.finish()).toThrow("计划已终结");
   });
 
   it("world 通知是快照：同一回合写两次只留后一次", () => {
@@ -102,12 +102,13 @@ describe("world plan session", () => {
     });
   });
 
-  it("提交后不能再写", () => {
+  it("终结后不能再写，也不能重复终结", () => {
     const done = createWorldPlanSession();
     done.finish();
     expect(() =>
       done.add({ kind: "notify_stage", stageSeq: stageSeqOf(1), content: "迟到的通知" }),
-    ).toThrow("计划已收尾");
+    ).toThrow("计划已终结");
+    expect(() => done.finish()).toThrow("计划已终结");
   });
 
   it("没写也没提交就没有计划，空提交才是合法 no-op", () => {

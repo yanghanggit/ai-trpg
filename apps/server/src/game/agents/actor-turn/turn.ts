@@ -289,7 +289,7 @@ export async function buildAgentActorPlan(
         [recognizeIdentityTool.function.name]: (args) => addIdentity(args),
         [finishTurnTool.function.name]: () => {
           session.finish();
-          return "计划已收尾";
+          return "计划已终结";
         },
       },
       service,
@@ -325,7 +325,7 @@ export async function buildAgentActorPlan(
     },
   );
 
-  // 未收尾的草稿整份作废，本回合按一次 wait 兜底，并把原因写进记忆。
+  // 未终结的草稿整份作废，本回合按一次 wait 兜底，并把原因写进记忆。
   const draft = session.draft;
   const staged =
     draft !== null &&

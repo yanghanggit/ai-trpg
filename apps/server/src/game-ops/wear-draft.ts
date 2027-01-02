@@ -185,7 +185,7 @@ async function requireDraft(
   return { draft, ...loaded };
 }
 
-function applyWearEdit(
+function computeWearEdit(
   draft: DraftRecord,
   actor: ActorState,
   action: PlayerWearActionRequest,
@@ -218,7 +218,7 @@ export async function createWearDraft(
     equipment: { ...actor.equipment },
   };
   if (action !== undefined) {
-    record.equipment = applyWearEdit(record, actor, action);
+    record.equipment = computeWearEdit(record, actor, action);
   }
   await writeTempKv(db, draftKey(record.id), record, DRAFT_TTL_MS, { now });
   await trimTempKvPrefix(db, DRAFT_KEY_PREFIX, MAX_DRAFTS);
@@ -237,7 +237,7 @@ export async function editWearDraft(
   const now = new Date();
   const next = await db.transaction(async (tx) => {
     const draft = await requireDraftIn(tx, draftId, loaded, { now, forUpdate: true });
-    const equipment = applyWearEdit(draft, loaded.actor, action);
+    const equipment = computeWearEdit(draft, loaded.actor, action);
     const updated: DraftRecord = { ...draft, equipment };
     await writeTempKv(tx, draftKey(draftId), updated, DRAFT_TTL_MS, { now });
     return updated;

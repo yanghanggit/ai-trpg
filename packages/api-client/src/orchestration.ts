@@ -195,7 +195,7 @@ async function pushOne(
   return { steps, notices };
 }
 
-function settled(
+function advancedResult(
   steps: AdvanceStepKind[],
   closed: string | null,
   waiting?: { actorId: string; actorName: string }[],
@@ -237,7 +237,7 @@ async function advanceAllLanes(port: AdvancePort): Promise<AdvanceResult> {
   }
   const closedFirst = await runWorldIfPending(port, round);
   if (closedFirst !== null) {
-    return settled(["world"], closedFirst.closedRoundId, undefined, closedFirst.notices);
+    return advancedResult(["world"], closedFirst.closedRoundId, undefined, closedFirst.notices);
   }
   if (round.status === "completed") {
     return { kind: "idle", reason: "这一轮已收轮，可以开下一轮" };
@@ -275,7 +275,7 @@ async function advanceAllLanes(port: AdvancePort): Promise<AdvanceResult> {
     steps.push("world");
     notices.push(...closed.notices);
   }
-  return settled(steps, closed?.closedRoundId ?? null, waiting, notices);
+  return advancedResult(steps, closed?.closedRoundId ?? null, waiting, notices);
 }
 
 /**
@@ -302,7 +302,7 @@ export async function advanceAfterPlayer(
     steps.push("world");
     notices.push(...closed.notices);
   }
-  return settled(steps, closed?.closedRoundId ?? null, undefined, notices);
+  return advancedResult(steps, closed?.closedRoundId ?? null, undefined, notices);
 }
 
 /**

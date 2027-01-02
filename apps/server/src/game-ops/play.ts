@@ -396,7 +396,7 @@ export async function submitPlayerAction(
       services,
       trace,
     });
-    const appearance = await applyTurnAppearance(
+    const appearance = await settleTurnAppearance(
       db,
       result.state,
       actor.name,
@@ -435,7 +435,7 @@ export async function submitPlayerAction(
 export type ActorTurnOutput = {
   ok: boolean;
   plan: ActorPlan;
-  /** 这一回合的 agent loop 有没有按计划收尾；玩家提交的回合没有循环，省略。 */
+  /** 这一回合的 agent loop 有没有按计划终结；玩家提交的回合没有循环，省略。 */
   loopSuccess?: boolean;
   /** 这次落账后是否需要补一个舞台回合。 */
   needsStage: boolean;
@@ -536,7 +536,7 @@ export async function auditTurnNames(
 }
 
 /** 回合之后的外观：结算层只交意图，生死门在编排层；连带被脱装的其他角色一并重算。 */
-export async function applyTurnAppearance(
+export async function settleTurnAppearance(
   db: Database,
   state: GameStateSlice,
   actorName: string,
@@ -723,7 +723,7 @@ export async function advanceAgentTurns(
           services,
           trace,
         });
-        const appearance = await applyTurnAppearance(
+        const appearance = await settleTurnAppearance(
           db,
           result.state,
           actor.name,

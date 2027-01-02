@@ -107,7 +107,7 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿，角色 key：${actor.
           `需要向世界报告时用 ${STAGE_ACTION_TOOL_NAMES.notify_world}，写清发生了什么与需要裁决什么；只更新 environment 不会让世界知道。本舞台设定明确要求报告世界的事实，必须使用 ${STAGE_ACTION_TOOL_NAMES.notify_world}。一回合只落一份报告：多件事实合写在同一条，同一回合多次提交以后一次为准。`,
         ]
       : []),
-    `读完就调用 ${finishTurn} 收尾；写动作与收尾可以放在同一次回复里，没有改动就直接收尾。`,
+    `读完就调用 ${finishTurn} 终结；写动作与终结可以放在同一次回复里，没有改动就直接终结。`,
     `本回合会写库的动作：environment 一次、通道一条、world 报告一份；区域与通路现状可改写多个；状态效果不受条数限制，按本舞台设定施予。`,
   ];
 

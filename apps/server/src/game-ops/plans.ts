@@ -43,7 +43,6 @@ import { refreshAppearanceForStageEffects } from "./appearance";
 import { settleTurnDeaths } from "./death-after-turn";
 import {
   type ActorTurnOutput,
-  applyTurnAppearance,
   assertExpectedVersion,
   auditTurnNames,
   claimAdvances,
@@ -51,6 +50,7 @@ import {
   releaseAdvances,
   type StageTurnOutput,
   settleAfterCommit,
+  settleTurnAppearance,
 } from "./play";
 import type { TurnServices } from "./services";
 
@@ -428,7 +428,7 @@ async function executeActorPlanRecord(
       services,
       trace,
     });
-    const appearance = await applyTurnAppearance(
+    const appearance = await settleTurnAppearance(
       db,
       delivery.state,
       actor.name,

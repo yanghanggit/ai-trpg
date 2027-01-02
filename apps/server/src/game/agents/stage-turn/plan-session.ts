@@ -8,8 +8,8 @@ import type { ZoneWrite } from "./zones";
 /**
  * stage 本回合计划的本子：写进去就算数。
  *
- * 一次仲裁可以同时改 environment、开通道、发通知，写入直接进入计划；模型忘记收尾时，
- * 已写下的仲裁照样生效。收尾后不可再写或重复收尾。
+ * 一次仲裁可以同时改 environment、开通道、发通知，写入直接进入计划；模型忘记终结时，
+ * 已写下的仲裁照样生效。终结后不可再写或重复终结。
  * environment 与 world 通知是快照，重复提交后一次覆盖前一次；
  * 通道的第二次写入当场拒绝，避免等落账才被打回。区域、通路与施予不设每回合条数上限。
  */
@@ -38,7 +38,7 @@ export function createStagePlanSession(): StagePlanSession {
 
   const ensureOpen = (): void => {
     if (confirmed) {
-      throw new GameError("invalid_action", "计划已收尾");
+      throw new GameError("invalid_action", "计划已终结");
     }
   };
 

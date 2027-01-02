@@ -26,10 +26,10 @@ export const DEFAULT_EFFECT_SETTLEMENT_MAX_ITERATIONS = 1 + DEFAULT_MAX_TERMINAL
 /** 创作 loop（`recap`）的默认迭代次数。 */
 export const DEFAULT_RECAP_MAX_ITERATIONS = 10;
 
-/** 舞台推理 loop：最坏情况环境、区域、通路、通道、通知与收尾各占一次迭代，加纠偏上限。 */
+/** 舞台推理 loop：最坏情况环境、区域、通路、通道、通知与终结各占一次迭代，加纠偏上限。 */
 export const DEFAULT_STAGE_MAX_ITERATIONS = 6 + DEFAULT_MAX_TERMINAL_NUDGES;
 
-/** world 推理 loop：最坏情况定位、通知与收尾各占一次迭代，加纠偏上限。 */
+/** world 推理 loop：最坏情况定位、通知与终结各占一次迭代，加纠偏上限。 */
 export const DEFAULT_WORLD_MAX_ITERATIONS = 3 + DEFAULT_MAX_TERMINAL_NUDGES;
 
 /** 回合推理的默认通讯重试次数：只作用于可重试的传输失败，就地重发同一请求、不占迭代。 */

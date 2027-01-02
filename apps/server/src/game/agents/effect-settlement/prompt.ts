@@ -66,5 +66,5 @@ HP ${input.host.hp}/${input.host.maxHp}｜${STAT_LABELS.strength} ${input.host.s
 - **动手**：${EFFECT_SETTLEMENT_TOOL_NAMES.remove} 只填 key，键从「当事人身上此刻的效果」里选；名字与文本由引擎写。
 - **范围**：只动当事人自己身上的效果，不写别人的账。
 - **读数**：上面的数值只用来判断轻重，不写进任何文本；后果只能通过工具落账。
-- **收尾**：无论移不移除，必调 ${input.terminalToolName}。`;
+- **终结**：无论移不移除，必调 ${input.terminalToolName}。`;
 }

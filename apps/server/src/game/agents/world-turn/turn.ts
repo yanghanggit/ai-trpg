@@ -27,7 +27,7 @@ import {
 export type WorldTurnOptions = {
   maxIterations?: number;
   logger?: Logger;
-  /** 阶段回调：规划按迭代上报，落账与收尾各报一次（作业层用它写进度）。 */
+  /** 阶段回调：规划按迭代上报，落账与终结各报一次（作业层用它写进度）。 */
   onStep?: TurnStepReporter;
 };
 
@@ -107,7 +107,7 @@ export async function buildWorldTurnPlan(
         [finishWorldTurnTool.function.name]: () => {
           const empty = session.plan === null;
           session.finish();
-          return empty ? "世界计划已收尾：本回合无世界级变更" : "世界计划已收尾";
+          return empty ? "世界计划已终结：本回合无世界级变更" : "世界计划已终结";
         },
       },
       service,

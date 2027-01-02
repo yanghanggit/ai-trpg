@@ -182,7 +182,7 @@ describe("actor 任务提示词", () => {
     );
   });
 
-  it("三步流程按「查与记 → 做 → 收尾」给出额度与本回合可用的动作", () => {
+  it("三步流程按「查与记 → 做 → 终结」给出额度与本回合可用的动作", () => {
     const task = renderTask(stubContext({ allowed: ["say", "move"] }), 5);
 
     expect(task).toContain("# 本回合任务");
@@ -202,7 +202,7 @@ describe("actor 任务提示词", () => {
     expect(task).toContain("多句请写在同一个 message 里");
     expect(task).toContain("原地观望也要显式加入 wait");
     expect(task).not.toContain("兜底");
-    expect(task).toContain("3. 收尾：finish_turn 与动作工具在同一回复里调用");
+    expect(task).toContain("3. 终结：finish_turn 与动作工具在同一回复里调用");
     expect(task).not.toContain("一起提交");
   });
 
@@ -314,7 +314,7 @@ describe("迭代进度提示", () => {
     expect(hint).not.toContain("尚未暂存");
   });
 
-  it("最后一次迭代把进度与收尾要求合成一条", () => {
+  it("最后一次迭代把进度与终结要求合成一条", () => {
     const hint = buildIterationHint({
       iteration: 5,
       maxIterations: 5,

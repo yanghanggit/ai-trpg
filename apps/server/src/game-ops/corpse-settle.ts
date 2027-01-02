@@ -13,7 +13,7 @@ import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
 import { type TraceContext, traceEvent } from "../var-files/trace";
 import { refreshCorpseAppearance } from "./appearance";
-import { applyDeathSettlement, type DeclaredDeath } from "./death-report";
+import { type DeclaredDeath, recordDeathSettlement } from "./death-report";
 
 export type CorpseTaskOptions = {
   logger?: Logger;
@@ -48,7 +48,7 @@ export async function settleDeclaredDeaths(
     }
     const settlement = await settleCorpsePhases(db, gameId, task, service, options);
     await markCorpseTaskFinished(db, task.id, { error: corpseFailureText(settlement) });
-    applyDeathSettlement(report, settlement);
+    recordDeathSettlement(report, settlement);
   }
 }
 

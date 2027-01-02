@@ -433,9 +433,9 @@ export async function buildPlayerActorPlan(
   }
 
   const canonical = canonicalizeActorPlan(plan, { loopSuccess: true });
-  const settled = canonical.plan ?? { actions: [{ kind: "wait" }] };
-  await traceEvent(trace, { event: "plan", actions: settled.actions });
-  const validated = await validateActorPlan(db, state.game.id, actor.id, settled, {
+  const submitted = canonical.plan ?? { actions: [{ kind: "wait" }] };
+  await traceEvent(trace, { event: "plan", actions: submitted.actions });
+  const validated = await validateActorPlan(db, state.game.id, actor.id, submitted, {
     trace,
     ...(options.knowledgeRecalls === undefined
       ? {}
@@ -448,7 +448,7 @@ export async function buildPlayerActorPlan(
   return {
     gameId: state.game.id,
     subject: { id: actor.id, name: actor.name },
-    plan: settled,
+    plan: submitted,
     trace,
     meta: {
       control: "player",

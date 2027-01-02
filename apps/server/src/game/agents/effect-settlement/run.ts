@@ -168,7 +168,7 @@ export async function settleAgentStatusEffects(
     };
   }
 
-  const outcome = await applyRemovals(db, gameId, actorId, stage.id, removals, options);
+  const outcome = await writeRemovals(db, gameId, actorId, stage.id, removals, options);
   await traceEvent(options.trace, {
     event: "phase",
     name: "effect-settlement",
@@ -194,7 +194,7 @@ async function locate(db: Database, gameId: string, actorId: string) {
  * 读-改-写在一个事务里，键已经不在身上就跳过。
  * 只写当事人自述与公共事件：舞台看见的是外观变了，不是一条账。
  */
-async function applyRemovals(
+async function writeRemovals(
   db: Database,
   gameId: string,
   actorId: string,

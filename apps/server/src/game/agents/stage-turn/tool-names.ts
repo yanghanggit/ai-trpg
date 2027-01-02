@@ -1,7 +1,7 @@
 import type { StageActionKind } from "../../kernel/stage-action";
 
 /**
- * 舞台回合的工具名：五个仲裁动作 + 收尾。
+ * 舞台回合的工具名：五个仲裁动作 + 终结。
  *
  * 工具表、提示词、拒绝文案都从这里取。动作工具的键按 kind 排，好让「按能力出现」
  * 的那部分提示词按 kind 取名字。

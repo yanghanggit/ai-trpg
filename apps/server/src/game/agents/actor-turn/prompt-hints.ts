@@ -107,15 +107,15 @@ const HINTS: readonly Hint[] = [
   movementHint,
 ];
 
-/** 最后一次迭代的收尾要求。 */
+/** 最后一次迭代的终结要求。 */
 function finalIterationHint(finishTurn: string): string {
   return [
     "# 最后一次推理",
-    `这是本回合最后一次推理机会，本次回复之后不再有新的推理。已决定做什么，就在这次回复里同时调用动作工具与 ${finishTurn}；仍需信息就在这次回复里一并调完查询工具并立即收尾，不要再留到下一次推理。`,
+    `这是本回合最后一次推理机会，本次回复之后不再有新的推理。已决定做什么，就在这次回复里同时调用动作工具与 ${finishTurn}；仍需信息就在这次回复里一并调完查询工具并立即终结，不要再留到下一次推理。`,
   ].join("\n");
 }
 
-/** 逐次迭代的临时提示：进度、已暂存计划与收尾规则。 */
+/** 逐次迭代的临时提示：进度、已暂存计划与终结规则。 */
 export function buildIterationHint(input: {
   iteration: number;
   maxIterations: number;

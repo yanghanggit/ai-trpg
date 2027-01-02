@@ -344,7 +344,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         "finish_turn",
       ]),
     );
-    // wait 属于位置类：第二次推理只留位置类动作（wait、move）、对话、查询与收尾。
+    // wait 属于位置类：第二次推理只留位置类动作（wait、move）、对话、查询与终结。
     expect(service.toolSets[1]).toEqual(
       expect.arrayContaining(["wait", "move", "say", "look_stage", "get_self", "finish_turn"]),
     );
@@ -699,7 +699,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     );
   });
 
-  it("空计划收尾按 wait 兜底并提醒显式提交 wait", async () => {
+  it("空计划终结按 wait 兜底并提醒显式提交 wait", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "空计划兜底测试局",

@@ -49,7 +49,7 @@ export function buildFinishStageTurnTool(): ToolDefinition {
     function: {
       name: STAGE_TOOL_NAMES.finishTurn,
       description:
-        "结束本回合：本回合写库的动作按加入顺序落账；没有动作时直接调用它，本回合就是无改动。",
+        "终结本回合：本回合写库的动作按加入顺序落账；没有动作时直接调用它，本回合就是无改动。",
       parameters: {
         type: "object",
         properties: {},

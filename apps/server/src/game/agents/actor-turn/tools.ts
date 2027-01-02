@@ -1,7 +1,7 @@
 import { ACTOR_TOOL_NAMES } from "./tool-names";
 
 /**
- * actor 回合的工具契约：查询、称呼与收尾，以及它们各自的解析器与结果渲染。
+ * actor 回合的工具契约：查询、称呼与终结，以及它们各自的解析器与结果渲染。
  *
  * 与 stage / world 的 `tools.ts` 同层：这里只管模型看得见的形状、就地校验，
  * 以及该工具把自己读到的东西渲染成什么文本。动作工具不在这里——它们与玩家入口
@@ -244,7 +244,7 @@ export function buildFinishTurnTool(): ToolDefinition {
     type: "function",
     function: {
       name: ACTOR_TOOL_NAMES.finishTurn,
-      description: "结束本回合：已暂存的行动与认知更新按此落账。",
+      description: "终结本回合：已暂存的行动与认知更新按此落账。",
       parameters: {
         type: "object",
         properties: {},

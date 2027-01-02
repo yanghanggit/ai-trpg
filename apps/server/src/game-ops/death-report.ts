@@ -8,7 +8,7 @@ export type DeclaredDeath = {
 };
 
 /** 把一次收尾的产物写进死亡报告的收尾段：材料与三段失败。 */
-export function applyDeathSettlement(report: DeathReport, settlement: DeathSettlement): void {
+export function recordDeathSettlement(report: DeathReport, settlement: DeathSettlement): void {
   report.settlement = {
     dropped: settlement.dropped,
     ...(settlement.conditionFailure === undefined

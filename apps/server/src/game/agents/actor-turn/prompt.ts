@@ -164,7 +164,7 @@ export function renderTask(
 
 1. 查与记：不确定的先查（${ACTOR_LOOKUP_TOOL_NAMES.join("、")}）；查到的知识条目会自动记进你的记忆，要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。环境段只给现场索引与核心读数，够用就不必再查：需要定点细看舞台内角色或道具时用 ${lookStage}（传 actors / items，可多个）；自身信息索引用 ${getSelf}（可传 sections 只取需要的块）；道具完整行与状态效果说明用 ${getSelfDetail}（传 itemSeqs / effectNames）。互不依赖的查询可以放在同一次回复里一并发出，都不占行动名额，并在前几次推理做完。
 ${doLine}动作工具只暂存（加入本回合计划），不落账；原地观望也要显式加入 ${wait}。
-3. 收尾：${finishTurn} 与动作工具在同一回复里调用。${concealment}
+3. 终结：${finishTurn} 与动作工具在同一回复里调用。${concealment}
 
 ${renderHints(context)}${temporarySection}`;
 }

@@ -28,7 +28,7 @@ export function describeSegmentLock(locked: ActionClass | null): string {
     return "";
   }
   const label = ACTION_CLASS_LABELS[locked];
-  return `动作段已锁定为${label}类：本回合后续只能继续${label}类动作或收尾，其它类别请下回合再提交。`;
+  return `动作段已锁定为${label}类：本回合后续只能继续${label}类动作或终结，其它类别请下回合再提交。`;
 }
 
 /** 工具回执与迭代提示里的当前计划摘要：动作、对话与认知额度。 */
@@ -56,9 +56,10 @@ export function describePlanProgress(plan: ActorPlan | null): string {
 }
 
 /**
- * 本回合计划的本子：动作与认知先暂存在这里，只有 `finish` 冻结过的计划才落账。
+ * 本回合的一次性草稿本兼提交门，不是持久会话：动作与认知先暂存在这里，
+ * 只有 `finish` 冻结过的计划才落账。
  *
- * 未收尾的草稿只供逐次工具回执展示进度；回合结束时未冻结的草稿整份作废，
+ * 未终结的草稿只供逐次工具回执展示进度；回合结束时未冻结的草稿整份作废，
  * 由结算按一次 `wait` 兜底并把原因写进记忆。
  */
 export type TurnPlanSession = {
@@ -70,10 +71,10 @@ export type TurnPlanSession = {
   /** 记下一条路线问题；同一条问题只记一次，返回是否真的记下。 */
   noteRoute(query: RouteQuery): boolean;
   noteRouteFailure(failure: RouteFailure): boolean;
-  /** 收尾：冻结成计划；空计划与重复收尾都直接拒绝。 */
+  /** 终结：冻结成计划；空计划与重复终结都直接拒绝。 */
   finish(): void;
   readonly finished: boolean;
-  /** 已冻结、可落账的计划；未收尾时是 `null`。 */
+  /** 已冻结、可落账的计划；未终结时是 `null`。 */
   readonly plan: ActorPlan | null;
   /** 当前暂存草稿（供工具回执展示）；什么都没写过时是 `null`。 */
   readonly draft: ActorPlan | null;
@@ -87,9 +88,9 @@ export function createPlanSession(): TurnPlanSession {
   const routes: RouteQuery[] = [];
   const routeFailures: RouteFailure[] = [];
   let finishedPlan: ActorPlan | null = null;
-  let snapshot: ActorPlan | null = null;
+  let draft: ActorPlan | null = null;
 
-  const freeze = (): ActorPlan => {
+  const snapshot = (): ActorPlan => {
     const plan: ActorPlan = { actions: actions.map((action) => ({ ...action })) };
     if (identities.length > 0) {
       plan.identities = identities.map((item) => ({ ...item }));
@@ -100,13 +101,13 @@ export function createPlanSession(): TurnPlanSession {
     if (routeFailures.length > 0) {
       plan.routeFailures = routeFailures.map((item) => ({ ...item }));
     }
-    snapshot = plan;
+    draft = plan;
     return plan;
   };
 
   const ensureOpen = (): void => {
     if (finishedPlan) {
-      throw new GameError("invalid_action", "计划已收尾");
+      throw new GameError("invalid_action", "计划已终结");
     }
   };
 
@@ -129,7 +130,7 @@ export function createPlanSession(): TurnPlanSession {
         throw new GameError("invalid_action", violation);
       }
       actions.push(action);
-      freeze();
+      snapshot();
     },
     addIdentity: (binding) => {
       ensureOpen();
@@ -138,12 +139,12 @@ export function createPlanSession(): TurnPlanSession {
       );
       if (known) {
         known.name = binding.name;
-        freeze();
+        snapshot();
         return "updated";
       }
       ensureCognitionRoom();
       identities.push({ ...binding });
-      freeze();
+      snapshot();
       return "added";
     },
     get identities() {
@@ -159,7 +160,7 @@ export function createPlanSession(): TurnPlanSession {
       }
       ensureCognitionRoom();
       routes.push({ ...query });
-      freeze();
+      snapshot();
       return true;
     },
     noteRouteFailure: (failure) => {
@@ -175,7 +176,7 @@ export function createPlanSession(): TurnPlanSession {
       }
       ensureCognitionRoom();
       routeFailures.push({ ...failure });
-      freeze();
+      snapshot();
       return true;
     },
     finish: () => {
@@ -188,7 +189,7 @@ export function createPlanSession(): TurnPlanSession {
       ) {
         throw new GameError("invalid_action", "计划中没有行动；原地观望请先加入 wait");
       }
-      finishedPlan = freeze();
+      finishedPlan = snapshot();
     },
     get finished() {
       return finishedPlan !== null;
@@ -197,7 +198,7 @@ export function createPlanSession(): TurnPlanSession {
       return finishedPlan;
     },
     get draft() {
-      return snapshot;
+      return draft;
     },
     get lockedSegmentClass() {
       const first = actions.find((action) => !isDialogueKind(action.kind));

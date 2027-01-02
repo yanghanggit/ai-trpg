@@ -25,7 +25,7 @@ import TurnRunningDialog from "./TurnRunningDialog";
 const STEP_LABELS: Record<string, string> = {
   planning: "规划中",
   applying: "落账中",
-  finalizing: "收尾中",
+  finalizing: "结算中",
 };
 
 /** 进度只有阶段与一句补充；缺省按作业状态说一句中文。 */

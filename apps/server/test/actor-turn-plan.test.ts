@@ -37,8 +37,8 @@ describe("turn plan session", () => {
 
     expect(session.finished).toBe(true);
     expect(session.plan).toEqual({ actions: [{ kind: "wait" }] });
-    expect(() => session.addAction(wait())).toThrow("计划已收尾");
-    expect(() => session.finish()).toThrow("计划已收尾");
+    expect(() => session.addAction(wait())).toThrow("计划已终结");
+    expect(() => session.finish()).toThrow("计划已终结");
   });
 
   it("空计划不成立：原地观望要显式压入 wait", () => {
