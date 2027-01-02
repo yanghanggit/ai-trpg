@@ -102,13 +102,13 @@ export function parseUpdateZone(args: Record<string, unknown>): StageAction {
 /**
  * 施予状态效果：目标限同舞台角色，效果定义照记忆里的开场简报抄。
  */
-export function buildApplyStatusEffectTool(input: {
+export function buildAddStatusEffectTool(input: {
   targetActorKeys: readonly string[];
 }): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: STAGE_TOOL_NAMES.applyStatusEffect,
+      name: STAGE_TOOL_NAMES.addStatusEffect,
       description:
         "给本舞台的一个角色施予一条状态效果，算本回合的一条写库动作。效果的定义必须照记忆里开场简报给出的抄，不要自己编；目标身上已经有同 key 的效果时，这一步只刷新它的剩余时长。",
       parameters: {
@@ -143,7 +143,7 @@ export function buildApplyStatusEffectTool(input: {
   };
 }
 
-export function parseApplyStatusEffect(args: Record<string, unknown>): StageAction {
+export function parseAddStatusEffect(args: Record<string, unknown>): StageAction {
   const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
   const targetActorKey = text(args.targetActorKey);
   const key = text(args.effectKey);
@@ -162,11 +162,11 @@ export function parseApplyStatusEffect(args: Record<string, unknown>): StageActi
   ) {
     throw new GameError(
       "invalid_action",
-      `${STAGE_TOOL_NAMES.applyStatusEffect} 需要 targetActorKey 与完整的 effectKey / effectName / effectContent / effectDuration`,
+      `${STAGE_TOOL_NAMES.addStatusEffect} 需要 targetActorKey 与完整的 effectKey / effectName / effectContent / effectDuration`,
     );
   }
   return {
-    kind: "apply_status_effect",
+    kind: "add_status_effect",
     targetActorKey,
     effect: {
       key,

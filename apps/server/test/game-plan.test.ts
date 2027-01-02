@@ -25,9 +25,9 @@ import {
 } from "../src/game/agents/actor-turn/tools";
 import { formatForm } from "../src/game/agents/appearance/form";
 import {
-  buildApplyStatusEffectTool,
+  buildAddStatusEffectTool,
   buildOpenPassageTool,
-  parseApplyStatusEffect,
+  parseAddStatusEffect,
   parseOpenPassage,
 } from "../src/game/agents/stage-turn/tools";
 import { buildNotifyStageTool, parseNotifyStage } from "../src/game/agents/world-turn/tools";
@@ -435,8 +435,8 @@ describe("action parsers", () => {
 });
 
 describe("stage and world action tools", () => {
-  it("apply_status_effect 按同舞台角色 key 指认目标", () => {
-    const tool = buildApplyStatusEffectTool({ targetActorKeys: ["lantern-monk"] });
+  it("add_status_effect 按同舞台角色 key 指认目标", () => {
+    const tool = buildAddStatusEffectTool({ targetActorKeys: ["lantern-monk"] });
     expect(tool.function.parameters.required).toEqual([
       "targetActorKey",
       "effectKey",
@@ -455,12 +455,12 @@ describe("stage and world action tools", () => {
       effectContent: "灰落下来。",
       effectDuration: 2,
     };
-    expect(parseApplyStatusEffect({ targetActorKey: " lantern-monk ", ...effect })).toEqual({
-      kind: "apply_status_effect",
+    expect(parseAddStatusEffect({ targetActorKey: " lantern-monk ", ...effect })).toEqual({
+      kind: "add_status_effect",
       targetActorKey: "lantern-monk",
       effect: { key: "ash", name: "灰烬", content: "灰落下来。", duration: 2 },
     });
-    expect(() => parseApplyStatusEffect({ targetActorName: "提灯修士", ...effect })).toThrow(
+    expect(() => parseAddStatusEffect({ targetActorName: "提灯修士", ...effect })).toThrow(
       "targetActorKey",
     );
   });

@@ -5,13 +5,13 @@ import type { StageTurnContext } from "./context";
 import type { StagePlanSession } from "./plan-session";
 import { STAGE_TOOL_NAMES } from "./tool-names";
 import {
-  buildApplyStatusEffectTool,
+  buildAddStatusEffectTool,
   buildNotifyWorldTool,
   buildOpenPassageTool,
   buildSubmitEnvironmentTool,
   buildUpdateGateTool,
   buildUpdateZoneTool,
-  parseApplyStatusEffect,
+  parseAddStatusEffect,
   parseEnvironment,
   parseOpenPassage,
   parseUpdateGate,
@@ -29,7 +29,8 @@ import {
  */
 export type StageActionToolkit = {
   build: (context: StageTurnContext) => ToolDefinition;
-  apply: (session: StagePlanSession, args: Record<string, unknown>) => string;
+  /** 把工具参数收进本回合计划草稿。 */
+  collect: (session: StagePlanSession, args: Record<string, unknown>) => string;
   /** 能力有、但此刻无处可用时不出现（例如通道全都开着）。 */
   available?: (context: StageTurnContext) => boolean;
 };
@@ -48,7 +49,7 @@ function narrow<Kind extends StageActionKind>(
 export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> = {
   submit_environment: {
     build: () => buildSubmitEnvironmentTool(),
-    apply: (session, args) => {
+    collect: (session, args) => {
       const environment = parseEnvironment(args);
       if (environment === undefined) {
         throw new GameError(
@@ -60,18 +61,18 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
       return "environment 已加入本回合计划";
     },
   },
-  apply_status_effect: {
-    build: (context) => buildApplyStatusEffectTool({ targetActorKeys: context.effectTargetKeys }),
+  add_status_effect: {
+    build: (context) => buildAddStatusEffectTool({ targetActorKeys: context.effectTargetKeys }),
     // 台上没有人时没有用武之地。
     available: (context) => context.effectTargetKeys.length > 0,
-    apply: (session, args) => {
-      session.addEffect(narrow(parseApplyStatusEffect(args), "apply_status_effect"));
+    collect: (session, args) => {
+      session.addEffect(narrow(parseAddStatusEffect(args), "add_status_effect"));
       return "状态效果已加入本回合计划";
     },
   },
   notify_world: {
     build: () => buildNotifyWorldTool(),
-    apply: (session, args) => {
+    collect: (session, args) => {
       session.addNotification(parseWorldNotification(args));
       return "通知已加入本回合计划";
     },
@@ -79,7 +80,7 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
   open_passage: {
     build: (context) => buildOpenPassageTool(context.sealed.map((ref) => ref.stageSeq)),
     available: (context) => context.sealed.length > 0,
-    apply: (session, args) => {
+    collect: (session, args) => {
       session.addPassage(narrow(parseOpenPassage(args), "open_passage").targetStageSeq);
       return "通道开启已加入本回合计划";
     },
@@ -87,7 +88,7 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
   update_zone: {
     build: (context) => buildUpdateZoneTool(context.zoneKeys),
     available: (context) => context.zoneKeys.length > 0,
-    apply: (session, args) => {
+    collect: (session, args) => {
       session.addZone(narrow(parseUpdateZone(args), "update_zone"));
       return "区域现状已加入本回合计划";
     },
@@ -95,7 +96,7 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
   update_gate: {
     build: (context) => buildUpdateGateTool(context.gateKeys),
     available: (context) => context.gateKeys.length > 0,
-    apply: (session, args) => {
+    collect: (session, args) => {
       session.addGate(narrow(parseUpdateGate(args), "update_gate"));
       return "通路现状已加入本回合计划";
     },

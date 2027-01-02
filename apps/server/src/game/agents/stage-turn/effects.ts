@@ -54,7 +54,7 @@ async function recordStageEvent(
 
 /** 一条已解析好的施予：谁、哪条效果。 */
 export type StageEffectChange = {
-  action: Extract<StageAction, { kind: "apply_status_effect" }>;
+  action: Extract<StageAction, { kind: "add_status_effect" }>;
   actor: ActorRow;
   effect: StatusEffect;
 };
@@ -226,7 +226,7 @@ export async function applyStageAction(
     return;
   }
 
-  if (action.kind === "apply_status_effect") {
+  if (action.kind === "add_status_effect") {
     const change = effectChanges.find((candidate) => candidate.action === action);
     if (!change) {
       throw new GameError("invalid_state", "状态效果没有通过校验");

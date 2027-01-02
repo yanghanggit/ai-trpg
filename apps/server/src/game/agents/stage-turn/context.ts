@@ -11,7 +11,7 @@ import { adjacentStageNames, sealedStages } from "../../stage-state/neighbors";
 /** 仲裁动作的固定顺序：工具列表按它排，内容里声明的先后不影响模型看到的顺序。 */
 export const STAGE_ACTION_KINDS = [
   "submit_environment",
-  "apply_status_effect",
+  "add_status_effect",
   "notify_world",
   "open_passage",
   "update_zone",

@@ -50,7 +50,7 @@ const ENABLED_WORLD: World = {
     stage.key === "gate"
       ? {
           ...stage,
-          actions: [...stage.actions, "apply_status_effect"] satisfies StageActionKind[],
+          actions: [...stage.actions, "add_status_effect"] satisfies StageActionKind[],
           // 效果定义随开场简报进记忆：舞台没有单独的效果目录。
           openingBriefing: [
             {
@@ -106,7 +106,7 @@ const apply = (
     appearance?: string;
   } = ASH_COVER,
 ): StageAction => ({
-  kind: "apply_status_effect",
+  kind: "add_status_effect",
   targetActorKey,
   effect: {
     key: effect.key,
@@ -171,7 +171,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     const slug = await newGame(ENABLED_WORLD, "施予·工具");
     const enabled = new ScriptedService([call("finish_stage_turn")]);
     await runStageTurn(handle.db, slug, "灰烬门廊", enabled);
-    expect(enabled.tools).toContain("apply_status_effect");
+    expect(enabled.tools).toContain("add_status_effect");
     // 提示词给名字与 key 对照，工具只收 key。
     expect(enabled.input).toContain("提灯修士（角色 key：lantern-monk）");
     expect(enabled.input).toContain("守烬人（角色 key：ember-keeper）");
@@ -185,7 +185,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     const bare = await newGame(NO_CATALOG_WORLD, "施予·没有能力");
     const disabled = new ScriptedService([call("finish_stage_turn")]);
     await runStageTurn(handle.db, bare, "灰烬门廊", disabled);
-    expect(disabled.tools).not.toContain("apply_status_effect");
+    expect(disabled.tools).not.toContain("add_status_effect");
   });
 
   it("把效果落到目标身上，写舞台事件与当事人自述", async () => {
@@ -415,7 +415,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
 
     // 定义随调用一起给，但文本要过舞台面守卫：不许点名角色。
     const namedEffect = await applyGate(state, {
-      kind: "apply_status_effect",
+      kind: "add_status_effect",
       targetActorKey: "lantern-monk",
       effect: {
         key: "named",
@@ -438,7 +438,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     const { state } = await gateOf(slug);
 
     const service = new ScriptedService([
-      call("apply_status_effect", {
+      call("add_status_effect", {
         targetActorKey: "lantern-monk",
         effectKey: ASH_COVER.key,
         effectName: ASH_COVER.name,
@@ -451,7 +451,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     const result = await runStageTurn(handle.db, slug, "灰烬门廊", service);
     expect(result.ok).toBe(true);
     expect(result.plan?.actions).toMatchObject([
-      { kind: "apply_status_effect", targetActorKey: "lantern-monk" },
+      { kind: "add_status_effect", targetActorKey: "lantern-monk" },
     ]);
     expect(
       (await actorOf(slug, "提灯修士")).actor.statusEffects.map((effect) => effect.key),

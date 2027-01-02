@@ -54,7 +54,7 @@ export type ActorRuntimeFields = {
   concealed: boolean;
   equipment: EquipmentSlots;
   /**
-   * 状态效果：建局可由内容注入，之后只由舞台的 `apply_status_effect` 新增或刷新；
+   * 状态效果：建局可由内容注入，之后只由舞台的 `add_status_effect` 新增或刷新；
    * 它是属性来源而不是属性本身，不进 `stats`。
    */
   statusEffects: readonly StatusEffect[];

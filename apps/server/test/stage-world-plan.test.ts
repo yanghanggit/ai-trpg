@@ -33,7 +33,7 @@ describe("stage plan session", () => {
     expect(() => session.addNotification("迟到的报告。")).toThrow("计划已终结");
     expect(() =>
       session.addEffect({
-        kind: "apply_status_effect",
+        kind: "add_status_effect",
         targetActorKey: "actor-a",
         effect: { key: "wet", name: "淋湿", content: "淋湿。", duration: 2 },
       }),
@@ -79,7 +79,7 @@ describe("stage plan session", () => {
       ["actor-b", "淋湿"],
     ] as const) {
       session.addEffect({
-        kind: "apply_status_effect",
+        kind: "add_status_effect",
         targetActorKey,
         effect: { key: name, name, content: `${name}。`, duration: 2 },
       });

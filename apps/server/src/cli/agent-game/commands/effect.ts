@@ -1,6 +1,6 @@
 /**
  * 开发期维护：`effect-add` 绕开舞台回合与开场简报，直接给 actor 挂一条效果，
- * 让结算流程能单独走查。正式施加仍是舞台的 `apply_status_effect`。
+ * 让结算流程能单独走查。正式施予仍是舞台的 `add_status_effect`。
  */
 
 import { SOURCE_STAT_KEYS } from "@ai-trpg/engine/stats";

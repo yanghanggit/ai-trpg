@@ -1,6 +1,6 @@
 /**
  * 开发期维护入口：绕过舞台回合与名字注册表，直接给一个 actor 挂状态效果，供结算流程单独走查。
- * 正式施加仍是舞台的 `apply_status_effect`；同 key 覆盖定义。
+ * 正式施予仍是舞台的 `add_status_effect`；同 key 覆盖定义。
  */
 
 import { effectStatKeysOf } from "@ai-trpg/engine/rule-slots";

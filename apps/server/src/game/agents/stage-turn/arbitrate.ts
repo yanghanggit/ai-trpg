@@ -123,7 +123,7 @@ async function runStagePlanTransaction(
       action.kind === "open_passage" ? [action.targetStageSeq] : [],
     );
     const effectWrites = plan.actions.flatMap((action) =>
-      action.kind === "apply_status_effect" ? [action] : [],
+      action.kind === "add_status_effect" ? [action] : [],
     );
     const zoneWrites = plan.actions.filter(isZoneWrite);
     const gateWrites = plan.actions.filter(isGateWrite);
@@ -159,9 +159,9 @@ async function runStagePlanTransaction(
         MEMORY_KINDS.actionRejected,
       );
     }
-    if (effectWrites.length > 0 && !stageActions.includes("apply_status_effect")) {
+    if (effectWrites.length > 0 && !stageActions.includes("add_status_effect")) {
       return reject(
-        `施予被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.applyStatusEffect} 能力。`,
+        `施予被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.addStatusEffect} 能力。`,
         MEMORY_KINDS.actionRejected,
       );
     }

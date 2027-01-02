@@ -88,7 +88,7 @@ export async function buildStageTurnPlan(
   const actionHandlers = Object.fromEntries(
     toolKinds.map((kind) => [
       kind,
-      (args: Record<string, unknown>) => STAGE_ACTION_TOOLKITS[kind].apply(session, args),
+      (args: Record<string, unknown>) => STAGE_ACTION_TOOLKITS[kind].collect(session, args),
     ]),
   );
 

@@ -8,7 +8,7 @@ import type { StageActionKind } from "../../kernel/stage-action";
  */
 export const STAGE_TOOL_NAMES = {
   submitEnvironment: "submit_environment",
-  applyStatusEffect: "apply_status_effect",
+  addStatusEffect: "add_status_effect",
   notifyWorld: "notify_world",
   openPassage: "open_passage",
   updateZone: "update_zone",
@@ -19,7 +19,7 @@ export const STAGE_TOOL_NAMES = {
 /** kind → 工具名：动作工具的显示名与工具表同源。 */
 export const STAGE_ACTION_TOOL_NAMES = {
   submit_environment: STAGE_TOOL_NAMES.submitEnvironment,
-  apply_status_effect: STAGE_TOOL_NAMES.applyStatusEffect,
+  add_status_effect: STAGE_TOOL_NAMES.addStatusEffect,
   notify_world: STAGE_TOOL_NAMES.notifyWorld,
   open_passage: STAGE_TOOL_NAMES.openPassage,
   update_zone: STAGE_TOOL_NAMES.updateZone,

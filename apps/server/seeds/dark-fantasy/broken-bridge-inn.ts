@@ -55,7 +55,7 @@ export const BROKEN_BRIDGE_INN: Script = {
       actions: [
         "submit_environment",
         "notify_world",
-        "apply_status_effect",
+        "add_status_effect",
         "update_zone",
         "update_gate",
       ],
@@ -123,7 +123,7 @@ export const BROKEN_BRIDGE_INN: Script = {
           situation: "门缝里透出灶火的红。",
         },
       ],
-      actions: ["submit_environment", "apply_status_effect", "update_gate"],
+      actions: ["submit_environment", "add_status_effect", "update_gate"],
     },
   ],
   // 三处舞台连成一个环：炉厅 ↔ 灶房 ↔ 后院 ↔ 炉厅。全部开局打开，

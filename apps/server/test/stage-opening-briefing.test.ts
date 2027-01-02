@@ -27,7 +27,7 @@ const WEATHER_WORLD: World = {
     stage.key === "gate"
       ? {
           ...stage,
-          actions: [...stage.actions, "apply_status_effect"] as StageActionKind[],
+          actions: [...stage.actions, "add_status_effect"] as StageActionKind[],
           openingBriefing: [
             { key: "weather", label: "天气", value: "暴雨，门廊顶上漏得站不住人" },
             {

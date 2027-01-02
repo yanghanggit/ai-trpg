@@ -22,7 +22,7 @@ const actionKindSchema = z.enum(DECLARED_ACTION_KINDS);
 
 const stageActionSchema = z.enum([
   "submit_environment",
-  "apply_status_effect",
+  "add_status_effect",
   "notify_world",
   "open_passage",
   "update_zone",
