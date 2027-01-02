@@ -1,3 +1,4 @@
+import { actionsInPhase } from "../../actions/catalog";
 import type { GameStateSlice } from "../../kernel/game-state";
 import { renderTurnClock } from "../../kernel/turn-clock";
 import { isAlive } from "../../lookup";
@@ -17,7 +18,7 @@ export function buildWorldTurnInput(
   const lookStage = WORLD_TOOL_NAMES.lookStage;
   const notifyStage = WORLD_TOOL_NAMES.notifyStage;
   const finishTurn = WORLD_TOOL_NAMES.finishTurn;
-  const canNotify = state.world.actions.includes("notify_stage");
+  const canNotify = actionsInPhase(state.world.actions, "world-turn").includes("notify_stage");
   const stageLines = state.world.stages
     .map((stage) => {
       const actors =

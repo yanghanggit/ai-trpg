@@ -1,5 +1,6 @@
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../var-files/trace";
+import { actionsInPhase } from "../../actions/catalog";
 import { GameError } from "../../errors";
 import type { WorldPlan } from "../../kernel/plan/world";
 import { MEMORY_KINDS } from "../../memory/kinds";
@@ -48,7 +49,7 @@ async function runWorldPlanTransaction(
       throw new GameError("invalid_state", `world 缺少 memory: ${world.id}`);
     }
     const actions = plan?.actions ?? [];
-    const worldActions = world.actions;
+    const worldActions = actionsInPhase(world.actions, "world-turn");
 
     const reject = async (content: string, kind: string): Promise<WorldApplyOutcome> => {
       await appendMemoryMessages(tx, memory.row.id, [

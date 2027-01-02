@@ -1,3 +1,4 @@
+import { actionsInPhase } from "../../actions/catalog";
 import { type StageSeq, stageSeqOf } from "../../kernel/addressing/refs";
 import type { GameStateSlice } from "../../kernel/game-state";
 import type { StageActionKind } from "../../kernel/stage-action";
@@ -77,7 +78,7 @@ export function stageTurnContext(state: GameStateSlice, stage: StageState): Stag
   return {
     stage,
     turnClock: state.game.turnClock,
-    allowed: stage.actions,
+    allowed: actionsInPhase(stage.actions, "stage-turn"),
     moves: adjacentStageNames(state, stage.id),
     sealed: sealedStages(state, stage.id).map((item) => ({
       stageSeq: stageSeqOf(item.seq),

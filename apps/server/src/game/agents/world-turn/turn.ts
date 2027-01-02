@@ -3,6 +3,7 @@ import type { Database } from "../../../db/pool";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { createTurnTrace, type TraceContext, traceEvent } from "../../../var-files/trace";
+import { actionsInPhase } from "../../actions/catalog";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import { parseStageSeq, stageSeqOf } from "../../kernel/addressing/refs";
@@ -82,7 +83,7 @@ export async function buildWorldTurnPlan(
   );
   const finishWorldTurnTool = buildFinishWorldTurnTool();
   const session = createWorldPlanSession();
-  const canNotify = state.world.actions.includes("notify_stage");
+  const canNotify = actionsInPhase(state.world.actions, "world-turn").includes("notify_stage");
 
   const maxIterations = options.maxIterations ?? DEFAULT_WORLD_MAX_ITERATIONS;
   const loop = await runTurnLoop(

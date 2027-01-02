@@ -5,7 +5,7 @@ import type {
   DeclaredActionKind,
   EventActionKind,
 } from "../kernel/actor-action";
-import { ACTION_KINDS, ENGINE_ACTION_KINDS } from "./catalog";
+import { ACTION_KINDS, actionsInPhase, ENGINE_ACTION_KINDS } from "./catalog";
 
 /**
  * 角色可用的行动：固有动作 ∪ 道具授予（槽位携带 ∪ 持有携带）；顺序固定，不随合并顺序变化。
@@ -22,7 +22,7 @@ export function allowedActionKinds(
     ...innateActions,
     ...grants.map((grant) => grant.kind),
   ]);
-  return ACTION_KINDS.filter((kind) => available.has(kind));
+  return actionsInPhase(ACTION_KINDS, "actor-turn").filter((kind) => available.has(kind));
 }
 
 /** 结算前的权威校验：`allowedActions` 是已经合并过携带者动作的可用清单。 */

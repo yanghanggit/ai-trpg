@@ -56,7 +56,7 @@ function renderEnvironment(context: ActorTurnContext): string {
       ? ""
       : `\n\n## 记得封着的出口（认得出，但过不去）\n${remembered.join("、")}`;
   const teleportTargets = visitedTeleportTargetsFor(state, actor, stage);
-  const teleportSection = actor.actions.includes("teleport")
+  const teleportSection = context.allowed.includes("teleport")
     ? `\n\n## 可传送（写对真名即可；下列是去过的、未禁传的）\n${listOrNone(
         teleportTargets.map((item) => item.name),
       )}`

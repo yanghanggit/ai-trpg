@@ -8,3 +8,4 @@
 | [立绘存储与访问](portrait-storage.md)                | A–F 六阶段、四个待定决策           |
 | [云服务器部署](cloud-deploy.md)                      | 公网对外的前置条件与上线步骤       |
 | [尸体掉落重写](corpse-drop.md)                       | 重写前待确认的决策与同步清单       |
+| [动作能力目录收口](action-capability.md)             | 迁 stage/world 动作进 actions      |

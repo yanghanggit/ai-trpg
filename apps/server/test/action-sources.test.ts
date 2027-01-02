@@ -7,10 +7,18 @@ import {
   triggerTargetsActor,
 } from "../src/game/actions/affix-triggers";
 import { allowedActionKinds } from "../src/game/actions/availability";
-import { ACTION_KINDS, carriedActionsForKind } from "../src/game/actions/catalog";
+import {
+  ACTION_KINDS,
+  ACTION_PHASES,
+  actionPhaseOf,
+  actionsInPhase,
+  carriedActionsForKind,
+  EVENT_ACTION_KINDS,
+} from "../src/game/actions/catalog";
 import { buildCleaveTool, parseCleave } from "../src/game/actions/cleave";
 import { buildFitTool, parseFit } from "../src/game/actions/fit";
 import { buildStrikeTool, parseStrike } from "../src/game/actions/strike";
+import { STAGE_ACTION_KINDS } from "../src/game/agents/stage-turn/context";
 import { itemChoiceOf } from "../src/game/item-state/choice";
 import { toItemState } from "../src/game/item-state/project";
 import {
@@ -92,6 +100,16 @@ describe("action sources", () => {
     expect(allowedActionKinds(["drop"])).toEqual(["wait"]);
     expect(allowedActionKinds(["say", "drop"])).toEqual(["say", "wait"]);
     expect(ACTION_KINDS).not.toContain("drop");
+  });
+
+  it("每个动作都标了执行阶段，规划阶段只取本阶段的动作", () => {
+    const kinds = [...ACTION_KINDS, ...EVENT_ACTION_KINDS, ...STAGE_ACTION_KINDS, "notify_stage"];
+    expect(Object.keys(ACTION_PHASES).sort()).toEqual([...kinds].sort());
+    expect(actionsInPhase(ACTION_KINDS, "actor-turn")).toEqual([...ACTION_KINDS]);
+    expect(actionsInPhase(STAGE_ACTION_KINDS, "stage-turn")).toEqual([...STAGE_ACTION_KINDS]);
+    expect(actionsInPhase(["notify_stage"], "world-turn")).toEqual(["notify_stage"]);
+    expect(actionsInPhase(ACTION_KINDS, "event")).toEqual([]);
+    expect(actionPhaseOf("drop")).toBe("event");
   });
 
   it("reports where each carried action comes from", () => {

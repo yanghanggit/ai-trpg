@@ -9,6 +9,8 @@ import type {
   SlotActionKind,
 } from "../kernel/actor-action";
 import type { ItemKind } from "../kernel/item-kinds";
+import type { WorldActionKind } from "../kernel/plan/world";
+import type { StageActionKind } from "../kernel/stage-action";
 import { TURN_LIMITS } from "./turn-limits";
 
 /**
@@ -166,6 +168,58 @@ export type ActionKindSourceCoverage = [
   AssertNever<Exclude<CarriedActionKind, (typeof CARRIED_ACTION_KINDS)[number]>>,
   AssertNever<Exclude<EventActionKind, (typeof EVENT_ACTION_KINDS)[number]>>,
 ];
+
+/** 动作执行阶段：在哪个回合或场合执行；`event` 不进任何回合。与回合内类别正交。 */
+export type ActionPhase = "actor-turn" | "stage-turn" | "world-turn" | "event";
+
+/** 登记执行阶段的全部动作种类：三个实体回合的动作与事件动作。 */
+export type PhasedActionKind = ActionKind | EventActionKind | StageActionKind | WorldActionKind;
+
+/** 每个动作的阶段标记；新增动作漏标编译不过。 */
+export const ACTION_PHASES = {
+  say: "actor-turn",
+  whisper: "actor-turn",
+  announce: "actor-turn",
+  emanate: "actor-turn",
+  call: "actor-turn",
+  move: "actor-turn",
+  teleport: "actor-turn",
+  wait: "actor-turn",
+  hide: "actor-turn",
+  reveal: "actor-turn",
+  strike: "actor-turn",
+  cleave: "actor-turn",
+  brawl: "actor-turn",
+  steal: "actor-turn",
+  examine: "actor-turn",
+  loot: "actor-turn",
+  give: "actor-turn",
+  pickup: "actor-turn",
+  use: "actor-turn",
+  fit: "actor-turn",
+  equip: "actor-turn",
+  unequip: "actor-turn",
+  submit_environment: "stage-turn",
+  add_status_effect: "stage-turn",
+  notify_world: "stage-turn",
+  open_passage: "stage-turn",
+  update_zone: "stage-turn",
+  update_gate: "stage-turn",
+  notify_stage: "world-turn",
+  drop: "event",
+} as const satisfies Record<PhasedActionKind, ActionPhase>;
+
+export function actionPhaseOf(kind: PhasedActionKind): ActionPhase {
+  return ACTION_PHASES[kind];
+}
+
+/** 只保留属于指定执行阶段的动作；规划阶段用它限定本实体能暴露的动作。 */
+export function actionsInPhase<T extends PhasedActionKind>(
+  kinds: readonly T[],
+  phase: ActionPhase,
+): T[] {
+  return kinds.filter((kind) => ACTION_PHASES[kind] === phase);
+}
 
 /** 会用到多目标上限的动作；上限本身属于道具，这里只声明谁读它。 */
 export const MULTI_TARGET_ACTION_KINDS = ["cleave"] as const satisfies readonly ActionKind[];

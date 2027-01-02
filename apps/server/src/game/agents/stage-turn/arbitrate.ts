@@ -1,5 +1,6 @@
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../var-files/trace";
+import { actionsInPhase } from "../../actions/catalog";
 import { GameError } from "../../errors";
 import { assertStageFacingText } from "../../kernel/addressing/guard";
 import type { StageStatusEffectOutcome } from "../../kernel/game-state";
@@ -93,7 +94,7 @@ async function runStagePlanTransaction(
     const actorNames = (await listActorNamesInWorld(tx, world.id)).map((actor) => actor.name);
     const stagesOfWorld = await listStagesOfWorld(tx, world.id);
     const stageBySeq = new Map(stagesOfWorld.map((candidate) => [candidate.seq, candidate]));
-    const stageActions = stage.actions;
+    const stageActions = actionsInPhase(stage.actions, "stage-turn");
 
     const reject = async (content: string, kind: string): Promise<StageApplyOutcome> => {
       await appendMemoryMessages(tx, memory.row.id, [
