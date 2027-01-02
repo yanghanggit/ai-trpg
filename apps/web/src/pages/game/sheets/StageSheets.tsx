@@ -169,10 +169,10 @@ export default function StageSheets({
           />
         );
       }
-      case "effect": {
-        const effect = viewer.statusEffects.find((entry) => entry.key === opened.key);
-        return effect === undefined ? null : (
-          <StatusEffectDialog effect={effect} onClose={onClose} />
+      case "statusEffect": {
+        const statusEffect = viewer.statusEffects.find((entry) => entry.key === opened.key);
+        return statusEffect === undefined ? null : (
+          <StatusEffectDialog statusEffect={statusEffect} onClose={onClose} />
         );
       }
       case "action": {

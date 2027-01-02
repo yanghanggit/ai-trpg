@@ -40,7 +40,7 @@ export function wornSummary(worn: readonly WornSlot[]): string {
 }
 
 /** 状态效果有几个：同样只是给无障碍名字用。 */
-export function effectSummary(count: number): string {
+export function statusEffectSummary(count: number): string {
   return `${count} 个状态效果`;
 }
 
@@ -49,8 +49,14 @@ export function effectSummary(count: number): string {
  *
  * 两个读数都没有就整条不画：空元素照样占走一道 `gap`，标题会被顶高。
  */
-export function CardFoot({ worn, effects }: { worn: readonly WornSlot[]; effects: number }) {
-  if (worn.length === 0 && effects === 0) {
+export function CardFoot({
+  worn,
+  statusEffects,
+}: {
+  worn: readonly WornSlot[];
+  statusEffects: number;
+}) {
+  if (worn.length === 0 && statusEffects === 0) {
     return null;
   }
   return (
@@ -66,10 +72,10 @@ export function CardFoot({ worn, effects }: { worn: readonly WornSlot[]; effects
           ))}
         </span>
       )}
-      {effects === 0 ? null : (
+      {statusEffects === 0 ? null : (
         <span className="card__status" aria-hidden="true">
           <Activity className="card__status-mark" strokeWidth={2} />
-          <span className="card__status-count">{effects}</span>
+          <span className="card__status-count">{statusEffects}</span>
         </span>
       )}
     </span>

@@ -46,12 +46,12 @@ export type ViewerSheet = {
    * 与外观的分工：声明了可见文本的那几条已经折进 `appearance`（`docs/appearance.md`），
    * 这里读的是名字、还能撑多久、以及它改了什么。
    */
-  statusEffects: ViewerEffect[];
+  statusEffects: ViewerStatusEffect[];
   concealed: boolean;
 };
 
 /** 一条状态效果的面板读数。 */
-export type ViewerEffect = {
+export type ViewerStatusEffect = {
   /** 角色内唯一 key；同一条效果刷新时长时不变。 */
   key: string;
   name: string;
@@ -242,7 +242,7 @@ export type ActorView = {
      */
     equipmentSlots: ViewerSlot[];
     /** 身上的状态效果；与在场名单里那份同一形状。 */
-    statusEffects: ViewerEffect[];
+    statusEffects: ViewerStatusEffect[];
   };
   /**
    * 公共事件流的最新序号；一条没有就是 0。

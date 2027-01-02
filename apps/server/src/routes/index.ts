@@ -4,6 +4,7 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Database } from "../db/pool";
 import type { JobChangeBroker } from "../jobs/broker";
+import type { ChatCompletionService } from "../llm/protocol";
 import { createAuthRoutes } from "./auth";
 import { createGameRoutes } from "./games";
 import { healthRoutes } from "./health";
@@ -31,6 +32,8 @@ export type RouteOptions = {
   streamLimits?: StreamLimits;
   /** 建局知识库同步 provider；缺省用进程内共享的 HTTP provider。 */
   knowledgeProvider?: EmbeddingProvider;
+  /** 同步重算外观用的推理服务（开发期 `status-effect-add`）；缺省跳过外观重算。 */
+  inferenceService?: ChatCompletionService;
 };
 
 export function createRoutes(
@@ -68,6 +71,9 @@ export function createRoutes(
         ...(options.knowledgeProvider === undefined
           ? {}
           : { knowledgeProvider: options.knowledgeProvider }),
+        ...(options.inferenceService === undefined
+          ? {}
+          : { inferenceService: options.inferenceService }),
       }),
       { prefix: `/api/${API_VERSION}` },
     );

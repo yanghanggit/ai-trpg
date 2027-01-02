@@ -6,18 +6,18 @@ import { CardFoot, type WornSlot } from "./CardFoot";
 export function SelfCardFace({
   name,
   worn,
-  effects,
+  statusEffects,
 }: {
   name: string;
   worn: readonly WornSlot[];
   /** 挂在自己身上的状态效果个数。 */
-  effects: number;
+  statusEffects: number;
 }) {
   return (
     <>
       <span className="card__kind">主角</span>
       <span className="card__title">{name}</span>
-      <CardFoot worn={worn} effects={effects} />
+      <CardFoot worn={worn} statusEffects={statusEffects} />
     </>
   );
 }

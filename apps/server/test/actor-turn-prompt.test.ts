@@ -447,15 +447,15 @@ describe("工具描述承接的单工具契约", () => {
       }
     ).properties;
     expect(detailProperties.itemSeqs?.items?.enum).toEqual([2]);
-    expect(detailProperties.effectNames?.items?.enum).toEqual(["饥饿"]);
-    expect(parseSelfDetail({ itemSeqs: [2] })).toEqual({ itemSeqs: [2], effectNames: [] });
-    expect(parseSelfDetail({ effectNames: ["饥饿"] })).toEqual({
+    expect(detailProperties.statusEffectNames?.items?.enum).toEqual(["饥饿"]);
+    expect(parseSelfDetail({ itemSeqs: [2] })).toEqual({ itemSeqs: [2], statusEffectNames: [] });
+    expect(parseSelfDetail({ statusEffectNames: ["饥饿"] })).toEqual({
       itemSeqs: [],
-      effectNames: ["饥饿"],
+      statusEffectNames: ["饥饿"],
     });
-    expect(parseSelfDetail({})).toEqual({ itemSeqs: [], effectNames: [] });
+    expect(parseSelfDetail({})).toEqual({ itemSeqs: [], statusEffectNames: [] });
     expect(() => parseSelfDetail({ itemSeqs: [] })).toThrow("不能为空");
-    expect(() => parseSelfDetail({ effectNames: [""] })).toThrow("非空字符串");
+    expect(() => parseSelfDetail({ statusEffectNames: [""] })).toThrow("非空字符串");
 
     const self = buildGetSelfTool();
     const sections = (
@@ -464,8 +464,20 @@ describe("工具描述承接的单工具契约", () => {
       }
     ).properties.sections;
     expect(sections.type).toBe("array");
-    expect(sections.items?.enum).toEqual(["appearance", "stats", "equipment", "effects", "items"]);
-    expect(parseSelfSections({})).toEqual(["appearance", "stats", "equipment", "effects", "items"]);
+    expect(sections.items?.enum).toEqual([
+      "appearance",
+      "stats",
+      "equipment",
+      "statusEffects",
+      "items",
+    ]);
+    expect(parseSelfSections({})).toEqual([
+      "appearance",
+      "stats",
+      "equipment",
+      "statusEffects",
+      "items",
+    ]);
     expect(parseSelfSections({ sections: ["items", "stats"] })).toEqual(["items", "stats"]);
     expect(() => parseSelfSections({ sections: ["unknown"] })).toThrow("sections 只能取");
     expect(() => parseSelfSections({ sections: [] })).toThrow("需要非空数组");

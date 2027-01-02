@@ -19,6 +19,7 @@ import { registerJobCommands } from "./commands/jobs";
 import { registerPlanCommands } from "./commands/plan";
 import { registerPlayerCommands } from "./commands/player";
 import { registerRoundCommands } from "./commands/round";
+import { registerStatusEffectCommands } from "./commands/status-effect";
 import { registerTickCommand } from "./commands/tick";
 import { registerTraceCommands } from "./commands/trace";
 import { registerTurnCommands } from "./commands/turn";
@@ -54,6 +55,7 @@ export function createProgram(): Command {
   registerPlanCommands(program);
   registerTurnCommands(program);
   registerRoundCommands(program);
+  registerStatusEffectCommands(program);
   registerJobCommands(program);
   registerTickCommand(program);
   registerInspectCommands(program);

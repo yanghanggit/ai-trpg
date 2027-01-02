@@ -119,25 +119,34 @@ export function buildAddStatusEffectTool(input: {
             description: "要施予的目标：同舞台角色的角色 key",
             ...(input.targetActorKeys.length > 0 ? { enum: [...input.targetActorKeys] } : {}),
           },
-          effectKey: { type: "string", description: "效果的稳定 key，照开场简报抄" },
-          effectName: { type: "string", description: "效果的名字，照开场简报抄" },
-          effectContent: { type: "string", description: "写给当事人的规则文本，照开场简报抄" },
-          effectDuration: {
+          statusEffectKey: { type: "string", description: "效果的稳定 key，照开场简报抄" },
+          statusEffectName: { type: "string", description: "效果的名字，照开场简报抄" },
+          statusEffectContent: {
+            type: "string",
+            description: "写给当事人的规则文本，照开场简报抄",
+          },
+          statusEffectDuration: {
             type: "integer",
             description: "剩余 actor 回合数：照开场简报抄，-1 表示不会自己消退",
           },
-          effectAppearance: {
+          statusEffectAppearance: {
             type: "string",
             description: "看得见的样子，一句；开场简报没给就不填",
           },
-          effectMode: {
+          statusEffectMode: {
             type: "string",
             enum: ["static", "agent"],
             description:
               "谁来结算：static 是引擎按固定数值，agent 是每回合由推理端按规则文本判定；开场简报没给就不填",
           },
         },
-        required: ["targetActorKey", "effectKey", "effectName", "effectContent", "effectDuration"],
+        required: [
+          "targetActorKey",
+          "statusEffectKey",
+          "statusEffectName",
+          "statusEffectContent",
+          "statusEffectDuration",
+        ],
       },
     },
   };
@@ -146,13 +155,18 @@ export function buildAddStatusEffectTool(input: {
 export function parseAddStatusEffect(args: Record<string, unknown>): StageAction {
   const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
   const targetActorKey = text(args.targetActorKey);
-  const key = text(args.effectKey);
-  const name = text(args.effectName);
-  const content = text(args.effectContent);
-  const appearance = text(args.effectAppearance);
-  const duration = typeof args.effectDuration === "number" ? args.effectDuration : Number.NaN;
+  const key = text(args.statusEffectKey);
+  const name = text(args.statusEffectName);
+  const content = text(args.statusEffectContent);
+  const appearance = text(args.statusEffectAppearance);
+  const duration =
+    typeof args.statusEffectDuration === "number" ? args.statusEffectDuration : Number.NaN;
   const mode =
-    args.effectMode === "agent" ? "agent" : args.effectMode === "static" ? "static" : undefined;
+    args.statusEffectMode === "agent"
+      ? "agent"
+      : args.statusEffectMode === "static"
+        ? "static"
+        : undefined;
   if (
     targetActorKey.length === 0 ||
     key.length === 0 ||
@@ -162,13 +176,13 @@ export function parseAddStatusEffect(args: Record<string, unknown>): StageAction
   ) {
     throw new GameError(
       "invalid_action",
-      `${STAGE_TOOL_NAMES.addStatusEffect} 需要 targetActorKey 与完整的 effectKey / effectName / effectContent / effectDuration`,
+      `${STAGE_TOOL_NAMES.addStatusEffect} 需要 targetActorKey 与完整的 statusEffectKey / statusEffectName / statusEffectContent / statusEffectDuration`,
     );
   }
   return {
     kind: "add_status_effect",
     targetActorKey,
-    effect: {
+    statusEffect: {
       key,
       name,
       content,

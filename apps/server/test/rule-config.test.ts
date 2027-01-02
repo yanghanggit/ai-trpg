@@ -14,7 +14,7 @@ import { getGameState } from "../src/game/game-state";
 import type { AffixOp } from "../src/game/kernel/affixes";
 import { takeActorControl } from "../src/game/persistence/actor-controls";
 import type { World } from "../src/game/world-definition/types";
-import { grantStatusEffect } from "../src/game-ops/effects";
+import { grantStatusEffect } from "../src/game-ops/status-effects";
 import { DEVELOPER_USER } from "../src/identity";
 import { playerTurn } from "./player-turn";
 import { TEST_WORLD } from "./test-world";
@@ -128,12 +128,12 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
     expect(view.viewer.stats.find((stat) => stat.key === "maxHp")?.value).toBe(17);
   });
 
-  it("effectStats 白名单决定状态效果能调整哪些属性", async () => {
+  it("statusEffectStats 白名单决定状态效果能调整哪些属性", async () => {
     const world: World = {
       ...TEST_WORLD,
       gameplayRules: {
-        effectStats: {
-          plugin: "effect-stats",
+        statusEffectStats: {
+          plugin: "status-effect-stats",
           version: 1,
           params: { keys: ["strength", "agility", "maxHp"] },
         },
@@ -167,7 +167,7 @@ describe.skipIf(!testDatabaseUrl)("gameplay rules snapshot", () => {
     expect(keeper?.hp).toBe(16);
   });
 
-  it("grantStatusEffect 也遵守本局 effectStats 白名单", async () => {
+  it("grantStatusEffect 也遵守本局 statusEffectStats 白名单", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "效果白名单拒绝局",

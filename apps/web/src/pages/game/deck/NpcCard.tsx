@@ -9,18 +9,18 @@ import { CardFoot, type WornSlot } from "./CardFoot";
 export function NpcCardFace({
   name,
   worn,
-  effects,
+  statusEffects,
 }: {
   name: string;
   worn: readonly WornSlot[];
   /** 身上的状态效果个数。 */
-  effects: number;
+  statusEffects: number;
 }) {
   return (
     <>
       <span className="card__kind">NPC</span>
       <span className="card__title">{name}</span>
-      <CardFoot worn={worn} effects={effects} />
+      <CardFoot worn={worn} statusEffects={statusEffects} />
     </>
   );
 }

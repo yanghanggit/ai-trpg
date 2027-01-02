@@ -1,7 +1,7 @@
 import {
-  EFFECT_STAT_KEYS,
   EMPTY_STATS,
   STAT_LABELS,
+  STATUS_EFFECT_STAT_KEYS,
   type StatKey,
   type Stats,
   toStats,
@@ -16,7 +16,7 @@ import {
  * 状态效果带一份剩余时长：`-1` 是永久，非负整数按 actor 回合递减；到 `0` 的下一次
  * 结算清除。新增只在建局注入、舞台的 `add_status_effect` 与开发期 CLI 三处。
  *
- * 效果只做加法、只调白名单里的源属性（`EFFECT_STAT_KEYS` 是默认白名单）。终值由角色本体
+ * 效果只做加法、只调白名单里的源属性（`STATUS_EFFECT_STAT_KEYS` 是默认白名单）。终值由角色本体
  * 与道具提供，效果写终值会被内容校验拒绝。
  *
  * `mode` 与词缀同一分法：`static` 由引擎按 `ops` 纯计算，`agent` 由推理端按 `content`
@@ -76,8 +76,8 @@ export const STATUS_EFFECT_OP_LABELS: Record<StatusEffectOp["kind"], string> = {
 };
 
 /** 省略 `mode` 等于 static；物化时统一成显式值，避免等价判定被 `undefined` 干扰。 */
-export function statusEffectMode(effect: StatusEffect): StatusEffectMode {
-  return effect.mode ?? "static";
+export function statusEffectMode(statusEffect: StatusEffect): StatusEffectMode {
+  return statusEffect.mode ?? "static";
 }
 
 /** 归一化：缺字段补 0、多余字段丢弃，运行时总是完整 `StatusEffect`。 */
@@ -101,31 +101,31 @@ function visibleAppearanceOf(appearance: string | undefined): { appearance?: str
 }
 
 /** 这条效果参不参与外观：只此一处判定。 */
-export function effectParticipatesInAppearance(effect: StatusEffect): boolean {
-  return (effect.appearance ?? "").trim().length > 0;
+export function statusEffectParticipatesInAppearance(statusEffect: StatusEffect): boolean {
+  return (statusEffect.appearance ?? "").trim().length > 0;
 }
 
 /** 读运行时效果时把缺失/非法的时长按永久处理，老行不会因为没这个字段就卡住推进。 */
-export function statusEffectDuration(effect: Pick<StatusEffect, "duration">): number {
-  const duration = effect.duration;
+export function statusEffectDuration(statusEffect: Pick<StatusEffect, "duration">): number {
+  const duration = statusEffect.duration;
   return Number.isInteger(duration) && duration >= PERMANENT_STATUS_EFFECT_DURATION
     ? duration
     : PERMANENT_STATUS_EFFECT_DURATION;
 }
 
 /**
- * 全部效果贡献的源属性：逐条只取 `EFFECT_STAT_KEYS`。
+ * 全部效果贡献的源属性：逐条只取 `STATUS_EFFECT_STAT_KEYS`。
  *
  * 白名单而不是 `addStats` 的整块相加，是最后一道兜底：即使内容校验被绕过、终值或
  * 智慧混进了 `stats`，也不会从效果这里流出——状态效果只改源属性的口径不靠调用方自觉。
  */
 export function statusEffectSources(
-  effects: readonly StatusEffect[],
-  allowed: readonly StatKey[] = EFFECT_STAT_KEYS,
+  statusEffects: readonly StatusEffect[],
+  allowed: readonly StatKey[] = STATUS_EFFECT_STAT_KEYS,
 ): Stats {
   const total: Stats = { ...EMPTY_STATS };
-  for (const effect of effects) {
-    const stats = toStats(effect.stats);
+  for (const statusEffect of statusEffects) {
+    const stats = toStats(statusEffect.stats);
     for (const key of allowed) {
       total[key] += stats[key];
     }
@@ -134,17 +134,17 @@ export function statusEffectSources(
 }
 
 /** 效果剩余时长的可读文本。 */
-export function describeStatusEffectDuration(effect: Pick<StatusEffect, "duration">): string {
-  const duration = statusEffectDuration(effect);
+export function describeStatusEffectDuration(statusEffect: Pick<StatusEffect, "duration">): string {
+  const duration = statusEffectDuration(statusEffect);
   if (duration < 0) {
     return "永久";
   }
   return duration === 0 ? "即将消散" : `剩余 ${duration} 回合`;
 }
 
-function effectStatsText(effect: StatusEffect): string | undefined {
+function statusEffectStatsText(statusEffect: StatusEffect): string | undefined {
   const parts = (Object.keys(STAT_LABELS) as StatKey[]).flatMap((key) => {
-    const value = effect.stats[key];
+    const value = statusEffect.stats[key];
     if (value === 0) {
       return [];
     }
@@ -153,11 +153,11 @@ function effectStatsText(effect: StatusEffect): string | undefined {
   return parts.length === 0 ? undefined : `属性调整：${parts.join("、")}`;
 }
 
-function effectOpsText(effect: StatusEffect): string | undefined {
-  if (effect.ops === undefined || effect.ops.length === 0) {
+function statusEffectOpsText(statusEffect: StatusEffect): string | undefined {
+  if (statusEffect.ops === undefined || statusEffect.ops.length === 0) {
     return undefined;
   }
-  return effect.ops
+  return statusEffect.ops
     .map((op) => {
       const amount = op.kind === "damage" ? op.damageAmount : op.healAmount;
       return `${STATUS_EFFECT_OP_LABELS[op.kind]} ${amount}`;
@@ -166,19 +166,19 @@ function effectOpsText(effect: StatusEffect): string | undefined {
 }
 
 /** 单条效果的细节行：名称、内容与声明字段（时长、属性、每回合结算、外观）。 */
-export function describeStatusEffect(effect: StatusEffect): string {
-  const parts = [describeStatusEffectDuration(effect)];
-  const stats = effectStatsText(effect);
+export function describeStatusEffect(statusEffect: StatusEffect): string {
+  const parts = [describeStatusEffectDuration(statusEffect)];
+  const stats = statusEffectStatsText(statusEffect);
   if (stats !== undefined) {
     parts.push(stats);
   }
-  const ops = effectOpsText(effect);
+  const ops = statusEffectOpsText(statusEffect);
   if (ops !== undefined) {
     parts.push(ops);
   }
-  const appearance = effect.appearance?.trim();
+  const appearance = statusEffect.appearance?.trim();
   if (appearance !== undefined && appearance.length > 0) {
     parts.push(`外观：${appearance}`);
   }
-  return `[${effect.name}]${effect.content}（${parts.join("｜")}）`;
+  return `[${statusEffect.name}]${statusEffect.content}（${parts.join("｜")}）`;
 }

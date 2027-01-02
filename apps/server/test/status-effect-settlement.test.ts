@@ -4,15 +4,15 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import {
-  runEffectSettlement,
+  runStatusEffectSettlement,
   settleAgentStatusEffects,
-} from "../src/game/agents/effect-settlement/run";
+} from "../src/game/agents/status-effect-settlement/run";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import type { StatusEffectInput } from "../src/game/kernel/status-effects";
 import { listGameMessages } from "../src/game/persistence/game-messages";
 import { tickActorStatusEffects } from "../src/game/status-effects/tick";
-import { grantStatusEffect } from "../src/game-ops/effects";
+import { grantStatusEffect } from "../src/game-ops/status-effects";
 import { DEVELOPER_USER } from "../src/identity";
 import type { ChatCompletionService } from "../src/llm/protocol";
 import { ChatCompletionResult, type ToolCall } from "../src/llm/types";
@@ -26,6 +26,7 @@ const KEEPER = "守烬人";
 class ScriptedService implements ChatCompletionService {
   tools: string[] = [];
   inputs: string[] = [];
+  systems: string[] = [];
   calls = 0;
 
   constructor(private readonly script: ToolCall[]) {}
@@ -33,6 +34,10 @@ class ScriptedService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     this.tools = request.tools?.map((tool) => tool.function.name) ?? [];
     this.inputs.push(request.inputMessage ?? "");
+    const system = request.messages.find((message) => message.type === "system");
+    if (system !== undefined) {
+      this.systems.push(system.content);
+    }
     const call = this.script[Math.min(this.calls, this.script.length - 1)];
     this.calls += 1;
     return new ChatCompletionResult({
@@ -64,11 +69,11 @@ describe.skipIf(!testDatabaseUrl)("status effect settlement", () => {
     await handle.pool.end();
   });
 
-  async function freshGame(name: string, effects: readonly StatusEffectInput[]) {
+  async function freshGame(name: string, statusEffects: readonly StatusEffectInput[]) {
     const world = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
-        actor.name === KEEPER ? { ...actor, statusEffects: [...effects] } : actor,
+        actor.name === KEEPER ? { ...actor, statusEffects: [...statusEffects] } : actor,
       ),
     };
     const created = await createGame(handle.db, {
@@ -120,14 +125,14 @@ describe.skipIf(!testDatabaseUrl)("status effect settlement", () => {
     });
 
     const service = new ScriptedService([
-      toolCall("remove_status_effect", { effectKey: "drenched" }),
+      toolCall("remove_status_effect", { statusEffectKey: "drenched" }),
       toolCall("finish_status_settlement", {}),
     ]);
     const tick = await tickActorStatusEffects(handle.db, game.game.id, game.keeperId);
     // 烘干按 duration 在计算阶段就到期，到期这一回合仍然执行一次。
-    expect(tick.ticks.find((entry) => entry.effectKey === "warm")?.expired).toBe(true);
+    expect(tick.ticks.find((entry) => entry.statusEffectKey === "warm")?.expired).toBe(true);
 
-    const result = await runEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
+    const result = await runStatusEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
       service,
     });
     if (!result.ok) {
@@ -140,6 +145,8 @@ describe.skipIf(!testDatabaseUrl)("status effect settlement", () => {
       appearanceChanged: true,
     });
     expect(service.tools).toEqual(["remove_status_effect", "finish_status_settlement"]);
+    // 宪法取自建局时的快照，不是写死的常量。
+    expect(service.systems[0]).toBe(TEST_WORLD.functionPrompts.statusEffectSettlement);
     const prompt = service.inputs.join("\n");
     expect(prompt).toContain("顶掉身上的「淋湿」");
     // 宿主的内部读数：判断轻重用，不给改数值的工具。
@@ -176,7 +183,7 @@ describe.skipIf(!testDatabaseUrl)("status effect settlement", () => {
 
     const service = new ScriptedService([toolCall("finish_status_settlement", {})]);
     const tick = await tickActorStatusEffects(handle.db, game.game.id, game.keeperId);
-    const result = await runEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
+    const result = await runStatusEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
       service,
     });
     if (!result.ok) {
@@ -188,7 +195,7 @@ describe.skipIf(!testDatabaseUrl)("status effect settlement", () => {
     const keeper = state.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === KEEPER);
-    expect(keeper?.statusEffects.map((effect) => effect.key)).toEqual(["damp"]);
+    expect(keeper?.statusEffects.map((statusEffect) => statusEffect.key)).toEqual(["damp"]);
   });
 
   it("键不在当事人身上时被拒，落到账上的是空计划", async () => {
@@ -202,11 +209,11 @@ describe.skipIf(!testDatabaseUrl)("status effect settlement", () => {
     });
 
     const service = new ScriptedService([
-      toolCall("remove_status_effect", { effectKey: "drenched" }),
+      toolCall("remove_status_effect", { statusEffectKey: "drenched" }),
       toolCall("finish_status_settlement", {}),
     ]);
     const tick = await tickActorStatusEffects(handle.db, game.game.id, game.keeperId);
-    const result = await runEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
+    const result = await runStatusEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
       service,
     });
     if (!result.ok) {
@@ -238,7 +245,7 @@ describe.skipIf(!testDatabaseUrl)("status effect settlement", () => {
         throw new Error("模型不可用");
       },
     };
-    const result = await runEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
+    const result = await runStatusEffectSettlement(handle.db, game.game.id, game.keeperId, tick, {
       service: failing,
     });
     expect(result.ok).toBe(false);

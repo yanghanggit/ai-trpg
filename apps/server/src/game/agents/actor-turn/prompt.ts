@@ -45,10 +45,10 @@ function renderEnvironment(context: ActorTurnContext): string {
   const { actor, stage } = current;
   const shown = combatReadoutOf(actor, state.world.gameplayRules);
   // 只列名字：数值已并入力量 / 敏捷，写第二遍会让模型重复计算。
-  const effectNote =
+  const statusEffectNote =
     actor.statusEffects.length === 0
       ? ""
-      : ` | ${STATUS_EFFECT_LABEL} ${actor.statusEffects.map((effect) => effect.name).join("、")}`;
+      : ` | ${STATUS_EFFECT_LABEL} ${actor.statusEffects.map((statusEffect) => statusEffect.name).join("、")}`;
   // 去过但此刻封着的出口：认得出，走不了。
   const remembered = sealedVisitedStageRefsForActor(state, current);
   const sealedSection =
@@ -72,7 +72,7 @@ ${stage.name}（舞台序号 ${stage.seq}）
 ${renderStageEnvironmentForActor(state, current)}
 
 ## 你的状态
-${actor.name}（你的目标序号：${context.selfSignatureSeq}）| HP ${actor.hp}/${shown.stats.maxHp} | ${STAT_LABELS.strength} ${shown.sources.strength} | ${STAT_LABELS.agility} ${shown.sources.agility} | 状态：${actor.concealed ? "存活（隐匿）" : "存活"}${effectNote}
+${actor.name}（你的目标序号：${context.selfSignatureSeq}）| HP ${actor.hp}/${shown.stats.maxHp} | ${STAT_LABELS.strength} ${shown.sources.strength} | ${STAT_LABELS.agility} ${shown.sources.agility} | 状态：${actor.concealed ? "存活（隐匿）" : "存活"}${statusEffectNote}
 
 ## 同舞台角色（只列你看得见的角色与尸体掉落道具索引）
 ${renderActorList(context)}
@@ -162,7 +162,7 @@ export function renderTask(
 
 约束：最多 ${TURN_LIMITS.dialogue} 句对话、${TURN_LIMITS.cognition} 条认知、${maxIterations} 次推理；动作段只取${segmentLabels}四类之一（${segmentLimits}）。
 
-1. 查与记：不确定的先查（${ACTOR_LOOKUP_TOOL_NAMES.join("、")}）；查到的知识条目会自动记进你的记忆，要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。环境段只给现场索引与核心读数，够用就不必再查：需要定点细看舞台内角色或道具时用 ${lookStage}（传 actors / items，可多个）；自身信息索引用 ${getSelf}（可传 sections 只取需要的块）；道具细节与状态效果说明用 ${getSelfDetail}（传 itemSeqs / effectNames）。互不依赖的查询可以放在同一次回复里一并发出，都不占行动名额，并在前几次推理做完。
+1. 查与记：不确定的先查（${ACTOR_LOOKUP_TOOL_NAMES.join("、")}）；查到的知识条目会自动记进你的记忆，要留用的结论写进你自己的认知（${ACTOR_MEMORY_TOOL_NAMES.join("、")}）。环境段只给现场索引与核心读数，够用就不必再查：需要定点细看舞台内角色或道具时用 ${lookStage}（传 actors / items，可多个）；自身信息索引用 ${getSelf}（可传 sections 只取需要的块）；道具细节与状态效果说明用 ${getSelfDetail}（传 itemSeqs / statusEffectNames）。互不依赖的查询可以放在同一次回复里一并发出，都不占行动名额，并在前几次推理做完。
 ${doLine}动作工具只暂存（加入本回合计划），不落账；原地观望也要显式加入 ${wait}。
 3. 终结：${finishTurn} 与动作工具在同一回复里调用。${concealment}
 

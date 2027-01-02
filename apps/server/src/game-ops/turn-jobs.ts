@@ -322,7 +322,7 @@ async function runEmptyTurnJob(
     return reasons.length === 0 ? undefined : reasons.join("；");
   };
   const statusEffectsError = join((result) => result.statusEffectsError);
-  const effectSettlementError = join((result) => result.effectSettlementError);
+  const statusEffectSettlementError = join((result) => result.statusEffectSettlementError);
   return {
     ok: true,
     actions: [],
@@ -330,7 +330,7 @@ async function runEmptyTurnJob(
     ...(hit?.stage === undefined ? {} : { stage: hit.stage }),
     ...incompleteOf({
       ...(statusEffectsError === undefined ? {} : { statusEffectsError }),
-      ...(effectSettlementError === undefined ? {} : { effectSettlementError }),
+      ...(statusEffectSettlementError === undefined ? {} : { statusEffectSettlementError }),
     }),
   };
 }

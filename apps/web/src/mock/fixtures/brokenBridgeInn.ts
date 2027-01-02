@@ -480,10 +480,10 @@ const hearthRoom = {
 };
 
 /** 一条挂在谁身上的效果；mock 里用不到时长之外的东西，读数与可见性照本写。 */
-type Effect = GameView["viewer"]["statusEffects"][number];
+type StatusEffectView = GameView["viewer"]["statusEffects"][number];
 
 /** 后院的雨每回合都往人身上施予一次，时长 4：站在雨里就一直是湿的。 */
-function drenched(content: string, appearance: string, duration: number): Effect {
+function drenched(content: string, appearance: string, duration: number): StatusEffectView {
   return {
     key: "drenched",
     name: "淋湿",
@@ -498,7 +498,7 @@ function drenched(content: string, appearance: string, duration: number): Effect
 }
 
 /** 舞台上只有自己时的那一条：两个 NPC 留在炉厅，不跟着投影出来。 */
-function playerActor(appearance: string, statusEffects: Effect[] = []) {
+function playerActor(appearance: string, statusEffects: StatusEffectView[] = []) {
   return {
     actorId: "t1",
     signatureId: "s3",

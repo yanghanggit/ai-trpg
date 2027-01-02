@@ -13,12 +13,12 @@ describe("StagePage：手牌里的状态效果", () => {
     renderYard();
 
     const card = handCard(/^状态效果 淋湿$/);
-    expect(card).toHaveAttribute("data-hand-card", "effect:drenched");
+    expect(card).toHaveAttribute("data-hand-card", "status-effect:drenched");
     expect(card).not.toHaveTextContent("还剩 4 回合");
 
     fireEvent.click(card);
     const detail = screen.getByRole("dialog", { name: "淋湿" });
-    expect(detail).toHaveClass("effect-detail");
+    expect(detail).toHaveClass("status-effect-detail");
     expect(detail.closest("dialog")).toBeNull();
     expect(detail).toHaveTextContent("还剩 4 回合");
     expect(detail).toHaveTextContent("雨水顺着领口往里灌");
@@ -45,8 +45,8 @@ describe("StagePage：手牌里的状态效果", () => {
   });
 
   it("状态效果按 key 排序，点另一张切换同层详情", () => {
-    const effect = innFixtures.yard.viewer.statusEffects[0];
-    if (effect === undefined) {
+    const statusEffect = innFixtures.yard.viewer.statusEffects[0];
+    if (statusEffect === undefined) {
       throw new Error("后院的投影里应当有一条淋湿");
     }
     renderYard({
@@ -54,8 +54,8 @@ describe("StagePage：手牌里的状态效果", () => {
       viewer: {
         ...innFixtures.yard.viewer,
         statusEffects: [
-          { ...effect, key: "b-effect", name: "乙效果" },
-          { ...effect, key: "a-effect", name: "甲效果" },
+          { ...statusEffect, key: "b-effect", name: "乙效果" },
+          { ...statusEffect, key: "a-effect", name: "甲效果" },
         ],
       },
     });

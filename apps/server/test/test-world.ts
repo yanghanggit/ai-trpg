@@ -17,6 +17,7 @@ const TEST_WORLD_FUNCTIONS: Record<FunctionPromptKey, string> = {
   "compact.stage": "压缩时保住灰烬门廊与断钟中殿的原样。",
   "compact.world": "压缩时保住灰烬门廊与断钟中殿的原样。",
   dialogueAudit: "这个测试世界允许克制的暴力；现代器物按出界处理。",
+  statusEffectSettlement: "状态效果按规则文本判定去留。",
 };
 
 /** 测试世界的职能宪法：与生产同构（身份 → 职责 → 世界前提 → 全局规则 → 口径），文本留给测试。 */

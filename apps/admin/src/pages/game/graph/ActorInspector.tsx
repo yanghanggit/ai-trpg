@@ -155,10 +155,10 @@ export default function ActorInspector({ actor, entry, onItemClick }: Props) {
         <>
           <h4>状态效果</h4>
           <ul className="inspector__list">
-            {actor.statusEffects.map((effect) => (
-              <li key={text(effect, "key") || text(effect, "name")}>
-                <strong>{text(effect, "name")}</strong>
-                <span className="muted">{text(effect, "content")}</span>
+            {actor.statusEffects.map((statusEffect) => (
+              <li key={text(statusEffect, "key") || text(statusEffect, "name")}>
+                <strong>{text(statusEffect, "name")}</strong>
+                <span className="muted">{text(statusEffect, "content")}</span>
               </li>
             ))}
           </ul>

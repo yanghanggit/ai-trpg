@@ -30,6 +30,7 @@ import {
   readStageMap,
 } from "../game-ops/play";
 import { readActorLog, readActorView } from "../game-ops/view";
+import type { ChatCompletionService } from "../llm/protocol";
 import { createActorRoutes } from "./actors";
 import { HttpError } from "./errors";
 import { gameParams, requireGameAccess, requireGameOwner } from "./game-shared";
@@ -118,6 +119,7 @@ const closeGameBody = z.object({
 
 export type GameRouteOptions = {
   knowledgeProvider?: EmbeddingProvider;
+  inferenceService?: ChatCompletionService;
 };
 
 /** 路由只拿一个数据库访问器：连接池由进程入口持有，测试与环境工具可以换成桩。 */
@@ -511,7 +513,14 @@ export function createGameRoutes(
     await app.register(createSnapshotsRoutes(db));
     await app.register(createRecapRoutes(db));
     await app.register(createPromptRoutes(db));
-    await app.register(createActorRoutes(db));
+    await app.register(
+      createActorRoutes(
+        db,
+        options.inferenceService === undefined
+          ? {}
+          : { inferenceService: options.inferenceService },
+      ),
+    );
     await app.register(createPlanRoutes(db));
     await app.register(createTurnRoutes(db));
     await app.register(createRoundRoutes(db));

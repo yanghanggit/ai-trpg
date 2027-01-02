@@ -50,7 +50,13 @@ import type { RouteQuestion } from "../../route-recall/types";
 import { combatReadoutOf } from "../../values/readout";
 import { describeActorRosterDetail, visibleStageItemsForActor } from "./observed-stage";
 
-export const SELF_SECTIONS = ["appearance", "stats", "equipment", "effects", "items"] as const;
+export const SELF_SECTIONS = [
+  "appearance",
+  "stats",
+  "equipment",
+  "statusEffects",
+  "items",
+] as const;
 export type SelfSection = (typeof SELF_SECTIONS)[number];
 
 export function buildGetSelfTool(): ToolDefinition {
@@ -68,7 +74,7 @@ export function buildGetSelfTool(): ToolDefinition {
             items: { type: "string", enum: [...SELF_SECTIONS] },
             minItems: 1,
             description:
-              "要取用的索引块：appearance（外观）、stats（数值）、equipment（穿戴）、effects（状态效果名单）、items（道具索引）；省略则全给",
+              "要取用的索引块：appearance（外观）、stats（数值）、equipment（穿戴）、statusEffects（状态效果名单）、items（道具索引）；省略则全给",
           },
         },
         required: [],
@@ -79,7 +85,7 @@ export function buildGetSelfTool(): ToolDefinition {
 
 export function buildGetSelfDetailTool(
   items: readonly ItemChoice[],
-  effectNames: readonly string[],
+  statusEffectNames: readonly string[],
 ): ToolDefinition {
   const properties: Record<string, unknown> = {};
   if (items.length > 0) {
@@ -87,16 +93,16 @@ export function buildGetSelfDetailTool(
       minItems: 1,
     });
   }
-  if (effectNames.length > 0) {
-    properties.effectNames = {
+  if (statusEffectNames.length > 0) {
+    properties.statusEffectNames = {
       type: "array",
-      items: { type: "string", enum: [...effectNames] },
+      items: { type: "string", enum: [...statusEffectNames] },
       minItems: 1,
-      description: `要展开细节的状态效果名（可多个）；可选：${effectNames.join("、")}`,
+      description: `要展开细节的状态效果名（可多个）；可选：${statusEffectNames.join("、")}`,
     };
   }
   const available =
-    items.length === 0 && effectNames.length === 0
+    items.length === 0 && statusEffectNames.length === 0
       ? "你身上没有可展开的道具，也没有状态效果。"
       : "至少给一项；只读。";
   return {
@@ -334,7 +340,7 @@ export function parseLookStage(args: Record<string, unknown>): LookStageSelectio
   };
 }
 
-export type SelfDetailSelection = { itemSeqs: ItemSeq[]; effectNames: string[] };
+export type SelfDetailSelection = { itemSeqs: ItemSeq[]; statusEffectNames: string[] };
 
 function optionalNameList(raw: unknown, label: string): string[] {
   if (raw === undefined) {
@@ -363,7 +369,7 @@ export function parseSelfDetail(args: Record<string, unknown>): SelfDetailSelect
   const label = ACTOR_TOOL_NAMES.getSelfDetail;
   return {
     itemSeqs: optionalSeqList(args.itemSeqs, `${label} 的 itemSeqs`, parseItemSeq),
-    effectNames: optionalNameList(args.effectNames, `${label} 的 effectNames`),
+    statusEffectNames: optionalNameList(args.statusEffectNames, `${label} 的 statusEffectNames`),
   };
 }
 
@@ -518,11 +524,13 @@ export function describeSelf(
   if (chosen.has("equipment")) {
     blocks.push(describeEquipment(actor));
   }
-  if (chosen.has("effects")) {
-    const effects = actor.statusEffects.map(
-      (effect) => `${effect.name}（${describeStatusEffectDuration(effect)}）`,
+  if (chosen.has("statusEffects")) {
+    const statusEffects = actor.statusEffects.map(
+      (statusEffect) => `${statusEffect.name}（${describeStatusEffectDuration(statusEffect)}）`,
     );
-    blocks.push(`${STATUS_EFFECT_LABEL}：${effects.length === 0 ? "无" : effects.join("、")}`);
+    blocks.push(
+      `${STATUS_EFFECT_LABEL}：${statusEffects.length === 0 ? "无" : statusEffects.join("、")}`,
+    );
   }
   if (chosen.has("items")) {
     blocks.push(describeOwnItemIndex(actor));
@@ -536,13 +544,13 @@ export function describeSelfDetail(
   selection: SelfDetailSelection,
   rules: GameplayRules = GAMEPLAY_RULES,
 ): string {
-  if (selection.itemSeqs.length === 0 && selection.effectNames.length === 0) {
+  if (selection.itemSeqs.length === 0 && selection.statusEffectNames.length === 0) {
     if (actor.items.length === 0 && actor.statusEffects.length === 0) {
       return "你身上没有可展开的道具，也没有状态效果。";
     }
     throw new GameError(
       "invalid_action",
-      `${ACTOR_TOOL_NAMES.getSelfDetail} 需要 itemSeqs 或 effectNames 至少一项`,
+      `${ACTOR_TOOL_NAMES.getSelfDetail} 需要 itemSeqs 或 statusEffectNames 至少一项`,
     );
   }
   const sections: string[] = [];
@@ -556,13 +564,13 @@ export function describeSelfDetail(
     });
     sections.push(`# 道具细节\n${lines.join("\n")}`);
   }
-  if (selection.effectNames.length > 0) {
-    const lines = selection.effectNames.map((name) => {
-      const effect = actor.statusEffects.find((candidate) => candidate.name === name);
-      if (effect === undefined) {
+  if (selection.statusEffectNames.length > 0) {
+    const lines = selection.statusEffectNames.map((name) => {
+      const statusEffect = actor.statusEffects.find((candidate) => candidate.name === name);
+      if (statusEffect === undefined) {
         throw new GameError("invalid_action", `你没有这个状态效果: ${name}`);
       }
-      return `- ${describeStatusEffect(effect)}`;
+      return `- ${describeStatusEffect(statusEffect)}`;
     });
     sections.push(`# 状态效果细节\n${lines.join("\n")}`);
   }

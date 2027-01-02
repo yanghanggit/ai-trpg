@@ -4,8 +4,10 @@ import type { GameView } from "../../../features/games/useGameView";
 export type ViewerStatusEffect = GameView["viewer"]["statusEffects"][number];
 
 /** 状态效果按 `key` 排，与外观公式一致，不依赖服务端数组顺序。 */
-export function sortedStatusEffects(effects: readonly ViewerStatusEffect[]): ViewerStatusEffect[] {
-  return [...effects].sort((left, right) =>
+export function sortedStatusEffects(
+  statusEffects: readonly ViewerStatusEffect[],
+): ViewerStatusEffect[] {
+  return [...statusEffects].sort((left, right) =>
     left.key < right.key ? -1 : left.key > right.key ? 1 : 0,
   );
 }
@@ -16,7 +18,7 @@ export function signed(value: number): string {
 }
 
 /** 还剩几个自己的回合；`-1` 是永久，`0` 是这一回合过完就散。 */
-export function effectTime(duration: number): string {
+export function statusEffectTime(duration: number): string {
   if (duration < 0) {
     return "永久";
   }

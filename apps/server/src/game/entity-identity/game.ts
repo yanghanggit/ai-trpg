@@ -114,12 +114,12 @@ export async function collectGameIdentityEntries(
         entityId: actor.id,
       }),
     );
-    actor.statusEffects.forEach((effect, index) => {
+    actor.statusEffects.forEach((statusEffect, index) => {
       entries.push(
         entry({
           kind: "statusEffect",
-          key: effect.key,
-          name: effect.name,
+          key: statusEffect.key,
+          name: statusEffect.name,
           path: ["actors", actor.id, "statusEffects", index, "name"],
         }),
       );

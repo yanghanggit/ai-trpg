@@ -17,7 +17,7 @@ export type StagePlanSession = {
   /** environment 是快照：同一回合重复提交后一次覆盖前一次。 */
   setEnvironment(environment: string): void;
   addNotification(notification: string): void;
-  addEffect(action: Extract<StageAction, { kind: "add_status_effect" }>): void;
+  addStatusEffect(action: Extract<StageAction, { kind: "add_status_effect" }>): void;
   addPassage(targetStageSeq: StageSeq): void;
   addZone(action: ZoneWrite): void;
   addGate(action: GateWrite): void;
@@ -66,7 +66,7 @@ export function createStagePlanSession(): StagePlanSession {
       }
       snapshot();
     },
-    addEffect: (action) => {
+    addStatusEffect: (action) => {
       ensureOpen();
       // 不设条数上限：什么时候、给几个人，是本舞台设定说了算的事。
       actions.push(action);

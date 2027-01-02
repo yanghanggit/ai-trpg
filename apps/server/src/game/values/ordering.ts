@@ -1,4 +1,8 @@
-import { effectStatKeysOf, GAMEPLAY_RULES, orderActorsWith } from "@ai-trpg/engine/rule-slots";
+import {
+  GAMEPLAY_RULES,
+  orderActorsWith,
+  statusEffectStatKeysOf,
+} from "@ai-trpg/engine/rule-slots";
 import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import type { Stats } from "@ai-trpg/engine/stats";
 import { sourcePoolOf, type Wearer } from "./effective";
@@ -31,8 +35,12 @@ export function orderActors(
         id: actor.id,
         seq: actor.seq,
         hp: actor.hp,
-        stats: sourcePoolOf(actor, effectStatKeysOf(rules.effectStats), undefined, rules.sourcePool)
-          .sources,
+        stats: sourcePoolOf(
+          actor,
+          statusEffectStatKeysOf(rules.statusEffectStats),
+          undefined,
+          rules.sourcePool,
+        ).sources,
       })),
     },
     rules.turnOrder,

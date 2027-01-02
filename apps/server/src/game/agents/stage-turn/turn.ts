@@ -170,7 +170,7 @@ export async function runStageTurn(
       ok: false,
       plan: built.plan,
       loopSuccess: built.loopSuccess,
-      effects: [],
+      statusEffects: [],
     };
   }
   const planId = randomUUID();
@@ -212,7 +212,7 @@ export async function runStageTurn(
       ok: applied.ok,
       plan,
       loopSuccess: built.loopSuccess,
-      effects: applied.effects,
+      statusEffects: applied.statusEffects,
     };
   } catch (error) {
     await removeTurnPlan(db, built.gameId, planId);

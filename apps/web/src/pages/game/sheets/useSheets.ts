@@ -48,7 +48,7 @@ export type Sheet =
   // 一个动作来源实例：按 `actionKind` 与来源 key 重读，不留快照。
   | { kind: "action"; actionKind: ViewerAction["kind"]; sourceKey: string; cardId?: string }
   // 一条状态效果：按 `key` 重读；`cardId` 只是「刚才点开的是哪张牌」，不参与寻址。
-  | { kind: "effect"; key: string; cardId?: string }
+  | { kind: "statusEffect"; key: string; cardId?: string }
   // 写桌上那一句：只有桌上那张牌开这一层（手牌上那张是只读详情）。
   | { kind: "announce" }
   // 写桌上那一次发出（与宣告同一层）。
@@ -81,8 +81,8 @@ export function sheetOfCard(card: Card, from: "hand" | "deck"): Sheet {
         sourceKey: actionSourceKey(card.source),
         cardId: card.id,
       };
-    case "effect":
-      return { kind: "effect", key: card.effect.key, cardId: card.id };
+    case "statusEffect":
+      return { kind: "statusEffect", key: card.statusEffect.key, cardId: card.id };
     default:
       return unhandledCard(card);
   }
@@ -90,7 +90,7 @@ export function sheetOfCard(card: Card, from: "hand" | "deck"): Sheet {
 
 /** 手牌上该点亮哪一张：只有从手牌点开的才亮。 */
 export function openedHandCardId(sheet: Sheet | undefined): string | null {
-  if (sheet?.kind === "action" || sheet?.kind === "effect") {
+  if (sheet?.kind === "action" || sheet?.kind === "statusEffect") {
     return sheet.cardId ?? null;
   }
   return sheet?.kind === "item" && sheet.from === "hand" ? (sheet.cardId ?? null) : null;
@@ -116,7 +116,7 @@ export function isLayerSheet(sheet: Sheet | undefined): boolean {
   }
   if (
     sheet.kind === "action" ||
-    sheet.kind === "effect" ||
+    sheet.kind === "statusEffect" ||
     sheet.kind === "announce" ||
     sheet.kind === "emanate" ||
     sheet.kind === "dialogue" ||

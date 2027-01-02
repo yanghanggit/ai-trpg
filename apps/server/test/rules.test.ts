@@ -19,8 +19,8 @@ describe("玩法规则表", () => {
       block: { plugin: "equipment-block", version: 1, params: {} },
       hpCap: { plugin: "hp-cap", version: 1, params: { source: "effective" } },
       mitigation: { plugin: "subtract-block", version: 1, params: {} },
-      effectStats: {
-        plugin: "effect-stats",
+      statusEffectStats: {
+        plugin: "status-effect-stats",
         version: 1,
         params: { keys: ["strength", "agility"] },
       },
@@ -31,7 +31,7 @@ describe("玩法规则表", () => {
         params: {
           actorSources: true,
           wornSources: true,
-          effectSources: true,
+          statusEffectSources: true,
           actorFinals: true,
           wornFinals: true,
           instrumentFinals: true,

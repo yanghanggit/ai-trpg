@@ -109,7 +109,7 @@
 }
 
 /* 状态效果牌目前只点不拖，光标不显示抓取。 */
-.hand-card.card--effect {
+.hand-card.card--status-effect {
   cursor: pointer;
 }
 

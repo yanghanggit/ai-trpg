@@ -71,7 +71,7 @@ export async function updateAppearance(
     db,
     gameRef,
     actorRef,
-    { visibleState: { kind: "effects" }, notify: true, label: "外观" },
+    { visibleState: { kind: "statusEffects" }, notify: true, label: "外观" },
     params,
   );
 }
@@ -87,7 +87,7 @@ export async function rebuildAppearance(
     db,
     gameRef,
     actorRef,
-    { visibleState: { kind: "effects" }, notify: false, label: "外观重推" },
+    { visibleState: { kind: "statusEffects" }, notify: false, label: "外观重推" },
     params,
   );
 }
@@ -224,7 +224,7 @@ export async function refreshAppearanceForVictims(
 }
 
 /** 到期效果离开可见集合之后：变了才重算，并广播。 */
-export async function refreshAppearanceAfterEffects(
+export async function refreshAppearanceAfterStatusEffects(
   db: Database,
   gameRef: string,
   actorName: string,
@@ -244,12 +244,12 @@ export async function refreshAppearanceAfterEffects(
 /**
  * 舞台施予可见效果之后补一次外观重算；失败只记日志与轨迹，不回滚已落账的效果。
  */
-export async function refreshAppearanceForStageEffects(
+export async function refreshAppearanceForStageStatusEffects(
   db: Database,
   result: StageTurnResult,
   services: LlmServices,
 ): Promise<void> {
-  const targets = result.effects.filter((effect) => effect.appearanceChanged);
+  const targets = result.statusEffects.filter((statusEffect) => statusEffect.appearanceChanged);
   if (targets.length === 0) {
     return;
   }
@@ -278,7 +278,7 @@ export async function refreshAppearanceForStageEffects(
 }
 
 /** 效果直接挂到身上之后：看得见的效果补一次重算与广播。 */
-export async function refreshAppearanceForGrantedEffect(
+export async function refreshAppearanceForGrantedStatusEffect(
   db: Database,
   gameRef: string,
   actorName: string,

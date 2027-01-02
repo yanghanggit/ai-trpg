@@ -23,13 +23,15 @@ export function renderAction(content: string, stageId: string): ObservationView 
  *
  * 这条事实没有旁人版本——旁人看得见的只有外观，那走外观变化那条路。
  */
-export function effectChangeText(
-  effectName: string,
+export function statusEffectChangeText(
+  statusEffectName: string,
   content: string,
   change: "added" | "refreshed",
 ): string {
   const verb =
-    change === "added" ? `你身上多了「${effectName}」` : `你身上的「${effectName}」又续上了`;
+    change === "added"
+      ? `你身上多了「${statusEffectName}」`
+      : `你身上的「${statusEffectName}」又续上了`;
   return `# 状态变化\n${verb}：${content}`;
 }
 
@@ -39,8 +41,8 @@ export function effectChangeText(
  * 外观本身在提交时已过世界面守卫，不含名字；这里只换主语。
  */
 /** 效果离场时的自述：只说这条事实，不带被移除效果的规则文本。 */
-export function effectRemovalText(effectName: string): string {
-  return `# 状态变化\n你身上没了「${effectName}」。`;
+export function statusEffectRemovalText(statusEffectName: string): string {
+  return `# 状态变化\n你身上没了「${statusEffectName}」。`;
 }
 
 export function appearanceChangeText(subject: string, appearance: string): string {

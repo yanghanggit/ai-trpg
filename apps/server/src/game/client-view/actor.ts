@@ -1,4 +1,4 @@
-import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rule-slots";
+import { GAMEPLAY_RULES, statusEffectStatKeysOf } from "@ai-trpg/engine/rule-slots";
 import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import { SOURCE_STAT_KEYS, STAT_LABELS, type StatKey, toStats } from "@ai-trpg/engine/stats";
 import type { Database } from "../../db/pool";
@@ -13,11 +13,11 @@ import { signatureSeqOf, stageSeqOf, UNNAMED_STAGE_LABEL } from "../kernel/addre
 import type { GameStateSlice } from "../kernel/game-state";
 import { EQUIPMENT_SLOTS } from "../kernel/item-kinds";
 import {
-  effectParticipatesInAppearance,
   STATUS_EFFECT_OP_LABELS,
   type StatusEffect,
   statusEffectDuration,
   statusEffectMode,
+  statusEffectParticipatesInAppearance,
 } from "../kernel/status-effects";
 import { getMemoryState } from "../memory/store";
 import { latestMessageSequence } from "../persistence/game-messages";
@@ -31,11 +31,11 @@ import type {
   ActorLogView,
   ActorView,
   ViewerAddress,
-  ViewerEffect,
   ViewerName,
   ViewerRead,
   ViewerSheet,
   ViewerStat,
+  ViewerStatusEffect,
 } from "./types";
 import { knownWorldOfActor } from "./world";
 import { viewerZones } from "./zones";
@@ -181,23 +181,23 @@ export function actorSheetOf(
     finals: finalsPanelOf(actor, rules),
     items: onBodyItems(actor).map((item) => actorItemOf(item, actor.equipment)),
     equipmentSlots: EQUIPMENT_SLOTS.map(slotOf),
-    statusEffects: actor.statusEffects.map((effect) => effectOf(effect, rules)),
+    statusEffects: actor.statusEffects.map((statusEffect) => statusEffectOf(statusEffect, rules)),
     concealed: actor.concealed,
   };
 }
 
 /** 一条状态效果的面板读数：时长、参不参与外观，以及它改了什么。 */
-function effectOf(effect: StatusEffect, rules: GameplayRules): ViewerEffect {
+function statusEffectOf(statusEffect: StatusEffect, rules: GameplayRules): ViewerStatusEffect {
   return {
-    key: effect.key,
-    name: effect.name,
-    content: effect.content,
-    duration: statusEffectDuration(effect),
-    ...(effect.appearance === undefined ? {} : { appearance: effect.appearance }),
-    mode: statusEffectMode(effect),
-    participatesInAppearance: effectParticipatesInAppearance(effect),
-    stats: statReadsOf(effect, effectStatKeysOf(rules.effectStats)),
-    turnReads: (effect.ops ?? []).map((op) => ({
+    key: statusEffect.key,
+    name: statusEffect.name,
+    content: statusEffect.content,
+    duration: statusEffectDuration(statusEffect),
+    ...(statusEffect.appearance === undefined ? {} : { appearance: statusEffect.appearance }),
+    mode: statusEffectMode(statusEffect),
+    participatesInAppearance: statusEffectParticipatesInAppearance(statusEffect),
+    stats: statReadsOf(statusEffect, statusEffectStatKeysOf(rules.statusEffectStats)),
+    turnReads: (statusEffect.ops ?? []).map((op) => ({
       label: STATUS_EFFECT_OP_LABELS[op.kind],
       value: op.kind === "damage" ? op.damageAmount : op.healAmount,
     })),
@@ -205,8 +205,8 @@ function effectOf(effect: StatusEffect, rules: GameplayRules): ViewerEffect {
 }
 
 /** 属性调整只读本局白名单里的键：效果改不动的字段不出现在面板上。 */
-function statReadsOf(effect: StatusEffect, keys: readonly StatKey[]): ViewerRead[] {
-  const stats = toStats(effect.stats);
+function statReadsOf(statusEffect: StatusEffect, keys: readonly StatKey[]): ViewerRead[] {
+  const stats = toStats(statusEffect.stats);
   return keys
     .filter((key) => stats[key] !== 0)
     .map((key) => ({ label: STAT_LABELS[key], value: stats[key] }));

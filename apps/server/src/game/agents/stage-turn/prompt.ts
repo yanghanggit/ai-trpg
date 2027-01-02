@@ -21,7 +21,7 @@ export function buildStageTurnInput(state: GameStateSlice, stage: StageState): s
 export function renderStageTurnInput(context: StageTurnContext): string {
   const { stage, allowed } = context;
   const canSubmit = allowed.includes("submit_environment");
-  const canAddEffect = allowed.includes("add_status_effect");
+  const canAddStatusEffect = allowed.includes("add_status_effect");
   const canOpen = allowed.includes("open_passage");
   const canUpdateGate = allowed.includes("update_gate");
   const canNotify = allowed.includes("notify_world");
@@ -35,17 +35,17 @@ export function renderStageTurnInput(context: StageTurnContext): string {
   const visibleActors = stage.actors.filter((actor) => !actor.concealed);
   const concealedActors = stage.actors.filter((actor) => actor.concealed);
   // 已经带着的效果：施予时据此判断新增还是刷新。
-  const effectNote = (actor: StageState["actors"][number]): string =>
+  const statusEffectNote = (actor: StageState["actors"][number]): string =>
     actor.statusEffects.length === 0
       ? ""
-      : `（已带着：${actor.statusEffects.map((effect) => effect.name).join("、")}）`;
+      : `（已带着：${actor.statusEffects.map((statusEffect) => statusEffect.name).join("、")}）`;
   const actorLines =
     visibleActors.length === 0
       ? "无"
       : visibleActors
           .map(
             (actor) =>
-              `${actor.name}（角色 key：${actor.key}）：${actor.appearance.text}${effectNote(actor)}${isAlive(actor) ? "" : "（已死亡）"}`,
+              `${actor.name}（角色 key：${actor.key}）：${actor.appearance.text}${statusEffectNote(actor)}${isAlive(actor) ? "" : "（已死亡）"}`,
           )
           .join("\n");
   const concealedLines =
@@ -54,7 +54,7 @@ export function renderStageTurnInput(context: StageTurnContext): string {
       : `
 
 ## 隐匿中的角色（不在角色视野内）
-${concealedActors.map((actor) => `${actor.name}（隐匿，角色 key：${actor.key}）${effectNote(actor)}`).join("\n")}
+${concealedActors.map((actor) => `${actor.name}（隐匿，角色 key：${actor.key}）${statusEffectNote(actor)}`).join("\n")}
 
 这些角色不在任何角色的视野里：不要写进 environment，不要让他们出现在角色可见的叙述中，也不要替其他角色对他们说话或行动。他们做出会暴露自己的动作后，才按普通角色处理。`;
   const moveLines = context.moves.length === 0 ? "无" : context.moves.join("、");
@@ -95,7 +95,7 @@ ${concealedActors.map((actor) => `${actor.name}（隐匿，角色 key：${actor.
             : []),
         ]
       : []),
-    ...(canAddEffect
+    ...(canAddStatusEffect
       ? [
           `给本舞台的角色加一条状态效果用 ${STAGE_ACTION_TOOL_NAMES.add_status_effect}：目标只能是「同舞台角色」，填名单里的角色 key；效果的定义一律照记忆里开场简报给出的抄——key、名字、规则文本、时长、可见外观，不要自己编、也不要改。`,
           "只有当前环境与你记忆里的条件成立时才施予。开场简报没给过的效果就是不能施予。同一个 key 的效果已经在目标身上时，这一步只刷新它的时长，不会叠加。",

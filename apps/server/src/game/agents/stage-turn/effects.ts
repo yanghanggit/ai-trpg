@@ -1,11 +1,14 @@
 import { type TraceContext, traceEvent } from "../../../var-files/trace";
 import { claimIdentity } from "../../entity-identity/registry";
 import { GameError } from "../../errors";
-import type { StageEffectOutcome } from "../../kernel/game-state";
-import { effectChangeText } from "../../kernel/observation-text/action";
+import type { StageStatusEffectOutcome } from "../../kernel/game-state";
+import { statusEffectChangeText } from "../../kernel/observation-text/action";
 import type { StageEventMetadata } from "../../kernel/observation-text/types";
 import type { StageAction } from "../../kernel/stage-action";
-import { effectParticipatesInAppearance, type StatusEffect } from "../../kernel/status-effects";
+import {
+  type StatusEffect,
+  statusEffectParticipatesInAppearance,
+} from "../../kernel/status-effects";
 import { appendWorldNotification } from "../../memory/world-channel";
 import { appendSelfObservation, appendStageMemory } from "../../observations/direct";
 import { setActorStatusEffects } from "../../persistence/actors";
@@ -53,14 +56,14 @@ async function recordStageEvent(
 }
 
 /** 一条已解析好的施予：谁、哪条效果。 */
-export type StageEffectChange = {
+export type StageStatusEffectChange = {
   action: Extract<StageAction, { kind: "add_status_effect" }>;
   actor: ActorRow;
-  effect: StatusEffect;
+  statusEffect: StatusEffect;
 };
 
 /** 本回合已经落上的效果：一个人可能被施予多次，后一次必须看得见前一次。 */
-export type StageEffectState = Map<string, StatusEffect[]>;
+export type StageStatusEffectState = Map<string, StatusEffect[]>;
 
 /** 落账一条施予：刷新只改时长、不认新名字；返回值决定是否补外观重算。 */
 async function applyStatusEffectChange(
@@ -68,22 +71,22 @@ async function applyStatusEffectChange(
   input: {
     gameId: string;
     stage: StageRow;
-    change: StageEffectChange;
-    effectState: StageEffectState;
+    change: StageStatusEffectChange;
+    statusEffectState: StageStatusEffectState;
     trace: TraceContext | undefined;
   },
-): Promise<StageEffectOutcome> {
-  const { gameId, stage, change, effectState, trace } = input;
-  const { actor, effect: incoming } = change;
-  const current = effectState.get(actor.id) ?? [...actor.statusEffects];
+): Promise<StageStatusEffectOutcome> {
+  const { gameId, stage, change, statusEffectState, trace } = input;
+  const { actor, statusEffect: incoming } = change;
+  const current = statusEffectState.get(actor.id) ?? [...actor.statusEffects];
   const carried = current.find((item) => item.key === incoming.key);
 
   // 刷新只改时长，其余字段以已挂着的那条为准。
   if (carried !== undefined) {
-    const outcome = (state: StageEffectOutcome["change"]): StageEffectOutcome => ({
+    const outcome = (state: StageStatusEffectOutcome["change"]): StageStatusEffectOutcome => ({
       actorId: actor.id,
       actorName: actor.name,
-      effectName: carried.name,
+      statusEffectName: carried.name,
       change: state,
       appearanceChanged: false,
     });
@@ -107,17 +110,17 @@ async function applyStatusEffectChange(
     const next = current.map((item) =>
       item.key === carried.key ? { ...item, duration: incoming.duration } : item,
     );
-    effectState.set(actor.id, next);
+    statusEffectState.set(actor.id, next);
     await setActorStatusEffects(tx, actor.id, next, new Date());
     await recordStageEvent(tx, {
       gameId,
       stageId: stage.id,
       content: `${stage.name}：${actor.name}身上的「${carried.name}」还没有消退。`,
       meta: {
-        eventKind: "effect_change",
+        eventKind: "status_effect_change",
         targetActorId: actor.id,
-        effectName: carried.name,
-        effectChange: "refreshed",
+        statusEffectName: carried.name,
+        statusEffectChange: "refreshed",
       },
       actionKind: change.action.kind,
       trace,
@@ -127,8 +130,8 @@ async function applyStatusEffectChange(
       gameId,
       stage.id,
       actor.id,
-      effectChangeText(carried.name, carried.content, "refreshed"),
-      { effectName: carried.name, effectChange: "refreshed" },
+      statusEffectChangeText(carried.name, carried.content, "refreshed"),
+      { statusEffectName: carried.name, statusEffectChange: "refreshed" },
       trace,
     );
     return outcome("refreshed");
@@ -142,17 +145,17 @@ async function applyStatusEffectChange(
     errorCode: "invalid_action",
   });
   const next = [...current, incoming];
-  effectState.set(actor.id, next);
+  statusEffectState.set(actor.id, next);
   await setActorStatusEffects(tx, actor.id, next, new Date());
   await recordStageEvent(tx, {
     gameId,
     stageId: stage.id,
     content: `${stage.name}：${actor.name}身上的「${incoming.name}」多了一条。`,
     meta: {
-      eventKind: "effect_change",
+      eventKind: "status_effect_change",
       targetActorId: actor.id,
-      effectName: incoming.name,
-      effectChange: "added",
+      statusEffectName: incoming.name,
+      statusEffectChange: "added",
     },
     actionKind: change.action.kind,
     trace,
@@ -162,16 +165,16 @@ async function applyStatusEffectChange(
     gameId,
     stage.id,
     actor.id,
-    effectChangeText(incoming.name, incoming.content, "added"),
-    { effectName: incoming.name, effectChange: "added" },
+    statusEffectChangeText(incoming.name, incoming.content, "added"),
+    { statusEffectName: incoming.name, statusEffectChange: "added" },
     trace,
   );
   return {
     actorId: actor.id,
     actorName: actor.name,
-    effectName: incoming.name,
+    statusEffectName: incoming.name,
     change: "added",
-    appearanceChanged: effectParticipatesInAppearance(incoming),
+    appearanceChanged: statusEffectParticipatesInAppearance(incoming),
   };
 }
 
@@ -192,12 +195,12 @@ export async function applyStageAction(
       }
     >;
     gateChanges: ReadonlyMap<GateWrite, { gates: GateEntry[]; summary: string }>;
-    effectChanges: readonly StageEffectChange[];
-    effectState: StageEffectState;
+    statusEffectChanges: readonly StageStatusEffectChange[];
+    statusEffectState: StageStatusEffectState;
     action: StageAction;
     trace: TraceContext | undefined;
   },
-): Promise<StageEffectOutcome | undefined> {
+): Promise<StageStatusEffectOutcome | undefined> {
   const {
     gameId,
     world,
@@ -205,8 +208,8 @@ export async function applyStageAction(
     stageBySeq,
     zoneChanges,
     gateChanges,
-    effectChanges,
-    effectState,
+    statusEffectChanges,
+    statusEffectState,
     action,
     trace,
   } = input;
@@ -227,11 +230,11 @@ export async function applyStageAction(
   }
 
   if (action.kind === "add_status_effect") {
-    const change = effectChanges.find((candidate) => candidate.action === action);
+    const change = statusEffectChanges.find((candidate) => candidate.action === action);
     if (!change) {
       throw new GameError("invalid_state", "状态效果没有通过校验");
     }
-    return applyStatusEffectChange(tx, { gameId, stage, change, effectState, trace });
+    return applyStatusEffectChange(tx, { gameId, stage, change, statusEffectState, trace });
   }
 
   if (action.kind === "open_passage") {

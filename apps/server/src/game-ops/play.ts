@@ -12,8 +12,8 @@ import { findActorByName, findActorByRef } from "../game/actor-state/locate";
 import { visitedStagesForActor } from "../game/actor-state/visit";
 import { runAgentTurn } from "../game/agents/actor-turn/turn";
 import { runAffixPhase } from "../game/agents/affixes/run";
-import { runEffectSettlement } from "../game/agents/effect-settlement/run";
 import { runStageTurn } from "../game/agents/stage-turn/turn";
+import { runStatusEffectSettlement } from "../game/agents/status-effect-settlement/run";
 import { applyWorldPlan } from "../game/agents/world-turn/arbitrate";
 import { runWorldTurn } from "../game/agents/world-turn/turn";
 import { closeGame } from "../game/close-game";
@@ -75,8 +75,8 @@ import {
 } from "../rag/knowledge";
 import { createTurnTrace, type TraceContext, traceEvent } from "../var-files/trace";
 import {
-  refreshAppearanceAfterEffects,
-  refreshAppearanceForStageEffects,
+  refreshAppearanceAfterStatusEffects,
+  refreshAppearanceForStageStatusEffects,
   refreshAppearanceForVictims,
   refreshTurnAppearance,
 } from "./appearance";
@@ -400,7 +400,7 @@ export async function submitPlayerAction(
       db,
       result.state,
       actor.name,
-      result.appearanceDue === true || settled.effectsChangedAppearance,
+      result.appearanceDue === true || settled.statusEffectsChangedAppearance,
       services,
       result.appearanceVictims ?? [],
     );
@@ -452,8 +452,8 @@ export type ActorTurnOutput = {
   deathScanError?: string;
   /** 状态效果按时长结算没做成的原因（时长、DOT/HOT、到期移除）；这一段不补跑。 */
   statusEffectsError?: string;
-  /** agent 效果补充结算没做成的原因；这一段不补跑。 */
-  effectSettlementError?: string;
+  /** 状态效果的推理端结算没做成的原因；这一段不补跑。 */
+  statusEffectSettlementError?: string;
 };
 
 export type StageTurnOutput = {
@@ -466,15 +466,15 @@ export type StageTurnOutput = {
 
 /** 落账之后两段的失败原因，有才带。 */
 function settledErrors(
-  settled: Pick<ActorTurnOutput, "statusEffectsError" | "effectSettlementError">,
-): Pick<ActorTurnOutput, "statusEffectsError" | "effectSettlementError"> {
+  settled: Pick<ActorTurnOutput, "statusEffectsError" | "statusEffectSettlementError">,
+): Pick<ActorTurnOutput, "statusEffectsError" | "statusEffectSettlementError"> {
   return {
     ...(settled.statusEffectsError === undefined
       ? {}
       : { statusEffectsError: settled.statusEffectsError }),
-    ...(settled.effectSettlementError === undefined
+    ...(settled.statusEffectSettlementError === undefined
       ? {}
-      : { effectSettlementError: settled.effectSettlementError }),
+      : { statusEffectSettlementError: settled.statusEffectSettlementError }),
   };
 }
 
@@ -513,9 +513,9 @@ export async function settleAfterCommit(
   },
 ): Promise<{
   status?: StatusEffectTickResult;
-  effectsChangedAppearance: boolean;
+  statusEffectsChangedAppearance: boolean;
   statusEffectsError?: string;
-  effectSettlementError?: string;
+  statusEffectSettlementError?: string;
 }> {
   const { actorId, affixFollowUps, services, trace } = input;
   await services.onStep?.("finalizing");
@@ -524,25 +524,27 @@ export async function settleAfterCommit(
     ...(services.logger === undefined ? {} : { logger: services.logger }),
   });
   const status = statusPhase.ok ? statusPhase.status : undefined;
-  const effectPhase =
+  const settlementPhase =
     status === undefined
       ? undefined
-      : await runEffectSettlement(db, gameId, actorId, status, {
+      : await runStatusEffectSettlement(db, gameId, actorId, status, {
           service: services.inferenceService,
           ...(trace === undefined ? {} : { trace }),
           ...(services.logger === undefined ? {} : { logger: services.logger }),
         });
-  const effectSettlement = effectPhase?.ok === true ? effectPhase.outcome : undefined;
+  const statusEffectSettlement = settlementPhase?.ok === true ? settlementPhase.outcome : undefined;
   for (const request of affixFollowUps ?? []) {
     await runAffixPhase(db, gameId, request, services.service, trace, services.logger);
   }
   return {
     ...(status === undefined ? {} : { status }),
-    effectsChangedAppearance:
+    statusEffectsChangedAppearance:
       (status !== undefined && appearanceNeedsUpdate(status)) ||
-      effectSettlement?.appearanceChanged === true,
+      statusEffectSettlement?.appearanceChanged === true,
     ...(statusPhase.ok ? {} : { statusEffectsError: statusPhase.reason }),
-    ...(effectPhase?.ok === false ? { effectSettlementError: effectPhase.reason } : {}),
+    ...(settlementPhase?.ok === false
+      ? { statusEffectSettlementError: settlementPhase.reason }
+      : {}),
   };
 }
 
@@ -755,7 +757,7 @@ export async function advanceAgentTurns(
           db,
           result.state,
           actor.name,
-          result.appearanceDue === true || settled.effectsChangedAppearance,
+          result.appearanceDue === true || settled.statusEffectsChangedAppearance,
           services,
           result.appearanceVictims ?? [],
         );
@@ -826,9 +828,9 @@ export type EmptyTurnResult = {
   needsStage: boolean;
   /** 需要舞台回合时表达的那一处。 */
   stage?: { id: string; name: string };
-  /** 落账之后的缺口：状态效果结算与 agent 效果补充结算；这两段不补跑。 */
+  /** 落账之后的缺口：状态效果结算与推理端补充结算；这两段不补跑。 */
   statusEffectsError?: string;
-  effectSettlementError?: string;
+  statusEffectSettlementError?: string;
 };
 
 /**
@@ -888,11 +890,11 @@ export async function emptyTurn(
     // 效果可能在这个空回合里到期：看得见的东西少了，就要重算并广播。
     let notified = false;
     if (settled.status !== undefined && options.inferenceService !== undefined) {
-      const outcome = await refreshAppearanceAfterEffects(
+      const outcome = await refreshAppearanceAfterStatusEffects(
         db,
         state.game.slug,
         actor.name,
-        settled.effectsChangedAppearance,
+        settled.statusEffectsChangedAppearance,
         {
           service: options.inferenceService,
           ...(options.logger === undefined ? {} : { logger: options.logger }),
@@ -936,7 +938,7 @@ export async function advanceStage(
   for (const stage of new Set(input.stages)) {
     const result = await runStageTurn(db, gameRef, stage, services.service, options);
     results.push(stageTurnOutput(result));
-    await refreshAppearanceForStageEffects(db, result, services);
+    await refreshAppearanceForStageStatusEffects(db, result, services);
   }
   return { results };
 }

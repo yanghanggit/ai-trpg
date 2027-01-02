@@ -58,6 +58,10 @@ const WORLD_FUNCTION_BASES = {
     label: "玩家对话审核",
     duty: "判断一句玩家台词能不能进入这个世界，并给出可以直接展示给玩家的理由。",
   },
+  statusEffectSettlement: {
+    label: "状态效果结算",
+    duty: "按每条状态效果自己的规则文本，判定它这一回合是否从当事人身上离场。",
+  },
 } satisfies Record<WorldFunction, { label: string; duty: string }>;
 
 /** 用共享职能身份与本职能的口径拼出一份完整职能文本。 */

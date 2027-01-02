@@ -1,34 +1,43 @@
-import { effectTime, signed, sortedStatusEffects, type ViewerStatusEffect } from "./statusEffect";
+import {
+  signed,
+  sortedStatusEffects,
+  statusEffectTime,
+  type ViewerStatusEffect,
+} from "./statusEffect";
 
 /** 状态效果列表：按 `key` 排，与外观公式一致，不依赖服务端数组顺序。 */
-export default function StatusEffects({ effects }: { effects: readonly ViewerStatusEffect[] }) {
-  if (effects.length === 0) {
+export default function StatusEffects({
+  statusEffects,
+}: {
+  statusEffects: readonly ViewerStatusEffect[];
+}) {
+  if (statusEffects.length === 0) {
     return <>无</>;
   }
 
-  const ordered = sortedStatusEffects(effects);
+  const ordered = sortedStatusEffects(statusEffects);
 
   return (
     <ul className="status">
-      {ordered.map((effect) => (
-        <li key={effect.key} className="status__item">
+      {ordered.map((statusEffect) => (
+        <li key={statusEffect.key} className="status__item">
           <span className="status__head">
-            <span className="status__name">{effect.name}</span>
-            <span className="status__time">{effectTime(effect.duration)}</span>
-            {effect.stats.map((read) => (
+            <span className="status__name">{statusEffect.name}</span>
+            <span className="status__time">{statusEffectTime(statusEffect.duration)}</span>
+            {statusEffect.stats.map((read) => (
               <span key={read.label} className="status__read">
                 {read.label} {signed(read.value)}
               </span>
             ))}
-            {effect.turnReads.map((read) => (
+            {statusEffect.turnReads.map((read) => (
               <span key={read.label} className="status__read">
                 {read.label} {read.value}
               </span>
             ))}
           </span>
-          <span className="status__text">{effect.content}</span>
-          {effect.appearance === undefined ? null : (
-            <span className="status__appearance">可见外观：{effect.appearance}</span>
+          <span className="status__text">{statusEffect.content}</span>
+          {statusEffect.appearance === undefined ? null : (
+            <span className="status__appearance">可见外观：{statusEffect.appearance}</span>
           )}
         </li>
       ))}

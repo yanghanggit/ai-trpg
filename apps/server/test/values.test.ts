@@ -134,7 +134,7 @@ describe("source and final collection", () => {
         params: {
           actorSources: true,
           wornSources: false,
-          effectSources: true,
+          statusEffectSources: true,
           actorFinals: true,
           wornFinals: false,
           instrumentFinals: false,
@@ -164,7 +164,7 @@ describe("source and final collection", () => {
             params: {
               actorSources: true,
               wornSources: false,
-              effectSources: true,
+              statusEffectSources: true,
               actorFinals: false,
               wornFinals: false,
               instrumentFinals: false,
@@ -176,7 +176,7 @@ describe("source and final collection", () => {
   });
 
   it("状态效果是第四类来源：只并允许的源属性，终值不从这里流出", () => {
-    const effects = [
+    const statusEffects = [
       toStatusEffect({
         key: "hunger",
         name: "饥饿",
@@ -192,16 +192,16 @@ describe("source and final collection", () => {
         stats: { ...EMPTY_STATS, maxHp: 4, wisdom: 5, damage: 9, agility: -1 },
       },
     ];
-    const effected = { ...wearer, statusEffects: effects };
-    expect(effectiveSourcesOf(effected)).toEqual({
+    const affected = { ...wearer, statusEffects };
+    expect(effectiveSourcesOf(affected)).toEqual({
       ...EMPTY_STATS,
       maxHp: 12,
       strength: 1,
       agility: 4,
     });
     // 终值仍只来自角色本体与穿戴：效果不参与格挡与伤害。
-    expect(effectiveFinalsOf(effected)).toEqual({ ...EMPTY_STATS, damage: 2, block: 3 });
-    expect(actorDamage("armed", effectiveSourcesOf(effected), effectiveFinalsOf(effected))).toBe(3);
+    expect(effectiveFinalsOf(affected)).toEqual({ ...EMPTY_STATS, damage: 2, block: 3 });
+    expect(actorDamage("armed", effectiveSourcesOf(affected), effectiveFinalsOf(affected))).toBe(3);
   });
 });
 

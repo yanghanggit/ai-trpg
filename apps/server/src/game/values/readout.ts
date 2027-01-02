@@ -1,4 +1,4 @@
-import { effectStatKeysOf, GAMEPLAY_RULES, maxHpOf } from "@ai-trpg/engine/rule-slots";
+import { GAMEPLAY_RULES, maxHpOf, statusEffectStatKeysOf } from "@ai-trpg/engine/rule-slots";
 import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import type { DamageMode } from "@ai-trpg/engine/rule-slots/plugins/actor-damage";
 import type { Stats } from "@ai-trpg/engine/stats";
@@ -20,7 +20,7 @@ export function combatReadoutOf(
 ): CombatReadout {
   const pool = sourcePoolOf(
     wearer,
-    effectStatKeysOf(rules.effectStats),
+    statusEffectStatKeysOf(rules.statusEffectStats),
     options.instrument,
     rules.sourcePool,
   );

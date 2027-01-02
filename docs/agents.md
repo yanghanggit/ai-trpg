@@ -29,10 +29,10 @@
 ## 当前归属
 
 - 记忆主体：`game/agents/world-turn` / `stage-turn` / `actor-turn`。
-- 世界职能：`affixes`（词缀后果）、`recap`（本局回顾）、`compact`（记忆压缩）、`dialogue-audit`（台词准入）。
+- 世界职能：`affixes`（词缀后果）、`recap`（本局回顾）、`compact`（记忆压缩）、`dialogue-audit`（台词准入）、`status-effect-settlement`（状态效果结算）。
 - 旁路：`corpse`（尸体可见状态）、`drop`（掉落材料）、`probe`（只读回答）。
 - 无状态渲染：`appearance`（可见外观；落不落、广播不广播归编排）。
-- 框架工具：`name-audit`（真名泄漏检查，无 LLM）；`imagegen` 按要不要题材风格暂归世界职能。
+- 框架工具：`name-audit`（真名泄漏检查，无 LLM）、`prompt-audit`（框架提示词审查，带 LLM）；`imagegen` 按要不要题材风格暂归世界职能。
 
 前两类有编译期枚举（`MEMORY_OWNER_TYPES` / `WORLD_FUNCTION_TYPES`），旁路没有：新增 LLM 调用时先定类，再决定它带不带 memory。
 

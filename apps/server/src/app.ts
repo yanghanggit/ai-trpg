@@ -15,6 +15,7 @@ import type { Env } from "./env";
 import { parseCorsOrigins } from "./env";
 import { isAdmin } from "./identity";
 import type { JobChangeBroker } from "./jobs/broker";
+import type { ChatCompletionService } from "./llm/protocol";
 import { createRoutes } from "./routes";
 import { registerErrorHandler } from "./routes/error-handler";
 import { assertAdminToken, claimedToken, resolveSessionUser } from "./routes/session";
@@ -29,6 +30,8 @@ export type BuildAppOptions = {
   streamLimits?: StreamLimits;
   /** 建局知识库同步 provider；缺省用共享 HTTP provider，用例注入确定性实现。 */
   knowledgeProvider?: EmbeddingProvider;
+  /** 同步重算外观用的推理服务（开发期 `status-effect-add`）；缺省跳过外观重算。 */
+  inferenceService?: ChatCompletionService;
 };
 
 /**
@@ -39,7 +42,13 @@ export type BuildAppOptions = {
 export async function buildApp(
   env: Env,
   db: () => Database,
-  { logger = true, broker, streamLimits, knowledgeProvider }: BuildAppOptions = {},
+  {
+    logger = true,
+    broker,
+    streamLimits,
+    knowledgeProvider,
+    inferenceService,
+  }: BuildAppOptions = {},
 ): Promise<FastifyInstance> {
   const loggerConfig: FastifyServerOptions["logger"] = logger
     ? {
@@ -110,6 +119,7 @@ export async function buildApp(
       ...(broker === undefined ? {} : { broker }),
       ...(streamLimits === undefined ? {} : { streamLimits }),
       ...(knowledgeProvider === undefined ? {} : { knowledgeProvider }),
+      ...(inferenceService === undefined ? {} : { inferenceService }),
       listen: { host: env.HOST, port: env.PORT },
     }),
   );

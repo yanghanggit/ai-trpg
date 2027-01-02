@@ -515,7 +515,7 @@ export default function StagePage({
     }
     if (
       target.closest(
-        ".actor-detail, .item-detail, .action-detail, .effect-detail, [data-hand-card]",
+        ".actor-detail, .item-detail, .action-detail, .status-effect-detail, [data-hand-card]",
       )
     ) {
       return;

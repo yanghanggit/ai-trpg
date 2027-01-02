@@ -91,10 +91,10 @@ export type ActorTurnResult = TurnDelivery & {
 };
 
 /** 一次施予的落账结果；`appearanceChanged` 的那些还要由推理端重算外观。 */
-export type StageEffectOutcome = {
+export type StageStatusEffectOutcome = {
   actorId: string;
   actorName: string;
-  effectName: string;
+  statusEffectName: string;
   /** 新增 / 只刷新了时长 / 什么都没变。 */
   change: "added" | "refreshed" | "unchanged";
   /** 这次变化改变了别人看得见的样子，需要重算外观。 */
@@ -107,7 +107,7 @@ export type StageTurnResult = TurnDelivery & {
   plan: StagePlan | null;
   loopSuccess: boolean;
   /** 本回合施予的回执；`appearanceChanged` 的那些由 `advanceStage` 补外观重算。 */
-  effects: StageEffectOutcome[];
+  statusEffects: StageStatusEffectOutcome[];
 };
 
 export type WorldTurnResult = TurnDelivery & {

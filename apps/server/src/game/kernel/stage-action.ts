@@ -10,7 +10,7 @@ export type StatusEffectSpec = Omit<StatusEffect, "stats" | "ops">;
 /** stage 的一次仲裁动作；与 actor / world 的计划同构，都是有序动作列表。 */
 export type StageAction =
   | { kind: "submit_environment"; environment: string }
-  | { kind: "add_status_effect"; targetActorKey: string; effect: StatusEffectSpec }
+  | { kind: "add_status_effect"; targetActorKey: string; statusEffect: StatusEffectSpec }
   | { kind: "notify_world"; notification: string }
   | { kind: "open_passage"; targetStageSeq: StageSeq }
   | {

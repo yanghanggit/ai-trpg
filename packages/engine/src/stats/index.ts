@@ -45,8 +45,8 @@ export const EMPTY_STATS: Stats = {
   block: 0,
 };
 
-/** 默认允许状态效果调整的属性；运行时可被 `effect-stats` 插件覆盖。 */
-export const EFFECT_STAT_KEYS = ["strength", "agility"] as const;
+/** 默认允许状态效果调整的属性；运行时可被 `status-effect-stats` 插件覆盖。 */
+export const STATUS_EFFECT_STAT_KEYS = ["strength", "agility"] as const;
 
 /** 归一化成完整 `Stats`：缺字段补 0，多余字段丢弃。 */
 export function toStats(stats: Partial<Stats> | undefined): Stats {

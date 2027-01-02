@@ -1,5 +1,5 @@
 import type { TraceContext } from "../../var-files/trace";
-import { effectRemovalText } from "../kernel/observation-text/action";
+import { statusEffectRemovalText } from "../kernel/observation-text/action";
 import type { StatusEffect } from "../kernel/status-effects";
 import { appendSelfObservation } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
@@ -12,25 +12,25 @@ export async function recordStatusEffectRemoval(
     gameId: string;
     stageId: string;
     actor: { id: string; name: string };
-    effect: Pick<StatusEffect, "key" | "name">;
+    statusEffect: Pick<StatusEffect, "key" | "name">;
     trace?: TraceContext;
   },
 ): Promise<void> {
-  const { gameId, stageId, actor, effect, trace } = input;
+  const { gameId, stageId, actor, statusEffect, trace } = input;
   await appendPublicMessage(executor, gameId, null, {
-    kind: "effect_change",
+    kind: "status_effect_change",
     stageId,
     targetActorId: actor.id,
-    content: `${actor.name}身上的「${effect.name}」消退了。`,
-    payload: { effectKey: effect.key, effectChange: "removed" },
+    content: `${actor.name}身上的「${statusEffect.name}」消退了。`,
+    payload: { statusEffectKey: statusEffect.key, statusEffectChange: "removed" },
   });
   await appendSelfObservation(
     executor,
     gameId,
     stageId,
     actor.id,
-    effectRemovalText(effect.name),
-    { effectName: effect.name, effectChange: "removed" },
+    statusEffectRemovalText(statusEffect.name),
+    { statusEffectName: statusEffect.name, statusEffectChange: "removed" },
     trace,
   );
 }

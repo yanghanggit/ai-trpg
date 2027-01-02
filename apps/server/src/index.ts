@@ -24,7 +24,7 @@ const { db, pool, databaseUrl } = openDatabase();
 const broker = new JobChangeBroker(databaseUrl, { logger: jobLogger() });
 broker.start();
 
-const app = await buildApp(env, () => db, { broker });
+const app = await buildApp(env, () => db, { broker, inferenceService: DEEPSEEK_SERVICE });
 
 /**
  * 局内作业在本进程里跑：入队与执行同一个部署单元，`dev` 一条命令就能推进回合。

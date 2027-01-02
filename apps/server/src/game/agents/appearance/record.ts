@@ -40,7 +40,7 @@ export async function writeAppearanceSnapshot(
 ): Promise<{ text: string; written: boolean; notified: boolean }> {
   const { subject, text, notify, reused, trace, key, rendererId } = write;
   const { state, actor, stage } = subject;
-  const { styleHash, form, worn, effects, visibleState, task: inputMessage } = subject.input;
+  const { styleHash, form, worn, statusEffects, visibleState, task: inputMessage } = subject.input;
   const now = new Date();
   const input: AppearanceInput = {
     source: "runtime",
@@ -52,7 +52,7 @@ export async function writeAppearanceSnapshot(
     contentVersion: state.game.contentVersion,
     form,
     worn,
-    effects,
+    statusEffects,
     visibleState,
     inputMessage,
     reused,

@@ -1,7 +1,7 @@
 import { useDroppable } from "@dnd-kit/core";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import type { StageActor } from "../actors/actorLabel";
-import { effectSummary, type WornSlot, wornSlotsOf, wornSummary } from "../deck/CardFoot";
+import { statusEffectSummary, type WornSlot, wornSlotsOf, wornSummary } from "../deck/CardFoot";
 import { NpcCardFace } from "../deck/NpcCard";
 import { SelfCardFace } from "../deck/SelfCard";
 import { actorTargetDropId, SELF_CARD_DROP_ID } from "./dropIntent";
@@ -70,12 +70,12 @@ export default function ActorCard({
 
   // 别人的卡面与面板同开同关：完整信息关着时，一条读数都不画。
   const worn = actor.self ? selfWorn : fullInfo ? wornSlotsOf(actor.sheet) : [];
-  const effects = actor.self || fullInfo ? actor.sheet.statusEffects.length : 0;
+  const statusEffects = actor.self || fullInfo ? actor.sheet.statusEffects.length : 0;
   const who = actor.self ? `主角 ${viewerName}` : `NPC ${label}`;
   // 图标读不出来：穿戴与效果个数都得进名字里，否则只剩一段没有出处的图形。
   const reads = [
     worn.length === 0 ? null : wornSummary(worn),
-    effects === 0 ? null : effectSummary(effects),
+    statusEffects === 0 ? null : statusEffectSummary(statusEffects),
   ]
     .filter((read) => read !== null)
     .join("；");
@@ -96,9 +96,9 @@ export default function ActorCard({
     >
       {/* 自己与 NPC 同一张卡，只差类别那一行与底下那条读数画不画穿戴。 */}
       {actor.self ? (
-        <SelfCardFace name={viewerName} worn={worn} effects={effects} />
+        <SelfCardFace name={viewerName} worn={worn} statusEffects={statusEffects} />
       ) : (
-        <NpcCardFace name={label} worn={worn} effects={effects} />
+        <NpcCardFace name={label} worn={worn} statusEffects={statusEffects} />
       )}
     </button>
   );

@@ -183,7 +183,7 @@ export async function buildAgentActorPlan(
   const getSelfTool = buildGetSelfTool();
   const getSelfDetailTool = buildGetSelfDetailTool(
     context.ownItems,
-    current.actor.statusEffects.map((effect) => effect.name),
+    current.actor.statusEffects.map((statusEffect) => statusEffect.name),
   );
   const getVisitedStagesTool = buildGetVisitedStagesTool();
   const recallRouteTool = buildRecallRouteTool();

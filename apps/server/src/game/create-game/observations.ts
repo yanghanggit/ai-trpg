@@ -80,7 +80,7 @@ export async function bindOpeningObservations(
           content: buildActorOpeningObservation({
             stageName: stage.name,
             others: roster,
-            effects: actor.statusEffects ?? [],
+            statusEffects: actor.statusEffects ?? [],
           }),
           metadata: { kind: MEMORY_KINDS.actorOpeningObservation },
         },

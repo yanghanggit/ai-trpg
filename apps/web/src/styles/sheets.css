@@ -18,7 +18,7 @@
 .actor-detail,
 .item-detail,
 .action-detail,
-.effect-detail {
+.status-effect-detail {
   position: absolute;
   bottom: calc(var(--card-h) * var(--card-zoom-hand) + var(--hand-bottom) + var(--hand-gap));
   left: 50%;

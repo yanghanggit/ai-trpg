@@ -15,7 +15,7 @@ export const PROMPT_SITE_KEYS = [
   "recap",
   "affixes",
   "appearance",
-  "effect-settlement",
+  "status-effect-settlement",
   "bypass",
   "probe",
   "compact",
@@ -101,11 +101,11 @@ export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
     consumer: `${AGENT}/appearance/render.ts:llmAppearanceRenderer`,
     note: "渲染器只收样式包与公式，输入由 subject 装配后传入",
   },
-  "effect-settlement": {
-    task: `${AGENT}/effect-settlement/prompt.ts:buildEffectSettlementPrompt`,
-    system: `${AGENT}/effect-settlement/prompt.ts:EFFECT_SETTLEMENT_SYSTEM_PROMPT`,
-    tools: `${AGENT}/effect-settlement/tools.ts`,
-    consumer: `${AGENT}/effect-settlement/run.ts:settleAgentStatusEffects`,
+  "status-effect-settlement": {
+    task: `${AGENT}/status-effect-settlement/prompt.ts:buildStatusEffectSettlementPrompt`,
+    system: `${AGENT}/status-effect-settlement/prompt.ts:buildStatusEffectSettlementSystemPrompt`,
+    tools: `${AGENT}/status-effect-settlement/tools.ts`,
+    consumer: `${AGENT}/status-effect-settlement/run.ts:settleAgentStatusEffects`,
   },
   bypass: {
     consumers: [`${AGENT}/corpse/run.ts:inferCondition`, `${AGENT}/drop/run.ts:inferCorpseDrops`],
@@ -192,6 +192,11 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
     note: "压缩职能口径，按记忆主体三类各渲染一份职能宪法",
   },
   {
+    entry: "seeds/world-functions/status-effect-settlement.ts:STATUS_EFFECT_SETTLEMENT_SPEC",
+    targets: ["framework"],
+    note: "状态效果结算职能口径，建局时渲染进职能宪法",
+  },
+  {
     entry: "src/game/memory/knowledge-recall.ts:renderKnowledgeRecall",
     targets: ["actor"],
     note: "检索命中的世界记载/个人旧事，随回合写入 actor 检索记忆",
@@ -252,12 +257,12 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
     note: "动作与其反馈的观察",
   },
   {
-    entry: "src/game/kernel/observation-text/action.ts:effectChangeText",
+    entry: "src/game/kernel/observation-text/action.ts:statusEffectChangeText",
     targets: ["actor"],
     note: "状态效果挂上时的句子",
   },
   {
-    entry: "src/game/kernel/observation-text/action.ts:effectRemovalText",
+    entry: "src/game/kernel/observation-text/action.ts:statusEffectRemovalText",
     targets: ["actor"],
     note: "状态效果消失时的句子",
   },

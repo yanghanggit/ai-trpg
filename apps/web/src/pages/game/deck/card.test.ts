@@ -9,8 +9,8 @@ import {
   actionSourceWithCapLabel,
   cardLabel,
   cardsOf,
-  effectCard,
   itemCard,
+  statusEffectCard,
   wearableSlotOf,
 } from "./card";
 
@@ -197,7 +197,7 @@ describe("动作牌", () => {
 });
 
 describe("状态效果牌", () => {
-  const effect = {
+  const statusEffect = {
     key: "chalk-dust",
     name: "石灰粉",
     content: "袖口一抖就落下一层白灰。",
@@ -210,15 +210,15 @@ describe("状态效果牌", () => {
   };
 
   it("按 key 进牌库，id 带前缀，和动作牌一样钉在第一行", () => {
-    const cards = cardsOf([], [], [effect]);
-    expect(cards.effects.map((card) => card.id)).toEqual(["effect:chalk-dust"]);
-    expect(cards.byId.get("effect:chalk-dust")).toBe(cards.effects[0]);
-    expect(cards.pinned).toEqual(["effect:chalk-dust"]);
-    expect(cards.all.map((card) => card.id)).toEqual(["effect:chalk-dust"]);
+    const cards = cardsOf([], [], [statusEffect]);
+    expect(cards.statusEffects.map((card) => card.id)).toEqual(["status-effect:chalk-dust"]);
+    expect(cards.byId.get("status-effect:chalk-dust")).toBe(cards.statusEffects[0]);
+    expect(cards.pinned).toEqual(["status-effect:chalk-dust"]);
+    expect(cards.all.map((card) => card.id)).toEqual(["status-effect:chalk-dust"]);
   });
 
   it("卡面读类别与名字，穿不上", () => {
-    const card = effectCard(effect);
+    const card = statusEffectCard(statusEffect);
     expect(cardLabel(card)).toBe("状态效果 石灰粉");
     expect(wearableSlotOf(card)).toBeUndefined();
   });

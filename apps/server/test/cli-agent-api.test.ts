@@ -52,6 +52,7 @@ describe("agent-api CLI", () => {
       "wear-draft-edit",
       "wear-draft-abandon",
       "wear-draft-confirm",
+      "status-effect-add",
       "plan-create",
       "plan-list",
       "plan-get",
@@ -129,6 +130,31 @@ describe("agent-api CLI", () => {
       expect(result.stderr).toContain("--game");
     }
   });
+  it("status-effect-add 与 agent-game 同名同参数，缺参数退出码 2", async () => {
+    const missing = await run(["status-effect-add", "--game", "g", "--actor", "a"]);
+    expect(missing.code).toBe(2);
+    expect(jsonOf(missing)).toMatchObject({ ok: false, action: "status-effect-add" });
+    expect(missing.stderr).toContain("--key");
+
+    const badOp = await run([
+      "status-effect-add",
+      "--game",
+      "g",
+      "--actor",
+      "a",
+      "--key",
+      "k",
+      "--name",
+      "n",
+      "--content",
+      "c",
+      "--op",
+      "burn:1",
+    ]);
+    expect(badOp.code).toBe(2);
+    expect(jsonOf(badOp).error).toContain("--op");
+  });
+
   it("计划命令缺参数退出码 2", async () => {
     const create = await run(["plan-create", "--game", "g"]);
     expect(create.code).toBe(2);

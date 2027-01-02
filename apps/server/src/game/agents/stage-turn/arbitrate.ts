@@ -2,7 +2,7 @@ import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../var-files/trace";
 import { GameError } from "../../errors";
 import { assertStageFacingText } from "../../kernel/addressing/guard";
-import type { StageEffectOutcome } from "../../kernel/game-state";
+import type { StageStatusEffectOutcome } from "../../kernel/game-state";
 import type { StagePlan } from "../../kernel/plan/stage";
 import { toStatusEffect } from "../../kernel/status-effects";
 import { listActorNamesInWorld, listStageActorViews } from "../../lookup";
@@ -16,7 +16,11 @@ import { consumeTurnPlanInTx } from "../../persistence/plans";
 import { listStagesOfWorld, loadStageInWorldById } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
 import { recordStageTurn } from "../../round/turns";
-import { applyStageAction, type StageEffectChange, type StageEffectState } from "./effects";
+import {
+  applyStageAction,
+  type StageStatusEffectChange,
+  type StageStatusEffectState,
+} from "./effects";
 import { computeGateChange, type GateEntry, type GateWrite, isGateWrite } from "./gates";
 import { STAGE_TOOL_NAMES } from "./tool-names";
 import { computeZoneChange, isZoneWrite, type ZoneEntry, type ZoneWrite } from "./zones";
@@ -35,7 +39,7 @@ function stageFacingGuard(input: {
   return (text: string, label: string): void => assertStageFacingText(text, { ...input, label });
 }
 
-export type StagePlanResult = { ok: boolean; effects: StageEffectOutcome[] };
+export type StagePlanResult = { ok: boolean; statusEffects: StageStatusEffectOutcome[] };
 
 type StageApplyOutcome = StagePlanResult & { rejection?: string };
 
@@ -100,7 +104,7 @@ async function runStagePlanTransaction(
         },
       ]);
       await traceEvent(trace, { event: "rejected", code: kind, reason: content });
-      return { ok: false, effects: [], rejection: content };
+      return { ok: false, statusEffects: [], rejection: content };
     };
 
     if (!plan) {
@@ -122,7 +126,7 @@ async function runStagePlanTransaction(
     const passages = plan.actions.flatMap((action) =>
       action.kind === "open_passage" ? [action.targetStageSeq] : [],
     );
-    const effectWrites = plan.actions.flatMap((action) =>
+    const statusEffectWrites = plan.actions.flatMap((action) =>
       action.kind === "add_status_effect" ? [action] : [],
     );
     const zoneWrites = plan.actions.filter(isZoneWrite);
@@ -159,7 +163,7 @@ async function runStagePlanTransaction(
         MEMORY_KINDS.actionRejected,
       );
     }
-    if (effectWrites.length > 0 && !stageActions.includes("add_status_effect")) {
+    if (statusEffectWrites.length > 0 && !stageActions.includes("add_status_effect")) {
       return reject(
         `施予被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.addStatusEffect} 能力。`,
         MEMORY_KINDS.actionRejected,
@@ -268,11 +272,11 @@ async function runStagePlanTransaction(
     }
 
     // 目标必须在本舞台且活着；新效果定义过舞台面守卫。隐匿者不额外排除。
-    const effectTargets = await listStageActorViews(tx, stage.id);
-    const effectChanges: StageEffectChange[] = [];
-    const seenEffectKeys = new Set<string>();
-    for (const action of effectWrites) {
-      const target = effectTargets.find((view) => view.actor.key === action.targetActorKey);
+    const statusEffectTargets = await listStageActorViews(tx, stage.id);
+    const statusEffectChanges: StageStatusEffectChange[] = [];
+    const seenStatusEffectKeys = new Set<string>();
+    for (const action of statusEffectWrites) {
+      const target = statusEffectTargets.find((view) => view.actor.key === action.targetActorKey);
       if (!target) {
         return reject(
           `施予被拒绝：本舞台没有角色 key「${action.targetActorKey}」。`,
@@ -285,17 +289,17 @@ async function runStagePlanTransaction(
           MEMORY_KINDS.actionRejected,
         );
       }
-      const effect = toStatusEffect(action.effect);
+      const statusEffect = toStatusEffect(action.statusEffect);
       // 刷新不读 incoming 的文本；只校验真正会落库的新定义。
-      const seenKey = `${target.actor.id}:${effect.key}`;
+      const seenKey = `${target.actor.id}:${statusEffect.key}`;
       const refresh =
-        seenEffectKeys.has(seenKey) ||
-        target.actor.statusEffects.some((item) => item.key === effect.key);
+        seenStatusEffectKeys.has(seenKey) ||
+        target.actor.statusEffects.some((item) => item.key === statusEffect.key);
       if (!refresh) {
         try {
-          guardStageFacing(effect.content, "状态效果的规则文本");
-          if (effect.appearance !== undefined) {
-            guardStageFacing(effect.appearance, "状态效果的可见文本");
+          guardStageFacing(statusEffect.content, "状态效果的规则文本");
+          if (statusEffect.appearance !== undefined) {
+            guardStageFacing(statusEffect.appearance, "状态效果的可见文本");
           }
         } catch (error) {
           if (!(error instanceof GameError)) {
@@ -304,12 +308,12 @@ async function runStagePlanTransaction(
           return reject(`施予被拒绝：${error.message}`, MEMORY_KINDS.actionRejected);
         }
       }
-      seenEffectKeys.add(seenKey);
-      effectChanges.push({ action, actor: target.actor, effect });
+      seenStatusEffectKeys.add(seenKey);
+      statusEffectChanges.push({ action, actor: target.actor, statusEffect });
     }
 
     if (!apply) {
-      return { ok: true, effects: [] };
+      return { ok: true, statusEffects: [] };
     }
 
     // 校验全部通过 = 这一回合真的会落账：此后写的舞台记忆落在新的一刻；
@@ -317,8 +321,8 @@ async function runStagePlanTransaction(
     await advanceTurnClock(tx, gameId);
     await recordStageTurn(tx, gameId, stage);
     const now = new Date();
-    const effects: StageEffectOutcome[] = [];
-    const effectState: StageEffectState = new Map();
+    const statusEffects: StageStatusEffectOutcome[] = [];
+    const statusEffectState: StageStatusEffectState = new Map();
     for (const action of plan.actions) {
       const outcome = await applyStageAction(tx, {
         gameId,
@@ -327,18 +331,18 @@ async function runStagePlanTransaction(
         stageBySeq,
         zoneChanges,
         gateChanges,
-        effectChanges,
-        effectState,
+        statusEffectChanges,
+        statusEffectState,
         action,
         trace,
       });
       if (outcome) {
-        effects.push(outcome);
+        statusEffects.push(outcome);
       }
     }
 
     await bumpGameVersion(tx, gameId, now);
-    return { ok: true, effects };
+    return { ok: true, statusEffects };
   });
 }
 
@@ -365,7 +369,7 @@ export async function applyStagePlan(
     options.consumePlanId === undefined ? {} : { consumePlanId: options.consumePlanId },
     true,
   );
-  return { ok: outcome.ok, effects: outcome.effects };
+  return { ok: outcome.ok, statusEffects: outcome.statusEffects };
 }
 
 /** 建 plan 时的当期校验：写拒绝记忆但不落账、不推进回合时刻。 */

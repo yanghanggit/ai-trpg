@@ -62,11 +62,12 @@ export const STAGE_ACTION_TOOLKITS: Record<StageActionKind, StageActionToolkit> 
     },
   },
   add_status_effect: {
-    build: (context) => buildAddStatusEffectTool({ targetActorKeys: context.effectTargetKeys }),
+    build: (context) =>
+      buildAddStatusEffectTool({ targetActorKeys: context.statusEffectTargetKeys }),
     // 台上没有人时没有用武之地。
-    available: (context) => context.effectTargetKeys.length > 0,
+    available: (context) => context.statusEffectTargetKeys.length > 0,
     collect: (session, args) => {
-      session.addEffect(narrow(parseAddStatusEffect(args), "add_status_effect"));
+      session.addStatusEffect(narrow(parseAddStatusEffect(args), "add_status_effect"));
       return "状态效果已加入本回合计划";
     },
   },

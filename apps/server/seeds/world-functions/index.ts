@@ -3,6 +3,7 @@ import { AFFIXES_SPEC } from "./affixes";
 import { COMPACT_SPEC } from "./compact";
 import { DIALOGUE_AUDIT_SPEC } from "./dialogue-audit";
 import { RECAP_SPEC } from "./recap";
+import { STATUS_EFFECT_SETTLEMENT_SPEC } from "./status-effect-settlement";
 
 /**
  * 共享的世界职能文本清单：键就是职能名，`WorldFunctions` 保证每个职能恰好一条。
@@ -14,4 +15,5 @@ export const WORLD_FUNCTIONS: WorldFunctions = {
   recap: RECAP_SPEC,
   compact: COMPACT_SPEC,
   dialogueAudit: DIALOGUE_AUDIT_SPEC,
+  statusEffectSettlement: STATUS_EFFECT_SETTLEMENT_SPEC,
 };

@@ -92,7 +92,7 @@ class NoFinishService implements ChatCompletionService {
 }
 
 /** 只提交外观：文本随「淋湿」是否在输入里变化。 */
-class VisibleEffectAppearanceService implements ChatCompletionService {
+class VisibleStatusEffectAppearanceService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const appearance = request.inputMessage.includes("淋湿")
       ? "披着旧衬衣，靴口一圈深色。"
@@ -650,7 +650,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     const game = created.game.slug;
     const { round } = await createRoundOp(handle.db, game);
     const keeper = findActorByName(await getGameState(handle.db, game), "守烬人");
-    const service = new VisibleEffectAppearanceService();
+    const service = new VisibleStatusEffectAppearanceService();
 
     const [job] = await enqueueEmptyTurn(handle.db, game, { actors: ["守烬人"] });
     if (job === undefined) {

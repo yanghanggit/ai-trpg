@@ -3,12 +3,12 @@ import type { Logger } from "../../logging";
 import { type TraceContext, traceEvent } from "../../var-files/trace";
 import { describeError, GameError } from "../errors";
 import {
-  effectParticipatesInAppearance,
   PERMANENT_STATUS_EFFECT_DURATION,
   type StatusEffect,
   type StatusEffectMode,
   statusEffectDuration,
   statusEffectMode,
+  statusEffectParticipatesInAppearance,
 } from "../kernel/status-effects";
 import { wearerView } from "../lookup";
 import {
@@ -29,8 +29,8 @@ import { recordStatusEffectRemoval } from "./removal";
  * `durationBefore/After` 都是 -1。
  */
 export type StatusEffectTick = {
-  effectKey: string;
-  effectName: string;
+  statusEffectKey: string;
+  statusEffectName: string;
   /** 规则文本：`agent` 效果到期的那一回合仍要交给推理端执行一次。 */
   content: string;
   mode: StatusEffectMode;
@@ -93,17 +93,17 @@ export async function tickActorStatusEffects(
     let changed = false;
     let alive = true;
 
-    for (const effect of actor.statusEffects) {
-      const before = statusEffectDuration(effect);
+    for (const statusEffect of actor.statusEffects) {
+      const before = statusEffectDuration(statusEffect);
       if (before === 0) {
-        ticks.push(tickOf(effect, before, 0, false));
+        ticks.push(tickOf(statusEffect, before, 0, false));
         changed = true;
         if (alive) {
           await recordStatusEffectRemoval(tx, {
             gameId,
             stageId: actor.stageId,
             actor: { id: actor.id, name: actor.name },
-            effect,
+            statusEffect,
             ...(options.trace ? { trace: options.trace } : {}),
           });
         }
@@ -111,10 +111,10 @@ export async function tickActorStatusEffects(
       }
 
       const after = before === PERMANENT_STATUS_EFFECT_DURATION ? before : before - 1;
-      const tick = tickOf(effect, before, after, true);
+      const tick = tickOf(statusEffect, before, after, true);
       // 静态 DOT/HOT 和时长维护在同一个事务里：扣血/回血与递减要么一起成功，要么一起失败。
       if (alive) {
-        for (const op of effect.ops ?? []) {
+        for (const op of statusEffect.ops ?? []) {
           const impact =
             op.kind === "damage"
               ? await damageActor(tx, actorId, op.damageAmount, now)
@@ -136,14 +136,16 @@ export async function tickActorStatusEffects(
             gameId,
             stageId: actor.stageId,
             actor: { id: actor.id, name: actor.name },
-            effect,
+            statusEffect,
             ...(options.trace ? { trace: options.trace } : {}),
           });
         }
         continue;
       }
-      remaining.push(after === effect.duration ? effect : { ...effect, duration: after });
-      if (after !== effect.duration) {
+      remaining.push(
+        after === statusEffect.duration ? statusEffect : { ...statusEffect, duration: after },
+      );
+      if (after !== statusEffect.duration) {
         changed = true;
       }
     }
@@ -166,7 +168,7 @@ export async function tickActorStatusEffects(
     const hp =
       tick.hpBefore === undefined ? "" : ` HP ${tick.hpBefore} -> ${tick.hpAfter ?? tick.hpBefore}`;
     options.logger?.debug(
-      `状态效果结算: ${result.actorName} / ${tick.effectName} ${tick.durationBefore} -> ${tick.durationAfter}${hp}`,
+      `状态效果结算: ${result.actorName} / ${tick.statusEffectName} ${tick.durationBefore} -> ${tick.durationAfter}${hp}`,
       { gameId, actorId, ...tick },
     );
   }
@@ -203,21 +205,21 @@ export async function runStatusEffectPhase(
 }
 
 function tickOf(
-  effect: StatusEffect,
+  statusEffect: StatusEffect,
   durationBefore: number,
   durationAfter: number,
   applied: boolean,
 ): StatusEffectTick {
   return {
-    effectKey: effect.key,
-    effectName: effect.name,
+    statusEffectKey: statusEffect.key,
+    statusEffectName: statusEffect.name,
     durationBefore,
     durationAfter,
     applied,
     expired: durationAfter === 0,
-    content: effect.content,
-    mode: statusEffectMode(effect),
-    inAppearance: effectParticipatesInAppearance(effect),
+    content: statusEffect.content,
+    mode: statusEffectMode(statusEffect),
+    inAppearance: statusEffectParticipatesInAppearance(statusEffect),
   };
 }
 

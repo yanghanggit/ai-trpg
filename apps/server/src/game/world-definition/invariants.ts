@@ -1,4 +1,4 @@
-import { effectStatKeysOf, GAMEPLAY_RULES } from "@ai-trpg/engine/rule-slots";
+import { GAMEPLAY_RULES, statusEffectStatKeysOf } from "@ai-trpg/engine/rule-slots";
 import { STAT_KEYS } from "@ai-trpg/engine/stats";
 import type { z } from "zod";
 import { auditEntityIdentities, formatIdentityCollision } from "../entity-identity/collisions";
@@ -32,8 +32,8 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
   checkPassages(world, ctx);
   const actorNames = world.actors.map((actor) => actor.name);
   const stageNames = world.stages.map((stage) => stage.name);
-  const effectStatKeys = effectStatKeysOf(
-    world.gameplayRules?.effectStats ?? GAMEPLAY_RULES.effectStats,
+  const statusEffectStatKeys = statusEffectStatKeysOf(
+    world.gameplayRules?.statusEffectStats ?? GAMEPLAY_RULES.statusEffectStats,
   );
   // 环境文本只能点名「从本舞台走得到的舞台」；未通的通道对面叫什么，要靠发现与对话浮出来。
   const visibleStageNames = (stageKey: string): Set<string> => {
@@ -195,7 +195,7 @@ export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
     checkStatusEffects(
       actor.statusEffects,
       ["actors", index, "statusEffects"],
-      { actorNames, stageNames, effectStatKeys },
+      { actorNames, stageNames, statusEffectStatKeys },
       ctx,
     );
     checkActorStageNames(actor, index, visitedStageKeys(world), visibleStageNames, stageNames, ctx);
@@ -407,20 +407,20 @@ function visitedStageKeys(world: World): Map<string, Set<string>> {
  * 可见文本一句一行；`key` 的唯一性由 `checkKeysUnique` 负责。
  */
 function checkStatusEffects(
-  effects: readonly StatusEffectInput[] | undefined,
+  statusEffects: readonly StatusEffectInput[] | undefined,
   path: readonly (string | number)[],
   names: {
     actorNames: readonly string[];
     stageNames: readonly string[];
-    effectStatKeys: readonly string[];
+    statusEffectStatKeys: readonly string[];
   },
   ctx: z.RefinementCtx,
 ): void {
-  const allowed = new Set<string>(names.effectStatKeys);
-  effects?.forEach((effect, index) => {
-    const effectPath = [...path, index];
+  const allowed = new Set<string>(names.statusEffectStatKeys);
+  statusEffects?.forEach((statusEffect, index) => {
+    const statusEffectPath = [...path, index];
     for (const field of ["appearance", "content"] as const) {
-      const text = effect[field];
+      const text = statusEffect[field];
       if (text === undefined) {
         continue;
       }
@@ -434,25 +434,25 @@ function checkStatusEffects(
           message: `状态效果的${field === "appearance" ? "可见文本" : "规则文本"}不能包含角色名或舞台名: ${leaks
             .map((leak) => leak.token)
             .join("、")}；效果文本里不点名`,
-          path: [...effectPath, field],
+          path: [...statusEffectPath, field],
         });
       }
       if (field === "appearance" && text.includes("\n")) {
         ctx.addIssue({
           code: "custom",
           message: "状态效果的可见文本只能写一行",
-          path: [...effectPath, field],
+          path: [...statusEffectPath, field],
         });
       }
     }
     for (const key of STAT_KEYS) {
-      if (allowed.has(key) || (effect.stats?.[key] ?? 0) === 0) {
+      if (allowed.has(key) || (statusEffect.stats?.[key] ?? 0) === 0) {
         continue;
       }
       ctx.addIssue({
         code: "custom",
-        message: `状态效果不能调整 ${key}：本局白名单是（${names.effectStatKeys.join("/")}）`,
-        path: [...effectPath, "stats", key],
+        message: `状态效果不能调整 ${key}：本局白名单是（${names.statusEffectStatKeys.join("/")}）`,
+        path: [...statusEffectPath, "stats", key],
       });
     }
   });
@@ -649,12 +649,12 @@ function checkKeysUnique(world: World, ctx: z.RefinementCtx): void {
     actor.items.forEach((item, itemIndex) => {
       pushItemAffixes(item, ["actors", actorIndex, "items", itemIndex]);
     });
-    (actor.statusEffects ?? []).forEach((effect, effectIndex) => {
+    (actor.statusEffects ?? []).forEach((statusEffect, statusEffectIndex) => {
       entries.push({
         kind: "statusEffect",
-        key: effect.key,
-        name: effect.name,
-        path: ["actors", actorIndex, "statusEffects", effectIndex, "key"],
+        key: statusEffect.key,
+        name: statusEffect.name,
+        path: ["actors", actorIndex, "statusEffects", statusEffectIndex, "key"],
         label: "状态效果",
       });
     });

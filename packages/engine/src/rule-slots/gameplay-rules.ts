@@ -8,7 +8,7 @@ export type GameplayRules = Readonly<{
   block: PluginRef;
   hpCap: PluginRef;
   mitigation: PluginRef;
-  effectStats: PluginRef;
+  statusEffectStats: PluginRef;
   itemDamage: PluginRef;
   sourcePool: PluginRef;
 }>;

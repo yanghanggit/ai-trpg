@@ -98,7 +98,7 @@ class ScriptedService implements ChatCompletionService {
 
 const apply = (
   targetActorKey: string,
-  effect: {
+  statusEffect: {
     key: string;
     name: string;
     content: string;
@@ -108,12 +108,12 @@ const apply = (
 ): StageAction => ({
   kind: "add_status_effect",
   targetActorKey,
-  effect: {
-    key: effect.key,
-    name: effect.name,
-    content: effect.content,
-    duration: effect.duration,
-    ...(effect.appearance === undefined ? {} : { appearance: effect.appearance }),
+  statusEffect: {
+    key: statusEffect.key,
+    name: statusEffect.name,
+    content: statusEffect.content,
+    duration: statusEffect.duration,
+    ...(statusEffect.appearance === undefined ? {} : { appearance: statusEffect.appearance }),
   },
 });
 const APPLY_ASH = (targetActorKey: string) => apply(targetActorKey);
@@ -194,22 +194,22 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
 
     const result = await applyGate(state, APPLY_ASH("lantern-monk"));
     expect(result.ok).toBe(true);
-    expect(result.effects).toEqual([
+    expect(result.statusEffects).toEqual([
       {
         actorId: expect.any(String),
         actorName: "提灯修士",
-        effectName: ASH_COVER.name,
+        statusEffectName: ASH_COVER.name,
         change: "added",
         appearanceChanged: true,
       },
     ]);
 
     const { actor } = await actorOf(slug, "提灯修士");
-    expect(actor.statusEffects.map((effect) => effect.key)).toEqual([ASH_COVER.key]);
+    expect(actor.statusEffects.map((statusEffect) => statusEffect.key)).toEqual([ASH_COVER.key]);
     expect(actor.statusEffects[0]?.duration).toBe(ASH_COVER.duration);
 
     const after = await getGameState(handle.db, slug);
-    expect(after.messages.at(-1)).toMatchObject({ kind: "effect_change" });
+    expect(after.messages.at(-1)).toMatchObject({ kind: "status_effect_change" });
     expect(after.messages.at(-1)?.content).toContain(`提灯修士身上的「${ASH_COVER.name}」多了一条`);
 
     const memories = await getGameMemories(handle.db, after.game.id);
@@ -236,7 +236,9 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
 
     const refreshed = await applyGate(first.state, APPLY_ASH("lantern-monk"));
     expect(refreshed.ok).toBe(true);
-    expect(refreshed.effects).toMatchObject([{ change: "refreshed", appearanceChanged: false }]);
+    expect(refreshed.statusEffects).toMatchObject([
+      { change: "refreshed", appearanceChanged: false },
+    ]);
 
     const after = await actorOf(slug, "提灯修士");
     expect(after.actor.statusEffects).toHaveLength(1);
@@ -272,8 +274,8 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
       }),
     );
     expect(rewritten.ok).toBe(true);
-    expect(rewritten.effects).toMatchObject([
-      { effectName: ASH_COVER.name, change: "refreshed", appearanceChanged: false },
+    expect(rewritten.statusEffects).toMatchObject([
+      { statusEffectName: ASH_COVER.name, change: "refreshed", appearanceChanged: false },
     ]);
 
     const after = await actorOf(slug, "提灯修士");
@@ -330,7 +332,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     expect(bystander?.messages.some((message) => message.content.includes("灰烬落在"))).toBe(false);
     // 上帝视角的事件流照常有：它是审计用的，不进任何 agent 的记忆。
     const after = await getGameState(handle.db, slug);
-    expect(after.messages.at(-1)).toMatchObject({ kind: "effect_change" });
+    expect(after.messages.at(-1)).toMatchObject({ kind: "status_effect_change" });
   });
 
   it("时长已经是满的，再施予什么都没变", async () => {
@@ -340,7 +342,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     const before = await getGameState(handle.db, slug);
 
     const again = await applyGate(before, APPLY_ASH("lantern-monk"));
-    expect(again.effects).toMatchObject([{ change: "unchanged", appearanceChanged: false }]);
+    expect(again.statusEffects).toMatchObject([{ change: "unchanged", appearanceChanged: false }]);
     const after = await getGameState(handle.db, slug);
     expect(after.messages).toHaveLength(before.messages.length);
   });
@@ -353,15 +355,20 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
       state.game.id,
       stage.id,
       {
-        actions: [ASH_COVER, SILENT_ECHO].map((effect) => apply("lantern-monk", effect)),
+        actions: [ASH_COVER, SILENT_ECHO].map((statusEffect) =>
+          apply("lantern-monk", statusEffect),
+        ),
       },
       true,
     );
     expect(result.ok).toBe(true);
-    expect(result.effects.map((effect) => effect.change)).toEqual(["added", "added"]);
+    expect(result.statusEffects.map((statusEffect) => statusEffect.change)).toEqual([
+      "added",
+      "added",
+    ]);
     // 效果是整份覆盖写：后一条必须带着前一条一起写，否则先落的那条会被旧快照盖掉。
     const { actor } = await actorOf(slug, "提灯修士");
-    expect(actor.statusEffects.map((effect) => effect.key)).toEqual([
+    expect(actor.statusEffects.map((statusEffect) => statusEffect.key)).toEqual([
       ASH_COVER.key,
       SILENT_ECHO.key,
     ]);
@@ -394,11 +401,14 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
       state.game.id,
       stage.id,
       {
-        actions: [ASH_COVER, ASH_COVER].map((effect) => apply("lantern-monk", effect)),
+        actions: [ASH_COVER, ASH_COVER].map((statusEffect) => apply("lantern-monk", statusEffect)),
       },
       true,
     );
-    expect(result.effects.map((effect) => effect.change)).toEqual(["added", "unchanged"]);
+    expect(result.statusEffects.map((statusEffect) => statusEffect.change)).toEqual([
+      "added",
+      "unchanged",
+    ]);
     const { actor } = await actorOf(slug, "提灯修士");
     expect(actor.statusEffects).toHaveLength(1);
     // 只有第一次落库：事件一条，第二次什么都没写。
@@ -417,7 +427,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     const namedEffect = await applyGate(state, {
       kind: "add_status_effect",
       targetActorKey: "lantern-monk",
-      effect: {
+      statusEffect: {
         key: "named",
         name: "点名",
         content: "灰落在提灯修士肩上。",
@@ -440,11 +450,11 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     const service = new ScriptedService([
       call("add_status_effect", {
         targetActorKey: "lantern-monk",
-        effectKey: ASH_COVER.key,
-        effectName: ASH_COVER.name,
-        effectContent: ASH_COVER.content,
-        effectDuration: ASH_COVER.duration,
-        effectAppearance: ASH_COVER.appearance,
+        statusEffectKey: ASH_COVER.key,
+        statusEffectName: ASH_COVER.name,
+        statusEffectContent: ASH_COVER.content,
+        statusEffectDuration: ASH_COVER.duration,
+        statusEffectAppearance: ASH_COVER.appearance,
       }),
       call("finish_stage_turn"),
     ]);
@@ -454,7 +464,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
       { kind: "add_status_effect", targetActorKey: "lantern-monk" },
     ]);
     expect(
-      (await actorOf(slug, "提灯修士")).actor.statusEffects.map((effect) => effect.key),
+      (await actorOf(slug, "提灯修士")).actor.statusEffects.map((statusEffect) => statusEffect.key),
     ).toEqual([ASH_COVER.key]);
 
     const byName = await applyGate(state, APPLY_ASH("提灯修士"));
@@ -485,9 +495,9 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
 
     const result = await applyGate(state, APPLY_ASH("lantern-monk"));
     expect(result.ok).toBe(true);
-    expect(result.effects).toMatchObject([{ change: "added", appearanceChanged: true }]);
+    expect(result.statusEffects).toMatchObject([{ change: "added", appearanceChanged: true }]);
     const { actor } = await actorOf(slug, "提灯修士");
-    expect(actor.statusEffects.map((effect) => effect.key)).toEqual([ASH_COVER.key]);
+    expect(actor.statusEffects.map((statusEffect) => statusEffect.key)).toEqual([ASH_COVER.key]);
   });
 
   it("看不见的效果不触发外观重算", async () => {
@@ -495,7 +505,7 @@ describe.skipIf(!testDatabaseUrl)("舞台施予状态效果", () => {
     const { state } = await gateOf(slug);
 
     const result = await applyGate(state, apply("lantern-monk", SILENT_ECHO));
-    expect(result.effects).toMatchObject([{ change: "added", appearanceChanged: false }]);
+    expect(result.statusEffects).toMatchObject([{ change: "added", appearanceChanged: false }]);
   });
 
   it("没有能力的舞台在落账时被拒绝", async () => {

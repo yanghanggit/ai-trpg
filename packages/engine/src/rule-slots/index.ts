@@ -1,5 +1,5 @@
 import type { PluginRef } from "../plugins/types";
-import { EFFECT_STAT_KEYS, type StatKey, type Stats } from "../stats";
+import { STATUS_EFFECT_STAT_KEYS, type StatKey, type Stats } from "../stats";
 import { type RULE_PLUGINS, ruleEngine } from "./engine";
 import type { GameplayRules } from "./gameplay-rules";
 import type { DamageMode } from "./plugins/actor-damage";
@@ -14,7 +14,7 @@ export const RULE_SLOTS = {
   block: "equipment-block",
   hpCap: "hp-cap",
   mitigation: "subtract-block",
-  effectStats: "effect-stats",
+  statusEffectStats: "status-effect-stats",
   itemDamage: "item-damage",
   sourcePool: "source-pool",
 } as const satisfies Record<keyof GameplayRules, keyof typeof RULE_PLUGINS>;
@@ -27,12 +27,14 @@ export const GAMEPLAY_RULES = {
   block: ruleEngine.defaultRef("equipment-block", {}),
   hpCap: ruleEngine.defaultRef("hp-cap", { source: "effective" }),
   mitigation: ruleEngine.defaultRef("subtract-block", {}),
-  effectStats: ruleEngine.defaultRef("effect-stats", { keys: [...EFFECT_STAT_KEYS] }),
+  statusEffectStats: ruleEngine.defaultRef("status-effect-stats", {
+    keys: [...STATUS_EFFECT_STAT_KEYS],
+  }),
   itemDamage: ruleEngine.defaultRef("item-damage", {}),
   sourcePool: ruleEngine.defaultRef("source-pool", {
     actorSources: true,
     wornSources: true,
-    effectSources: true,
+    statusEffectSources: true,
     actorFinals: true,
     wornFinals: true,
     instrumentFinals: true,
@@ -93,8 +95,10 @@ export function mitigateDamage(
 }
 
 /** 本局允许状态效果调整的属性。 */
-export function effectStatKeysOf(rule: PluginRef = GAMEPLAY_RULES.effectStats): readonly StatKey[] {
-  return ruleEngine.evaluate("effect-stats", rule, {});
+export function statusEffectStatKeysOf(
+  rule: PluginRef = GAMEPLAY_RULES.statusEffectStats,
+): readonly StatKey[] {
+  return ruleEngine.evaluate("status-effect-stats", rule, {});
 }
 
 /** 一件道具的伤害终值原值。 */

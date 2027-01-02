@@ -1,3 +1,4 @@
+import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Database } from "../db/pool";
@@ -11,6 +12,7 @@ import {
 import { submitIdentityCognition, submitRouteCognition } from "../game-ops/cognition";
 import { toJobView } from "../game-ops/jobs";
 import { readVisitedStages, releaseControlOp, takeControlOp } from "../game-ops/play";
+import { grantStatusEffect } from "../game-ops/status-effects";
 import { enqueuePlayerTurn } from "../game-ops/turn-jobs";
 import { readActorActions } from "../game-ops/view";
 import {
@@ -19,6 +21,7 @@ import {
   createWearDraft,
   editWearDraft,
 } from "../game-ops/wear-draft";
+import type { ChatCompletionService } from "../llm/protocol";
 import {
   actorParams,
   actorTurnResponse,
@@ -77,6 +80,27 @@ const wearDraftViewSchema = z
   })
   .meta({ id: "WearDraft" });
 
+/** 开发期维护入口的请求体：与 `status-effect-add` 的 CLI 参数同形，已解析成状态效果输入。 */
+const statusEffectGrantBody = z
+  .object({
+    key: z.string().trim().min(1),
+    name: z.string().trim().min(1),
+    content: z.string().trim().min(1),
+    duration: z.number().int().min(-1).optional(),
+    mode: z.enum(["static", "agent"]).optional(),
+    appearance: z.string().trim().min(1).optional(),
+    ops: z
+      .array(
+        z.discriminatedUnion("kind", [
+          z.strictObject({ kind: z.literal("damage"), damageAmount: z.number().int().positive() }),
+          z.strictObject({ kind: z.literal("heal"), healAmount: z.number().int().positive() }),
+        ]),
+      )
+      .optional(),
+    stats: statsSchema.optional(),
+  })
+  .strict();
+
 const identityCognitionResponse = z.object({
   identities: z.array(
     z.object({ targetSignatureSeq: z.number(), name: z.string(), text: z.string() }),
@@ -95,7 +119,10 @@ const routeCognitionResponse = z.object({
   ),
 });
 
-export function createActorRoutes(db: () => Database): FastifyPluginAsyncZod {
+export function createActorRoutes(
+  db: () => Database,
+  options: { inferenceService?: ChatCompletionService } = {},
+): FastifyPluginAsyncZod {
   return async (app) => {
     // 这个角色此刻能用的动作：客户端摆动作面板时要的那一份。
     app.get(
@@ -149,6 +176,36 @@ export function createActorRoutes(db: () => Database): FastifyPluginAsyncZod {
         const user = await requireUser(db(), request);
         await requireGameOwner(db(), request.params.game, user);
         return releaseControlOp(db(), request.params.game, request.params.actor);
+      },
+    );
+
+    // 开发期调试入口（`agent:api status-effect-add`）：绕开舞台回合直接挂一条状态效果，正式施予仍是舞台的 `add_status_effect`。
+    app.post(
+      "/games/:game/actors/:actor/status-effects",
+      {
+        schema: {
+          tags: ["actions"],
+          summary: "开发调试：直接给 actor 挂一条状态效果（同 key 覆盖定义）",
+          description:
+            "绕开舞台回合与开场简报，直接写状态效果并记一条 `status_effect_change` 公共事件；可见效果同步重算外观。正式施予仍是舞台的 `add_status_effect`。",
+          params: actorParams,
+          body: statusEffectGrantBody,
+          response: { 200: actorTurnResponse },
+        },
+      },
+      async (request) => {
+        const user = await requireUser(db(), request);
+        await requireGameOwner(db(), request.params.game, user);
+        const result = await grantStatusEffect(
+          db(),
+          request.params.game,
+          request.params.actor,
+          request.body,
+          options.inferenceService === undefined
+            ? {}
+            : { inferenceService: options.inferenceService },
+        );
+        return { result };
       },
     );
 

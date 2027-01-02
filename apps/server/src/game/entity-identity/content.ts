@@ -79,13 +79,13 @@ export function collectWorldIdentityEntries(world: World): IdentityEntry[] {
         path: ["actors", actorIndex, "name"],
       }),
     );
-    (actor.statusEffects ?? []).forEach((effect, effectIndex) => {
+    (actor.statusEffects ?? []).forEach((statusEffect, statusEffectIndex) => {
       entries.push(
         entry({
           kind: "statusEffect",
-          key: effect.key,
-          name: effect.name,
-          path: ["actors", actorIndex, "statusEffects", effectIndex, "name"],
+          key: statusEffect.key,
+          name: statusEffect.name,
+          path: ["actors", actorIndex, "statusEffects", statusEffectIndex, "name"],
         }),
       );
     });

@@ -38,7 +38,7 @@ export type StageTurnContext = {
   zoneKeys: string[];
   gateKeys: string[];
   /** 可成为施予目标的角色 key：本舞台活着的。 */
-  effectTargetKeys: string[];
+  statusEffectTargetKeys: string[];
 };
 
 export type StageStageRef = { stageSeq: StageSeq; name: string };
@@ -87,6 +87,8 @@ export function stageTurnContext(state: GameStateSlice, stage: StageState): Stag
     zoneKeys: stage.zones.map((zone) => zone.key),
     gateKeys: stage.gates.map((gate) => gate.key),
     // 隐匿者也可以被施予：效果照常落上，只是不广播、不写别人的记忆。
-    effectTargetKeys: stage.actors.filter((actor) => isAlive(actor)).map((actor) => actor.key),
+    statusEffectTargetKeys: stage.actors
+      .filter((actor) => isAlive(actor))
+      .map((actor) => actor.key),
   };
 }

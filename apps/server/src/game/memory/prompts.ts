@@ -44,20 +44,23 @@ ${briefing}`;
 export function buildActorOpeningObservation(input: {
   stageName: string;
   others: readonly string[];
-  effects?: readonly { name: string; content: string }[];
+  statusEffects?: readonly { name: string; content: string }[];
 }): string {
-  const effects =
-    input.effects === undefined || input.effects.length === 0
+  const statusEffects =
+    input.statusEffects === undefined || input.statusEffects.length === 0
       ? ""
-      : `\n\n## 你身上的状态\n${input.effects
-          .map((effect) => `- ${effect.name}：${effect.content.replace(/\s*\n+\s*/g, " ")}`)
+      : `\n\n## 你身上的状态\n${input.statusEffects
+          .map(
+            (statusEffect) =>
+              `- ${statusEffect.name}：${statusEffect.content.replace(/\s*\n+\s*/g, " ")}`,
+          )
           .join("\n")}`;
   return `# 本局开局处境
 
 你所在：${input.stageName}
 
 ## 同舞台角色（只列你此刻看得见的角色）
-${input.others.length === 0 ? "无" : input.others.join("\n")}${effects}
+${input.others.length === 0 ? "无" : input.others.join("\n")}${statusEffects}
 
 这是你进入此局那一刻的场面，记在第 0 刻。此后的所在、在场、穿戴与状态以每回合的「当前环境」为准。`;
 }

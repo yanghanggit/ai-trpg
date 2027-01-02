@@ -107,7 +107,7 @@ describe("appearance input", () => {
         },
       ],
     } as unknown as ActorState;
-    const formula = buildAppearanceFormula(actor, { kind: "effects" });
+    const formula = buildAppearanceFormula(actor, { kind: "statusEffects" });
     expect(formula.worn).toEqual([
       {
         slot: "weapon",
@@ -307,7 +307,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
     );
     expect(input.inputMessage).toContain("## 当前穿戴");
     expect(input.inputMessage).not.toContain("旧羊毛斗篷");
-    expect(input.visibleState).toEqual({ kind: "effects" });
+    expect(input.visibleState).toEqual({ kind: "statusEffects" });
     expect(input.reused).toBe(false);
     expect(input.key).toBe(equipmentRow?.key);
     expect(input.model).toBeNull();
@@ -469,7 +469,7 @@ describe.skipIf(!testDatabaseUrl)("appearance fusion", () => {
       actor.items.find((item) => item.name === "胸口的铁泵")?.seq,
     );
     expect(
-      buildAppearanceFormula(actor, { kind: "effects" }).worn.map(({ name }) => name),
+      buildAppearanceFormula(actor, { kind: "statusEffects" }).worn.map(({ name }) => name),
     ).not.toContain("胸口的铁泵");
 
     // 卸下也一样：从头到尾没有外观推理，也不要求舞台回合。
@@ -962,7 +962,7 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     }
     expect(input.form.length).toBeGreaterThan(0);
     expect(input.stylePack).toContain("外观渲染");
-    expect(input.visibleState).toEqual({ kind: "effects" });
+    expect(input.visibleState).toEqual({ kind: "statusEffects" });
     expect(input.task).toContain("## 当前穿戴");
 
     const state = await getGameState(handle.db, created.game.slug);
@@ -974,7 +974,7 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     }
     // 输入里的穿戴与引擎公式完全一致：插件拿到的就是引擎要渲染的那份数据。
     expect(input.worn.map((item) => item.name)).toEqual(
-      buildAppearanceFormula(actor, { kind: "effects" }).worn.map((item) => item.name),
+      buildAppearanceFormula(actor, { kind: "statusEffects" }).worn.map((item) => item.name),
     );
     const rows = await handle.db
       .select()
@@ -984,7 +984,7 @@ describe.skipIf(!testDatabaseUrl)("appearance renderer plugin", () => {
     expect(runtime).toHaveLength(1);
     expect(runtime[0]?.input.source === "runtime" && runtime[0].input.renderer).toBe("test:fixed");
     expect(runtime[0]?.input.source === "runtime" && runtime[0].input.visibleState).toEqual({
-      kind: "effects",
+      kind: "statusEffects",
     });
     expect(runtime[0]?.key).toBe(
       appearanceKey({
@@ -1067,14 +1067,19 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
   };
 
   /** 建一局并把守烬人的效果设成给的那组。 */
-  const withEffects = async (name: string, effects: readonly StatusEffectInput[]) => {
+  const withStatusEffects = async (name: string, statusEffects: readonly StatusEffectInput[]) => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name,
       world: APPEARANCE_WORLD,
     });
     const keeper = await keeperOf(created.game.slug);
-    await setActorStatusEffects(handle.db, keeper.id, effects.map(toStatusEffect), new Date());
+    await setActorStatusEffects(
+      handle.db,
+      keeper.id,
+      statusEffects.map(toStatusEffect),
+      new Date(),
+    );
     return created;
   };
 
@@ -1087,7 +1092,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
   });
 
   it("可见效果进公式，时长变化不改变 key", async () => {
-    const created = await withEffects("效果进公式测试局", [wet(3)]);
+    const created = await withStatusEffects("效果进公式测试局", [wet(3)]);
     const { renderer, calls } = fixedRenderer("test:effects", "披着旧衬衣，靴口一圈深色。");
 
     const first = await rebuildAppearance(handle.db, created.game.slug, "守烬人", { renderer });
@@ -1096,7 +1101,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
     expect(calls[0]?.task).toContain("## 当前状态");
     expect(calls[0]?.task).toContain("- 淋湿：靴口一圈深色。");
     expect(calls[0]?.task).toContain("以状态为准");
-    expect(calls[0]?.effects).toEqual([
+    expect(calls[0]?.statusEffects).toEqual([
       { key: "drenched", name: "淋湿", appearance: "靴口一圈深色。" },
     ]);
 
@@ -1111,14 +1116,14 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
   it("效果顺序不改变 key，没写可见文本的效果不参与", async () => {
     const first = { key: "a", name: "甲", content: "甲。", appearance: "左手缠着布。" };
     const second = { key: "b", name: "乙", content: "乙。", appearance: "袖口是湿的。" };
-    const created = await withEffects("效果顺序测试局", [first, second]);
+    const created = await withStatusEffects("效果顺序测试局", [first, second]);
     const { renderer, calls } = fixedRenderer("test:order", "左手缠着布，袖口是湿的。");
 
     expect((await rebuildAppearance(handle.db, created.game.slug, "守烬人", { renderer })).ok).toBe(
       true,
     );
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.effects?.map((effect) => effect.key)).toEqual(["a", "b"]);
+    expect(calls[0]?.statusEffects?.map((statusEffect) => statusEffect.key)).toEqual(["a", "b"]);
 
     const keeper = await keeperOf(created.game.slug);
     // 换顺序再加重一条看不见的效果：任务文本不变，key 也不该变。
@@ -1135,7 +1140,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
   });
 
   it("空回合里效果到期：重算一次并广播，第二次空回合不再重算", async () => {
-    const created = await withEffects("效果到期测试局", [wet(1)]);
+    const created = await withStatusEffects("效果到期测试局", [wet(1)]);
     const service = new EffectAwareAppearanceService();
 
     // 先在效果还在时算一次：任务文本里该有这一句。
@@ -1180,7 +1185,7 @@ describe.skipIf(!testDatabaseUrl)("appearance 里的状态效果", () => {
   });
 
   it("无推理动作的回合里效果到期：也要重算外观", async () => {
-    const created = await withEffects("说话回合到期测试局", [wet(1)]);
+    const created = await withStatusEffects("说话回合到期测试局", [wet(1)]);
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     const service = new EffectAwareAppearanceService();
 

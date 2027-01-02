@@ -8,9 +8,15 @@ import type { PromptDump } from "./types";
  * 世界职能宪法在解析内容时已经生成，这里只是按职能挑出文件名。
  */
 
-/** 文件名沿用职能的中文短名之外的习惯写法：dialogueAudit 落到 dialogue-audit。 */
+/** 导出文件名：多词职能键落成 kebab-case（与 agents/、seeds/ 目录同名）。 */
 function dumpFileName(fn: string): string {
-  return fn === "dialogueAudit" ? "dialogue-audit" : fn;
+  if (fn === "dialogueAudit") {
+    return "dialogue-audit";
+  }
+  if (fn === "statusEffectSettlement") {
+    return "status-effect-settlement";
+  }
+  return fn;
 }
 
 /** 世界职能宪法在建局前已定档，导出按宪法键顺序取对应那一份。 */

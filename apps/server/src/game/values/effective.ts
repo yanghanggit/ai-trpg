@@ -1,7 +1,7 @@
 import type { PluginRef } from "@ai-trpg/engine/plugins/types";
 import { GAMEPLAY_RULES, resolveSourcePool } from "@ai-trpg/engine/rule-slots";
 import type { SourcePool } from "@ai-trpg/engine/rule-slots/plugins/source-pool";
-import { EFFECT_STAT_KEYS, type StatKey, type Stats } from "@ai-trpg/engine/stats";
+import { STATUS_EFFECT_STAT_KEYS, type StatKey, type Stats } from "@ai-trpg/engine/stats";
 import type { EquipmentSlots } from "../kernel/item-kinds";
 import { type StatusEffect, statusEffectSources } from "../kernel/status-effects";
 
@@ -22,7 +22,7 @@ export type Wearer = {
 
 export function sourcePoolOf(
   wearer: Wearer,
-  effectStats: readonly StatKey[] = EFFECT_STAT_KEYS,
+  statusEffectStats: readonly StatKey[] = STATUS_EFFECT_STAT_KEYS,
   instrument?: Wearable,
   rule: PluginRef = GAMEPLAY_RULES.sourcePool,
 ): SourcePool {
@@ -31,7 +31,7 @@ export function sourcePoolOf(
     {
       actor: wearer.stats,
       worn: wornItemsOf(wearer).map((item) => item.stats),
-      effects: statusEffectSources(wearer.statusEffects, effectStats),
+      statusEffects: statusEffectSources(wearer.statusEffects, statusEffectStats),
       ...(extra === undefined ? {} : { instrument: extra.stats }),
     },
     rule,
@@ -40,10 +40,10 @@ export function sourcePoolOf(
 
 export function effectiveSourcesOf(
   wearer: Wearer,
-  effectStats: readonly StatKey[] = EFFECT_STAT_KEYS,
+  statusEffectStats: readonly StatKey[] = STATUS_EFFECT_STAT_KEYS,
   rule: PluginRef = GAMEPLAY_RULES.sourcePool,
 ): Stats {
-  return sourcePoolOf(wearer, effectStats, undefined, rule).sources;
+  return sourcePoolOf(wearer, statusEffectStats, undefined, rule).sources;
 }
 
 /** 终值块：角色本体、在穿道具与本次动用道具相加；同一件道具不重复计入。 */
@@ -52,7 +52,7 @@ export function effectiveFinalsOf(
   instrument?: Wearable,
   rule: PluginRef = GAMEPLAY_RULES.sourcePool,
 ): Stats {
-  return sourcePoolOf(wearer, EFFECT_STAT_KEYS, instrument, rule).finals;
+  return sourcePoolOf(wearer, STATUS_EFFECT_STAT_KEYS, instrument, rule).finals;
 }
 
 function wornItemsOf(wearer: Wearer): readonly Wearable[] {

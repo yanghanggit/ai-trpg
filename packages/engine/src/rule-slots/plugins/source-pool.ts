@@ -10,14 +10,14 @@ export type SourcePool = Readonly<{
 export type SourcePoolContext = Readonly<{
   actor: Stats;
   worn: readonly Stats[];
-  effects: Stats;
+  statusEffects: Stats;
   instrument?: Stats;
 }>;
 
 const paramsSchema = z.strictObject({
   actorSources: z.boolean(),
   wornSources: z.boolean(),
-  effectSources: z.boolean(),
+  statusEffectSources: z.boolean(),
   actorFinals: z.boolean().default(true),
   wornFinals: z.boolean(),
   instrumentFinals: z.boolean(),
@@ -31,7 +31,7 @@ export const sourcePool = definePlugin({
     sources: addStats(
       params.actorSources ? sourcesOf(context.actor) : undefined,
       ...(params.wornSources ? context.worn.map((stats) => sourcesOf(stats)) : []),
-      params.effectSources ? sourcesOf(context.effects) : undefined,
+      params.statusEffectSources ? sourcesOf(context.statusEffects) : undefined,
     ),
     finals: addStats(
       params.actorFinals ? finalsOf(context.actor) : undefined,

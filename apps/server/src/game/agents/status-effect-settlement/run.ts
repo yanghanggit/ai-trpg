@@ -5,19 +5,22 @@ import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { type TraceContext, traceEvent } from "../../../var-files/trace";
 import { getGameStateSlice } from "../../game-state";
-import { effectParticipatesInAppearance } from "../../kernel/status-effects";
+import { statusEffectParticipatesInAppearance } from "../../kernel/status-effects";
 import { loadActorForUpdate, setActorStatusEffects } from "../../persistence/actors";
 import { bumpGameVersion } from "../../persistence/games";
 import { recordStatusEffectRemoval } from "../../status-effects/removal";
 import type { StatusEffectTickResult } from "../../status-effects/tick";
 import { combatReadoutOf } from "../../values/readout";
-import { DEFAULT_EFFECT_SETTLEMENT_MAX_ITERATIONS } from "../loop-defaults";
+import { DEFAULT_STATUS_EFFECT_SETTLEMENT_MAX_ITERATIONS } from "../loop-defaults";
 import { runTurnLoop } from "../turn-loop/turn";
-import { buildEffectSettlementPrompt, EFFECT_SETTLEMENT_SYSTEM_PROMPT } from "./prompt";
-import { EFFECT_SETTLEMENT_TOOL_NAMES } from "./tool-names";
+import {
+  buildStatusEffectSettlementPrompt,
+  buildStatusEffectSettlementSystemPrompt,
+} from "./prompt";
+import { STATUS_EFFECT_SETTLEMENT_TOOL_NAMES } from "./tool-names";
 import { buildFinishStatusSettlementTool, buildRemoveStatusEffectTool } from "./tools";
 
-export type EffectSettlementOutcome = {
+export type StatusEffectSettlementOutcome = {
   actorName: string;
   evaluation: "applied" | "noop" | "failed";
   /** 失败原因；`applied` / `noop` 时为引擎给的短说明。 */
@@ -27,21 +30,21 @@ export type EffectSettlementOutcome = {
   appearanceChanged: boolean;
 };
 
-export type EffectSettlementPhaseResult =
-  | { ok: true; outcome: EffectSettlementOutcome | undefined }
+export type StatusEffectSettlementPhaseResult =
+  | { ok: true; outcome: StatusEffectSettlementOutcome | undefined }
   | { ok: false; reason: string };
 
 /**
  * 结算端的容错入口：时长与数值已经提交，补充后果失败只记轨迹与告警，
  * 不能把已经落账的回合反过来判成失败；原因交回调用方进结果面的缺口。
  */
-export async function runEffectSettlement(
+export async function runStatusEffectSettlement(
   db: Database,
   gameId: string,
   actorId: string,
   tick: StatusEffectTickResult,
-  options: EffectSettlementOptions = {},
-): Promise<EffectSettlementPhaseResult> {
+  options: StatusEffectSettlementOptions = {},
+): Promise<StatusEffectSettlementPhaseResult> {
   try {
     return {
       ok: true,
@@ -51,7 +54,7 @@ export async function runEffectSettlement(
     const reason = describeError(error);
     await traceEvent(options.trace, {
       event: "phase",
-      name: "effect-settlement",
+      name: "status-effect-settlement",
       status: "failed",
       detail: { reason },
     });
@@ -60,7 +63,7 @@ export async function runEffectSettlement(
   }
 }
 
-export type EffectSettlementOptions = {
+export type StatusEffectSettlementOptions = {
   service?: ChatCompletionService;
   trace?: TraceContext;
   logger?: Logger;
@@ -75,14 +78,14 @@ export async function settleAgentStatusEffects(
   gameId: string,
   actorId: string,
   tick: StatusEffectTickResult,
-  options: EffectSettlementOptions = {},
-): Promise<EffectSettlementOutcome | undefined> {
+  options: StatusEffectSettlementOptions = {},
+): Promise<StatusEffectSettlementOutcome | undefined> {
   const agentTicks = tick.ticks.filter((entry) => entry.mode === "agent");
   if (agentTicks.length === 0 || !tick.alive) {
     return undefined;
   }
-  const { actor, stage, rules } = await locate(db, gameId, actorId);
-  const fail = (reason: string): EffectSettlementOutcome => ({
+  const { actor, stage, world, rules } = await locate(db, gameId, actorId);
+  const fail = (reason: string): StatusEffectSettlementOutcome => ({
     actorName: actor.name,
     evaluation: "failed",
     reason,
@@ -92,7 +95,7 @@ export async function settleAgentStatusEffects(
   if (!options.service) {
     await traceEvent(options.trace, {
       event: "phase",
-      name: "effect-settlement",
+      name: "status-effect-settlement",
       status: "skipped",
       actorName: actor.name,
       detail: { reason: "未配置 LLM service" },
@@ -101,21 +104,21 @@ export async function settleAgentStatusEffects(
   }
 
   const readout = combatReadoutOf(actor, rules);
-  const effectKeys = actor.statusEffects.map((effect) => effect.key);
-  const removeStatusEffectTool = buildRemoveStatusEffectTool(effectKeys);
+  const statusEffectKeys = actor.statusEffects.map((statusEffect) => statusEffect.key);
+  const removeStatusEffectTool = buildRemoveStatusEffectTool(statusEffectKeys);
   const finishStatusSettlementTool = buildFinishStatusSettlementTool();
   const removals: string[] = [];
   let submitted = false;
 
   const loop = await runTurnLoop(
     {
-      site: "effect-settlement",
+      site: "status-effect-settlement",
       name: `${actor.name}状态效果`,
-      inputMessage: buildEffectSettlementPrompt({
+      inputMessage: buildStatusEffectSettlementPrompt({
         actorName: actor.name,
         stageName: stage.name,
         ticks: agentTicks,
-        effects: actor.statusEffects,
+        statusEffects: actor.statusEffects,
         host: {
           hp: actor.hp,
           maxHp: readout.stats.maxHp,
@@ -124,18 +127,18 @@ export async function settleAgentStatusEffects(
         },
         terminalToolName: finishStatusSettlementTool.function.name,
       }),
-      messages: [{ type: "system", content: EFFECT_SETTLEMENT_SYSTEM_PROMPT }],
+      messages: [{ type: "system", content: buildStatusEffectSettlementSystemPrompt(world) }],
       tools: [removeStatusEffectTool, finishStatusSettlementTool],
       handlers: {
         [removeStatusEffectTool.function.name]: (args) => {
           if (submitted) {
             throw new GameError("invalid_action", "计划已提交");
           }
-          const key = typeof args.effectKey === "string" ? args.effectKey.trim() : "";
-          if (!effectKeys.includes(key)) {
+          const key = typeof args.statusEffectKey === "string" ? args.statusEffectKey.trim() : "";
+          if (!statusEffectKeys.includes(key)) {
             throw new GameError(
               "invalid_action",
-              `${EFFECT_SETTLEMENT_TOOL_NAMES.remove} 的 key 不在当事人身上`,
+              `${STATUS_EFFECT_SETTLEMENT_TOOL_NAMES.remove} 的 key 不在当事人身上`,
             );
           }
           if (!removals.includes(key)) {
@@ -152,7 +155,7 @@ export async function settleAgentStatusEffects(
     },
     [finishStatusSettlementTool],
     {
-      maxIterations: DEFAULT_EFFECT_SETTLEMENT_MAX_ITERATIONS,
+      maxIterations: DEFAULT_STATUS_EFFECT_SETTLEMENT_MAX_ITERATIONS,
       // 结算的补充后果：失败只等于这一回合没有移除，不重试、不回滚已算完的部分。
       errorRetries: 0,
       loopId: randomUUID(),
@@ -179,7 +182,7 @@ export async function settleAgentStatusEffects(
   const outcome = await writeRemovals(db, gameId, actorId, stage.id, removals, options);
   await traceEvent(options.trace, {
     event: "phase",
-    name: "effect-settlement",
+    name: "status-effect-settlement",
     status: "ok",
     actorName: actor.name,
     detail: { removed: outcome.removed.map((item) => item.key) },
@@ -192,7 +195,7 @@ async function locate(db: Database, gameId: string, actorId: string) {
   for (const stage of state.world.stages) {
     const actor = stage.actors.find((candidate) => candidate.id === actorId);
     if (actor) {
-      return { actor, stage, rules: state.world.gameplayRules };
+      return { actor, stage, world: state.world, rules: state.world.gameplayRules };
     }
   }
   throw new GameError("not_found", `actor 不存在: ${actorId}`);
@@ -208,14 +211,14 @@ async function writeRemovals(
   actorId: string,
   stageId: string,
   keys: readonly string[],
-  options: EffectSettlementOptions,
+  options: StatusEffectSettlementOptions,
 ): Promise<{ removed: { key: string; name: string }[]; appearanceChanged: boolean }> {
   return db.transaction(async (tx) => {
     const actor = await loadActorForUpdate(tx, actorId);
     if (!actor) {
       throw new GameError("not_found", `actor 不存在: ${actorId}`);
     }
-    const removed = actor.statusEffects.filter((effect) => keys.includes(effect.key));
+    const removed = actor.statusEffects.filter((statusEffect) => keys.includes(statusEffect.key));
     if (removed.length === 0) {
       return { removed: [], appearanceChanged: false };
     }
@@ -223,22 +226,22 @@ async function writeRemovals(
     await setActorStatusEffects(
       tx,
       actorId,
-      actor.statusEffects.filter((effect) => !keys.includes(effect.key)),
+      actor.statusEffects.filter((statusEffect) => !keys.includes(statusEffect.key)),
       now,
     );
     await bumpGameVersion(tx, gameId, now);
-    for (const effect of removed) {
+    for (const statusEffect of removed) {
       await recordStatusEffectRemoval(tx, {
         gameId,
         stageId,
         actor: { id: actorId, name: actor.name },
-        effect,
+        statusEffect,
         ...(options.trace ? { trace: options.trace } : {}),
       });
     }
     return {
-      removed: removed.map((effect) => ({ key: effect.key, name: effect.name })),
-      appearanceChanged: removed.some(effectParticipatesInAppearance),
+      removed: removed.map((statusEffect) => ({ key: statusEffect.key, name: statusEffect.name })),
+      appearanceChanged: removed.some(statusEffectParticipatesInAppearance),
     };
   });
 }

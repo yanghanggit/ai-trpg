@@ -39,7 +39,7 @@ import { buildPlayerActorPlan } from "../game/player/turn";
 import { readRound } from "../game/round/read";
 import { findStage } from "../game/stage-state/locate";
 import { createTurnTrace, type TraceContext, traceEvent } from "../var-files/trace";
-import { refreshAppearanceForStageEffects } from "./appearance";
+import { refreshAppearanceForStageStatusEffects } from "./appearance";
 import { settleTurnDeaths } from "./death-after-turn";
 import { incompleteOf, type JobResult } from "./jobs";
 import {
@@ -433,7 +433,7 @@ async function executeActorPlanRecord(
       db,
       delivery.state,
       actor.name,
-      applied.appearanceDue === true || settled.effectsChangedAppearance,
+      applied.appearanceDue === true || settled.statusEffectsChangedAppearance,
       services,
       applied.appearanceVictims ?? [],
     );
@@ -454,9 +454,9 @@ async function executeActorPlanRecord(
       ...(settled.statusEffectsError === undefined
         ? {}
         : { statusEffectsError: settled.statusEffectsError }),
-      ...(settled.effectSettlementError === undefined
+      ...(settled.statusEffectSettlementError === undefined
         ? {}
-        : { effectSettlementError: settled.effectSettlementError }),
+        : { statusEffectSettlementError: settled.statusEffectSettlementError }),
       ...(record.meta.dialogueBlocked === undefined
         ? {}
         : { dialogueBlocked: record.meta.dialogueBlocked }),
@@ -497,10 +497,10 @@ async function executeStagePlanRecord(
     await traceEvent(trace, { event: "turn_end", ok: applied.ok, loopSuccess });
     await services.onStep?.("finalizing");
     const delivery = await readTurnDelivery(db, state.game.id);
-    if (applied.effects.length > 0) {
-      await refreshAppearanceForStageEffects(
+    if (applied.statusEffects.length > 0) {
+      await refreshAppearanceForStageStatusEffects(
         db,
-        { ...delivery, ok: applied.ok, plan, loopSuccess, effects: applied.effects },
+        { ...delivery, ok: applied.ok, plan, loopSuccess, statusEffects: applied.statusEffects },
         {
           service: services.service,
           ...(services.logger === undefined ? {} : { logger: services.logger }),

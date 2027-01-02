@@ -61,8 +61,8 @@ export type JobResult = {
     deathScan?: string;
     /** 状态效果按时长结算没做成的原因（时长、DOT/HOT、到期移除）；不补跑。 */
     statusEffects?: string;
-    /** agent 效果补充结算没做成的原因；不补跑。 */
-    effectSettlement?: string;
+    /** 状态效果的推理端结算没做成的原因；不补跑。 */
+    statusEffectSettlement?: string;
   };
   /** 本局回顾落在哪个文件（相对仓库根）；只有 `game.recap` 填。 */
   path?: string;
@@ -83,7 +83,7 @@ export function incompleteOf(output: {
   appearanceError?: string;
   deathScanError?: string;
   statusEffectsError?: string;
-  effectSettlementError?: string;
+  statusEffectSettlementError?: string;
 }): { incomplete?: NonNullable<JobResult["incomplete"]> } {
   const incomplete = {
     ...(output.appearanceError === undefined ? {} : { appearance: output.appearanceError }),
@@ -91,9 +91,9 @@ export function incompleteOf(output: {
     ...(output.statusEffectsError === undefined
       ? {}
       : { statusEffects: output.statusEffectsError }),
-    ...(output.effectSettlementError === undefined
+    ...(output.statusEffectSettlementError === undefined
       ? {}
-      : { effectSettlement: output.effectSettlementError }),
+      : { statusEffectSettlement: output.statusEffectSettlementError }),
   };
   return Object.keys(incomplete).length === 0 ? {} : { incomplete };
 }

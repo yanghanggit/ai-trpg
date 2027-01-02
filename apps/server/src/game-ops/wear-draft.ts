@@ -95,7 +95,7 @@ async function cachedAppearancePreview(
   actor: ActorState,
 ): Promise<string | null> {
   const stylePack = buildAppearanceStylePrompt(state.world);
-  const formula = buildAppearanceFormula(actor, { kind: "effects" });
+  const formula = buildAppearanceFormula(actor, { kind: "statusEffects" });
   const key = appearanceKey({
     rendererId: `llm:${SUBMIT_APPEARANCE_TOOL_FINGERPRINT}`,
     styleHash: styleHashOf(stylePack),

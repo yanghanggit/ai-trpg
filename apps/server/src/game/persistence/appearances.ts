@@ -3,8 +3,8 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { actorSignatures, appearances } from "../../db/schema";
 import { GameError } from "../errors";
 import type {
-  AppearanceVisibleEffect,
   AppearanceVisibleState,
+  AppearanceVisibleStatusEffect,
   AppearanceWornItem,
 } from "../kernel/item-kinds";
 import type { Executor } from "./rows";
@@ -48,7 +48,7 @@ export type AppearanceInput =
       form: string;
       worn: readonly AppearanceWornItem[];
       /** 这一轮进公式的可见效果；时长不在里面。 */
-      effects: readonly AppearanceVisibleEffect[];
+      statusEffects: readonly AppearanceVisibleStatusEffect[];
       /** 这一轮动态那一格的来源：合成效果，或调用方给的那段。 */
       visibleState: AppearanceVisibleState;
       /** 渲染用的任务文本；体积等于几个分量之和，保留它是为了可复盘。 */

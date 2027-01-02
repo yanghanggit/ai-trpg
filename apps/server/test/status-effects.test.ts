@@ -82,7 +82,7 @@ describe.skipIf(!testDatabaseUrl)("status effects", () => {
     // 自身索引只给效果名与时长；完整说明在自身细节里。
     expect(describeSelf(keeper)).toContain("状态效果：饥饿（永久）");
     expect(describeSelf(keeper)).not.toContain("力气被抽走");
-    expect(describeSelfDetail(keeper, { itemSeqs: [], effectNames: ["饥饿"] })).toContain(
+    expect(describeSelfDetail(keeper, { itemSeqs: [], statusEffectNames: ["饥饿"] })).toContain(
       "- [饥饿]力气被抽走。（永久｜属性调整：力量 -2）",
     );
 
@@ -102,7 +102,7 @@ describe.skipIf(!testDatabaseUrl)("status effects", () => {
       ],
     };
     expect(describeSelf(burning)).toContain("状态效果：灼烧（剩余 2 回合）");
-    expect(describeSelfDetail(burning, { itemSeqs: [], effectNames: ["灼烧"] })).toContain(
+    expect(describeSelfDetail(burning, { itemSeqs: [], statusEffectNames: ["灼烧"] })).toContain(
       "- [灼烧]皮肉发烫。（剩余 2 回合｜属性调整：力量 -1｜每回合伤害 1｜外观：皮肉焦红。）",
     );
   });

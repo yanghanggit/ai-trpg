@@ -96,9 +96,9 @@ const statusEffectSchema = z
     appearance: z.string().trim().min(1).max(MAX_STATUS_EFFECT_APPEARANCE).optional(),
   })
   .strict()
-  .superRefine((effect, ctx) => {
+  .superRefine((statusEffect, ctx) => {
     // agent 效果由工具决定后果，带 ops 一定是写错了；static 允许没有 ops（只维护时长）。
-    if (effect.mode === "agent" && effect.ops !== undefined) {
+    if (statusEffect.mode === "agent" && statusEffect.ops !== undefined) {
       ctx.addIssue({ code: "custom", message: "agent 效果不能声明 ops", path: ["ops"] });
     }
   });
@@ -121,7 +121,7 @@ const gameplayRulesSchema = z
     block: pluginRefSchema.optional(),
     hpCap: pluginRefSchema.optional(),
     mitigation: pluginRefSchema.optional(),
-    effectStats: pluginRefSchema.optional(),
+    statusEffectStats: pluginRefSchema.optional(),
     itemDamage: pluginRefSchema.optional(),
     sourcePool: pluginRefSchema.optional(),
   })

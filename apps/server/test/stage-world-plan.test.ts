@@ -32,10 +32,10 @@ describe("stage plan session", () => {
     expect(() => session.setEnvironment("迟到的环境。")).toThrow("计划已终结");
     expect(() => session.addNotification("迟到的报告。")).toThrow("计划已终结");
     expect(() =>
-      session.addEffect({
+      session.addStatusEffect({
         kind: "add_status_effect",
         targetActorKey: "actor-a",
-        effect: { key: "wet", name: "淋湿", content: "淋湿。", duration: 2 },
+        statusEffect: { key: "wet", name: "淋湿", content: "淋湿。", duration: 2 },
       }),
     ).toThrow("计划已终结");
     expect(() => session.addPassage(stageSeqOf(1))).toThrow("计划已终结");
@@ -78,10 +78,10 @@ describe("stage plan session", () => {
       ["actor-a", "发冷"],
       ["actor-b", "淋湿"],
     ] as const) {
-      session.addEffect({
+      session.addStatusEffect({
         kind: "add_status_effect",
         targetActorKey,
-        effect: { key: name, name, content: `${name}。`, duration: 2 },
+        statusEffect: { key: name, name, content: `${name}。`, duration: 2 },
       });
     }
     expect(session.plan?.actions).toHaveLength(3);

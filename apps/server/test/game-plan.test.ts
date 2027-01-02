@@ -449,28 +449,28 @@ describe("stage and world action tools", () => {
     const tool = buildAddStatusEffectTool({ targetActorKeys: ["lantern-monk"] });
     expect(tool.function.parameters.required).toEqual([
       "targetActorKey",
-      "effectKey",
-      "effectName",
-      "effectContent",
-      "effectDuration",
+      "statusEffectKey",
+      "statusEffectName",
+      "statusEffectContent",
+      "statusEffectDuration",
     ]);
     expect(
       (tool.function.parameters.properties as Record<string, unknown>).targetActorKey,
     ).toMatchObject({ type: "string", enum: ["lantern-monk"] });
     expect(tool.function.parameters.properties).not.toHaveProperty("targetActorName");
 
-    const effect = {
-      effectKey: "ash",
-      effectName: "灰烬",
-      effectContent: "灰落下来。",
-      effectDuration: 2,
+    const statusEffect = {
+      statusEffectKey: "ash",
+      statusEffectName: "灰烬",
+      statusEffectContent: "灰落下来。",
+      statusEffectDuration: 2,
     };
-    expect(parseAddStatusEffect({ targetActorKey: " lantern-monk ", ...effect })).toEqual({
+    expect(parseAddStatusEffect({ targetActorKey: " lantern-monk ", ...statusEffect })).toEqual({
       kind: "add_status_effect",
       targetActorKey: "lantern-monk",
-      effect: { key: "ash", name: "灰烬", content: "灰落下来。", duration: 2 },
+      statusEffect: { key: "ash", name: "灰烬", content: "灰落下来。", duration: 2 },
     });
-    expect(() => parseAddStatusEffect({ targetActorName: "提灯修士", ...effect })).toThrow(
+    expect(() => parseAddStatusEffect({ targetActorName: "提灯修士", ...statusEffect })).toThrow(
       "targetActorKey",
     );
   });
@@ -625,7 +625,10 @@ describe("read-only descriptions", () => {
     expect(describeSelf(actor, undefined, ["items"])).toBe(
       "道具：\n- 裂齿短刃（道具序号 2，武器，count 1，已穿戴）：已可用 挥击\n- 旧骨哨（道具序号 4，特殊道具，count 1）：携带可用 使用",
     );
-    const selfDetail = describeSelfDetail(actor, { itemSeqs: [itemSeqOf(2)], effectNames: [] });
+    const selfDetail = describeSelfDetail(actor, {
+      itemSeqs: [itemSeqOf(2)],
+      statusEffectNames: [],
+    });
     expect(selfDetail).toContain("- 裂齿短刃（道具序号 2，武器，count 1，已穿戴）");
     expect(selfDetail).toContain("外观：刃口崩了三处。");
     expect(selfDetail).toContain("伤害 3");
@@ -637,13 +640,13 @@ describe("read-only descriptions", () => {
     // 未穿戴时写「装备后可用」；占位符按动用这件道具时的读数渲染。
     const unwornBlade = describeSelfDetail(
       { ...actor, equipment: {} },
-      { itemSeqs: [itemSeqOf(2)], effectNames: [] },
+      { itemSeqs: [itemSeqOf(2)], statusEffectNames: [] },
     );
     expect(unwornBlade).toContain("装备后可用：挥击");
     expect(unwornBlade).toContain("- [裂齿]造成 6 点伤害");
     const whistleDetail = describeSelfDetail(actor, {
       itemSeqs: [itemSeqOf(4)],
-      effectNames: [],
+      statusEffectNames: [],
     });
     expect(whistleDetail).toContain("携带可用：使用");
     expect(whistleDetail).toContain("- [吹响]哨声传得很远。");
@@ -666,12 +669,12 @@ describe("read-only descriptions", () => {
     expect(describeStats(hungry)).not.toContain("状态效果");
     expect(describeSelf(hungry)).toContain("状态效果：饥饿（永久）");
     expect(describeSelf(hungry)).not.toContain("力气被抽走");
-    expect(describeSelfDetail(hungry, { itemSeqs: [], effectNames: ["饥饿"] })).toContain(
+    expect(describeSelfDetail(hungry, { itemSeqs: [], statusEffectNames: ["饥饿"] })).toContain(
       "- [饥饿]力气被抽走。（永久｜属性调整：力量 -1）",
     );
-    expect(() => describeSelfDetail(hungry, { itemSeqs: [], effectNames: ["不存在"] })).toThrow(
-      "你没有这个状态效果",
-    );
+    expect(() =>
+      describeSelfDetail(hungry, { itemSeqs: [], statusEffectNames: ["不存在"] }),
+    ).toThrow("你没有这个状态效果");
 
     // 组合树不进入文本投影：清单里只有道具本身的标签与读数。
     const items = {

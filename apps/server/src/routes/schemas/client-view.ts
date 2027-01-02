@@ -15,12 +15,12 @@ import type { ViewerAction } from "../../game/client-view/actions";
 import type {
   ActorLogView,
   ActorView,
-  ViewerEffect,
   ViewerGate,
   ViewerGatePassage,
   ViewerItem,
   ViewerLogEntry,
   ViewerSlot,
+  ViewerStatusEffect,
   ViewerZone,
 } from "../../game/client-view/types";
 import { EQUIPMENT_SLOTS } from "../../game/kernel/item-kinds";
@@ -48,7 +48,7 @@ export const viewerItemSchema = z.object({
 }) satisfies z.ZodType<ViewerItem>;
 
 /** 一条状态效果：名字、规则文本、剩余时长、看不看得见、改了哪些数。 */
-const viewerEffectSchema = z
+const viewerStatusEffectSchema = z
   .object({
     key: z.string(),
     name: z.string(),
@@ -64,7 +64,7 @@ const viewerEffectSchema = z
     stats: z.array(viewerReadSchema),
     turnReads: z.array(viewerReadSchema),
   })
-  .meta({ id: "ViewerEffect" }) satisfies z.ZodType<ViewerEffect>;
+  .meta({ id: "ViewerStatusEffect" }) satisfies z.ZodType<ViewerStatusEffect>;
 
 export const viewerStatSchema = z
   .object({
@@ -132,7 +132,7 @@ const viewerSheetSchema = z
     items: z.array(viewerItemSchema),
     // 固定的三个槽：只给槽位与展示名，穿着状态在道具上。
     equipmentSlots: z.array(viewerSlotSchema),
-    statusEffects: z.array(viewerEffectSchema),
+    statusEffects: z.array(viewerStatusEffectSchema),
     concealed: z.boolean(),
   })
   .meta({ id: "ViewerSheet" });

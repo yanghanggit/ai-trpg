@@ -59,7 +59,7 @@ export type AppearanceWornItem = {
 };
 
 /** 参与外观的状态效果：只取看得见的那一句；时长不进公式。 */
-export type AppearanceVisibleEffect = {
+export type AppearanceVisibleStatusEffect = {
   key: string;
   name: string;
   appearance: string;
@@ -83,7 +83,7 @@ export type ConditionState = {
 };
 
 /** 外观动态那一格的来源：由状态效果的可见文本合成，或由调用方直接给一段。 */
-export type AppearanceVisibleState = { kind: "effects" } | { kind: "given"; text: string };
+export type AppearanceVisibleState = { kind: "statusEffects" } | { kind: "given"; text: string };
 
 export const EQUIPMENT_SLOT_LABELS: Record<EquipmentSlot, string> = {
   weapon: "武器",

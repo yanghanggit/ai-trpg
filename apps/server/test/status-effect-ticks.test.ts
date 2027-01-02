@@ -28,11 +28,11 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 const KEEPER = "守烬人";
 
-function worldWithEffects(effects: readonly StatusEffectInput[]) {
+function worldWithStatusEffects(statusEffects: readonly StatusEffectInput[]) {
   return {
     ...TEST_WORLD,
     actors: TEST_WORLD.actors.map((actor) =>
-      actor.name === KEEPER ? { ...actor, statusEffects: effects } : actor,
+      actor.name === KEEPER ? { ...actor, statusEffects: statusEffects } : actor,
     ),
   };
 }
@@ -51,11 +51,11 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     await handle.pool.end();
   });
 
-  async function freshGame(name: string, effects: readonly StatusEffectInput[]) {
+  async function freshGame(name: string, statusEffects: readonly StatusEffectInput[]) {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name,
-      world: worldWithEffects(effects),
+      world: worldWithStatusEffects(statusEffects),
     });
     const state = await getGameState(handle.db, created.game.slug);
     const keeper = state.world.stages
@@ -83,8 +83,8 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     expect(first.alive).toBe(true);
     expect(first.ticks).toEqual([
       {
-        effectKey: "permanent",
-        effectName: "永久",
+        statusEffectKey: "permanent",
+        statusEffectName: "永久",
         content: "一直在。",
         mode: "static",
         durationBefore: -1,
@@ -94,8 +94,8 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         inAppearance: false,
       },
       {
-        effectKey: "two",
-        effectName: "两回合",
+        statusEffectKey: "two",
+        statusEffectName: "两回合",
         content: "还会持续两回合。",
         mode: "static",
         durationBefore: 2,
@@ -105,8 +105,8 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         inAppearance: false,
       },
       {
-        effectKey: "one",
-        effectName: "一回合",
+        statusEffectKey: "one",
+        statusEffectName: "一回合",
         content: "只持续一回合。",
         mode: "static",
         durationBefore: 1,
@@ -116,8 +116,8 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
         inAppearance: false,
       },
       {
-        effectKey: "zero",
-        effectName: "已到期",
+        statusEffectKey: "zero",
+        statusEffectName: "已到期",
         content: "已经过期。",
         mode: "static",
         durationBefore: 0,
@@ -133,7 +133,9 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     let keeper = state.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.id === game.keeperId);
-    expect(keeper?.statusEffects.map((effect) => [effect.key, effect.duration])).toEqual([
+    expect(
+      keeper?.statusEffects.map((statusEffect) => [statusEffect.key, statusEffect.duration]),
+    ).toEqual([
       ["permanent", -1],
       ["two", 1],
     ]);
@@ -144,9 +146,9 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     keeper = state.world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.id === game.keeperId);
-    expect(keeper?.statusEffects.map((effect) => [effect.key, effect.duration])).toEqual([
-      ["permanent", -1],
-    ]);
+    expect(
+      keeper?.statusEffects.map((statusEffect) => [statusEffect.key, statusEffect.duration]),
+    ).toEqual([["permanent", -1]]);
   });
 
   it("到期离场：公共事件与当事人自述各一条", async () => {
@@ -166,7 +168,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
     const messages = await listGameMessages(handle.db, game.game.id);
     expect(
       messages
-        .filter((message) => message.kind === "effect_change")
+        .filter((message) => message.kind === "status_effect_change")
         .map((message) => message.content),
     ).toEqual([`${KEEPER}身上的「淋湿」消退了。`, `${KEEPER}身上的「耳中余响」消退了。`]);
 
@@ -381,7 +383,7 @@ describe.skipIf(!testDatabaseUrl)("status effect ticks", () => {
       services: {},
     });
     expect(settled.status).toBeUndefined();
-    expect(settled.effectsChangedAppearance).toBe(false);
+    expect(settled.statusEffectsChangedAppearance).toBe(false);
     expect(settled.statusEffectsError).toContain("actor 不存在");
   });
 });
@@ -428,7 +430,7 @@ class ForbiddenAppearance {
   }
 }
 
-describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
+describe.skipIf(!testDatabaseUrl)("状态效果与外观", () => {
   let handle: DatabaseHandle;
 
   beforeAll(async () => {
@@ -443,7 +445,7 @@ describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
   });
 
   it("DOT 在空回合里打死人时不套活人公式", async () => {
-    const effects: StatusEffectInput[] = [
+    const statusEffects: StatusEffectInput[] = [
       {
         key: "rot",
         name: "尸毒",
@@ -456,7 +458,7 @@ describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "DOT 打死人测试局",
-      world: worldWithEffects(effects),
+      world: worldWithStatusEffects(statusEffects),
     });
     const forbidden = new ForbiddenAppearance();
     await createRoundOp(handle.db, created.game.slug);
@@ -480,8 +482,8 @@ describe.skipIf(!testDatabaseUrl)("state effects 与外观", () => {
 
 describe("appearanceNeedsUpdate", () => {
   const tick = (over: Partial<StatusEffectTick>) => ({
-    effectKey: "wet",
-    effectName: "淋湿",
+    statusEffectKey: "wet",
+    statusEffectName: "淋湿",
     content: "雨水",
     mode: "static" as const,
     durationBefore: 1,

@@ -2,8 +2,8 @@ import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import type { TraceContext } from "../../../var-files/trace";
 import type {
-  AppearanceVisibleEffect,
   AppearanceVisibleState,
+  AppearanceVisibleStatusEffect,
   AppearanceWornItem,
 } from "../../kernel/item-kinds";
 
@@ -15,7 +15,7 @@ export type AppearanceRenderInput = {
   form: string;
   worn: readonly AppearanceWornItem[];
   /** 参与外观的状态效果；已按 key 排序，空集合等于没有这一节。 */
-  effects: readonly AppearanceVisibleEffect[];
+  statusEffects: readonly AppearanceVisibleStatusEffect[];
   /** 动态那一格的来源；模板按它选合成效果还是用调用方给的那段。 */
   visibleState: AppearanceVisibleState;
   /** 按模板渲染出的任务文本；文本渲染器直接用它。 */
@@ -64,7 +64,7 @@ export type AppearanceParams = (
 
 /** 一次外观任务的输入：动态那一格的来源、广播策略与任务名。 */
 export type AppearanceCall = {
-  /** 动态那一格的来源：`effects` 让外观自己合成，`given` 用调用方给的那段。 */
+  /** 动态那一格的来源：`statusEffects` 让外观自己合成，`given` 用调用方给的那段。 */
   visibleState: AppearanceVisibleState;
   /** 生成后是否把可见变化写成观察；广播策略归调用方。 */
   notify: boolean;

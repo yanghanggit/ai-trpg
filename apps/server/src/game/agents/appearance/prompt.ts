@@ -6,13 +6,13 @@ import { equippedItems } from "../../item-state/slots";
 import type { ActorState } from "../../kernel/actor-state";
 import { assertWorldFaceText } from "../../kernel/addressing/guard";
 import {
-  type AppearanceVisibleEffect,
   type AppearanceVisibleState,
+  type AppearanceVisibleStatusEffect,
   type AppearanceWornItem,
   EQUIPMENT_SLOT_LABELS,
   ITEM_KIND_LABELS,
 } from "../../kernel/item-kinds";
-import { effectParticipatesInAppearance } from "../../kernel/status-effects";
+import { statusEffectParticipatesInAppearance } from "../../kernel/status-effects";
 import { APPEARANCE_TOOL_NAMES } from "./tool-names";
 
 /**
@@ -99,20 +99,22 @@ export function renderWorn(worn: readonly AppearanceWornItem[]): string {
  * 按 key 排序：集合的插入顺序不是事实，同一组效果必须渲染出同一段任务文本，
  * 否则外观 key 会随无关的顺序变化抖动。时长不进这里——它变了样子不一定变。
  */
-export function effectsForAppearance(actor: ActorState): AppearanceVisibleEffect[] {
+export function statusEffectsForAppearance(actor: ActorState): AppearanceVisibleStatusEffect[] {
   return actor.statusEffects
-    .filter(effectParticipatesInAppearance)
-    .map((effect) => ({
-      key: effect.key,
-      name: effect.name,
-      appearance: (effect.appearance ?? "").trim(),
+    .filter(statusEffectParticipatesInAppearance)
+    .map((statusEffect) => ({
+      key: statusEffect.key,
+      name: statusEffect.name,
+      appearance: (statusEffect.appearance ?? "").trim(),
     }))
     .sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0));
 }
 
 /** 效果那一节：一条一行，名称做标签；空集合渲染成空串，整节不出现。 */
-export function renderEffects(effects: readonly AppearanceVisibleEffect[]): string {
-  return effects.map(({ name, appearance }) => `- ${name}：${appearance}`).join("\n");
+export function renderStatusEffects(
+  statusEffects: readonly AppearanceVisibleStatusEffect[],
+): string {
+  return statusEffects.map(({ name, appearance }) => `- ${name}：${appearance}`).join("\n");
 }
 
 /** 外观渲染共用的可见性规则。 */
@@ -123,13 +125,13 @@ export const VISIBILITY_RULES = `穿戴只由上面列出的道具构成：除�
 只写可见外观，不写心理、名字与规则；不要解释过程。产出是第三人称、不带名字与引用的可见描述。完成后调用 ${APPEARANCE_TOOL_NAMES.submit} 提交。`;
 
 /** 有可见效果时才追加的一句：效果压在当前样子上，不新增穿戴。 */
-const EFFECT_RULES = `状态写的是此刻压在身上、看得见的痕迹：只改可见的表面，不新增穿戴、不改形态，也不替人宣布新的事实。与穿戴或形态冲突时，以状态为准。`;
+const STATUS_EFFECT_RULES = `状态写的是此刻压在身上、看得见的痕迹：只改可见的表面，不新增穿戴、不改形态，也不替人宣布新的事实。与穿戴或形态冲突时，以状态为准。`;
 
 /** 公式里与 actor 有关的那部分：形态、穿戴、效果、可见状态来源与任务文本。 */
 export type AppearanceFormula = {
   form: string;
   worn: AppearanceWornItem[];
-  effects: AppearanceVisibleEffect[];
+  statusEffects: AppearanceVisibleStatusEffect[];
   visibleState: AppearanceVisibleState;
   task: string;
 };
@@ -137,11 +139,11 @@ export type AppearanceFormula = {
 /** 动态那一节：合成效果，或用调用方给的那段；空的时候整节省略。 */
 function renderDynamic(
   visibleState: AppearanceVisibleState,
-  effects: readonly AppearanceVisibleEffect[],
+  statusEffects: readonly AppearanceVisibleStatusEffect[],
 ): string {
   return visibleState.kind === "given"
     ? visibleState.text.trim() || "无记录"
-    : renderEffects(effects);
+    : renderStatusEffects(statusEffects);
 }
 
 /**
@@ -153,8 +155,8 @@ export function buildAppearanceFormula(
   visibleState: AppearanceVisibleState,
 ): AppearanceFormula {
   const worn = wornForAppearance(actor);
-  const effects = effectsForAppearance(actor);
-  const dynamicSection = renderDynamic(visibleState, effects);
+  const statusEffects = statusEffectsForAppearance(actor);
+  const dynamicSection = renderDynamic(visibleState, statusEffects);
   const dynamicBlock = dynamicSection === "" ? "" : `\n\n## 当前状态\n\n${dynamicSection}`;
   const taskLine =
     visibleState.kind === "given"
@@ -162,11 +164,11 @@ export function buildAppearanceFormula(
 
 - 只写当前状态里写着的事；没有的事不要补。
 - 不新增穿戴与形态；原本没有的东西不要加。`
-      : effects.length === 0
+      : statusEffects.length === 0
         ? "写出此刻的可见外观：形态与穿戴合成一段第三人称快照。"
         : `写出此刻的可见外观：形态、穿戴与状态合成一段第三人称快照。
 
-${EFFECT_RULES}`;
+${STATUS_EFFECT_RULES}`;
   const task = `# 外观
 
 ## 形态
@@ -182,5 +184,5 @@ ${renderWorn(worn)}${dynamicBlock}
 ${taskLine}
 
 ${VISIBILITY_RULES}`;
-  return { form: actor.signature.form, worn, effects, visibleState, task };
+  return { form: actor.signature.form, worn, statusEffects, visibleState, task };
 }
