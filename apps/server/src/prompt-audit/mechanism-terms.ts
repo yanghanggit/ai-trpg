@@ -1,5 +1,5 @@
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
-import { ACTION_KINDS, ACTION_NAMES } from "../game/actions";
+import { ACTION_KINDS, ACTION_NAMES } from "../game/actions/catalog";
 
 /**
  * 框架机制词汇：换一份内容包仍然成立的机制名，供提示词审查与通用性测试共用。

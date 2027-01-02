@@ -1,14 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
-  ACTION_KINDS,
   AFFIX_TRIGGER_RULES,
-  allowedActionKinds,
-  carriedActionsForKind,
   triggerAlwaysHits,
   triggerDamageAllowedAt,
   triggerTargetsActor,
-} from "../src/game/actions";
+} from "../src/game/actions/affix-triggers";
+import { allowedActionKinds } from "../src/game/actions/availability";
+import { ACTION_KINDS, carriedActionsForKind } from "../src/game/actions/catalog";
 import { buildCleaveTool, parseCleave } from "../src/game/actions/cleave";
 import { buildFitTool, parseFit } from "../src/game/actions/fit";
 import { buildStrikeTool, parseStrike } from "../src/game/actions/strike";

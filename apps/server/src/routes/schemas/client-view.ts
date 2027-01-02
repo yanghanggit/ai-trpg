@@ -10,7 +10,7 @@
  */
 
 import { z } from "zod";
-import { ACTION_KINDS } from "../../game/actions";
+import { ACTION_KINDS } from "../../game/actions/catalog";
 import type { ViewerAction } from "../../game/client-view/actions";
 import type {
   ActorLogView,

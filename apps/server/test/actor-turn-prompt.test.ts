@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CONCEALMENT_BOUNDARY_SENTENCE, isDialogueKind } from "../src/game/actions";
 import { buildAnnounceTool } from "../src/game/actions/announce";
 import { buildCallTool } from "../src/game/actions/call";
+import { CONCEALMENT_BOUNDARY_SENTENCE, isDialogueKind } from "../src/game/actions/catalog";
 import { buildLootTool } from "../src/game/actions/loot";
 import { buildSayTool } from "../src/game/actions/say";
 import { buildStealTool } from "../src/game/actions/steal";

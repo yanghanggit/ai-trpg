@@ -9,7 +9,7 @@ import { personalCollection, worldCollection } from "../../../rag/knowledge";
 import { countCollection, searchDocuments } from "../../../rag/store";
 import type { RagSearchResult } from "../../../rag/types";
 import { createTurnTrace, type TraceContext, traceEvent } from "../../../var-files/trace";
-import { actionClassOf, isDialogueKind } from "../../actions";
+import { actionClassOf, isDialogueKind } from "../../actions/catalog";
 import { ACTOR_ACTIONS } from "../../actions/registry";
 import { applyActorPlan, validateActorPlan } from "../../actor-plan";
 import { canonicalizeActorPlan, EMPTY_PLAN_NOTE } from "../../actor-plan/normalize";

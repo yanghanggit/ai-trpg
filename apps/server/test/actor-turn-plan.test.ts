@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACTION_KINDS, actionClassOf } from "../src/game/actions";
+import { ACTION_KINDS, actionClassOf } from "../src/game/actions/catalog";
 import { ACTOR_ACTIONS } from "../src/game/actions/registry";
 import { TURN_LIMITS } from "../src/game/actions/turn-limits";
 import { canonicalizeActorPlan, normalizeActorPlan } from "../src/game/actor-plan/normalize";

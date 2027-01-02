@@ -9,7 +9,7 @@
 
 ## 目录与依赖
 
-依赖单向：`api` 不依赖 `features` 与 `pages`，`features` 之间不互相依赖，需要共享时下沉；服务端分层归[架构与契约](architecture.md)。路由不直接读 `process.env`，由 `buildApp` 注入；密钥只由 provider 客户端读取，不传业务层。二次导出一律禁止：依赖边要在 import 处可见，不是为了性能；要收口就写定义式门面——在同一文件定义组合层或常量表，不转发（例：`packages/engine/src/rule-slots/index.ts`）。
+依赖单向：`api` 不依赖 `features` 与 `pages`，`features` 之间不互相依赖，需要共享时下沉；服务端分层归[架构与契约](architecture.md)。路由不直接读 `process.env`，由 `buildApp` 注入；密钥只由 provider 客户端读取，不传业务层。不做纯转发的二次导出：依赖边要在 import 处可见，不是为了性能；入口文件（如 `index.ts`）可以存在，但必须自身有定义内容——组合层或常量表，不转发（例：`packages/engine/src/rule-slots/index.ts`）。
 
 服务端 `src/var-files/` 是 `var/` 旁路产物的读写层，与 `src/db/` 并列；`src/prompt-audit/` 只做提示词登记与源码审查，只被 `scripts/` 与 `test/` 引用（边界由测试守住）。
 

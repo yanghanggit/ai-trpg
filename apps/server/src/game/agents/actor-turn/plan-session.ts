@@ -3,7 +3,7 @@ import {
   actionClassOf,
   isDialogueKind,
   turnActionViolation,
-} from "../../actions";
+} from "../../actions/catalog";
 import { TURN_LIMITS } from "../../actions/turn-limits";
 import { GameError } from "../../errors";
 import type { ActionClass, ActorAction } from "../../kernel/actor-action";

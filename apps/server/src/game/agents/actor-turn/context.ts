@@ -1,4 +1,5 @@
-import { ACTION_KINDS, allowedActionKinds } from "../../actions";
+import { allowedActionKinds } from "../../actions/availability";
+import { ACTION_KINDS } from "../../actions/catalog";
 import type { ActorWithStage } from "../../actor-state/locate";
 import { perceivedOthersInStage } from "../../actor-state/perception";
 import { itemChoiceOf } from "../../item-state/choice";

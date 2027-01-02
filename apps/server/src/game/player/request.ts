@@ -6,7 +6,7 @@
  */
 
 import { z } from "zod";
-import { turnActionViolation } from "../actions";
+import { turnActionViolation } from "../actions/catalog";
 import type { ActionKind } from "../kernel/actor-action";
 import { EQUIPMENT_SLOTS } from "../kernel/item-kinds";
 

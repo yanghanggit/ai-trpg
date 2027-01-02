@@ -1,5 +1,6 @@
 import { statsSchema } from "@ai-trpg/engine/stats/schema";
 import { z } from "zod";
+import { triggerDamageAllowedAt, triggerTargetsActor } from "../actions/affix-triggers";
 import {
   CARRIED_ACTION_KINDS,
   CARRIED_ACTIONS_BY_ITEM_KIND,
@@ -7,9 +8,7 @@ import {
   isSlotActionKind,
   MULTI_TARGET_ACTION_KINDS,
   SLOT_ACTION_KINDS,
-  triggerDamageAllowedAt,
-  triggerTargetsActor,
-} from "../actions";
+} from "../actions/catalog";
 import type { ActionKind } from "../kernel/actor-action";
 import {
   AFFIX_TRIGGER_KINDS,

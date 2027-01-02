@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { assertActionAllowed } from "../src/game/actions";
 import { buildAnnounceTool, parseAnnounce } from "../src/game/actions/announce";
+import { assertActionAllowed } from "../src/game/actions/availability";
 import { buildBrawlTool, parseBrawl } from "../src/game/actions/brawl";
 import { buildCallTool, parseCall } from "../src/game/actions/call";
 import { buildCleaveTool, parseCleave } from "../src/game/actions/cleave";

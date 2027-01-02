@@ -8,7 +8,7 @@
 import { GAMEPLAY_RULES } from "@ai-trpg/engine/rule-slots";
 import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
-import { ACTION_NAMES, ACTION_SUMMARIES, MULTI_TARGET_ACTION_KINDS } from "../actions";
+import { ACTION_NAMES, ACTION_SUMMARIES, MULTI_TARGET_ACTION_KINDS } from "../actions/catalog";
 import type { CarriedActionKind } from "../kernel/actor-action";
 import type { ActorState } from "../kernel/actor-state";
 import { renderAffixContent } from "../kernel/affix-content";

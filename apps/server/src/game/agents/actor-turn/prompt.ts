@@ -6,7 +6,7 @@ import {
   actionClassOf,
   CONCEALMENT_BOUNDARY_SENTENCE,
   isDialogueKind,
-} from "../../actions";
+} from "../../actions/catalog";
 import { ACTION_TOOL_NAMES } from "../../actions/tool-names";
 import { TURN_LIMITS } from "../../actions/turn-limits";
 import { visitedTeleportTargetsFor } from "../../actor-state/visit";

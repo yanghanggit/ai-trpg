@@ -1,6 +1,5 @@
 import type { ToolDefinition } from "../../llm/types";
 import type { TraceContext } from "../../var-files/trace";
-import { allowedActionKinds } from "../actions";
 import { GameError } from "../errors";
 import type { CallAction } from "../kernel/actor-action";
 import { renderCall } from "../kernel/observation-text/communication";
@@ -9,6 +8,7 @@ import { appendDirectObservation } from "../observations/direct";
 import { resolveActorByNameInWorld } from "../persistence/actors";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { Executor, WorldRow } from "../persistence/rows";
+import { allowedActionKinds } from "./availability";
 import { actionTagsSchema, parseActionTags } from "./tags";
 import { ACTION_TOOL_NAMES } from "./tool-names";
 import type { ResolvedCall } from "./types";

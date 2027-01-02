@@ -1,4 +1,4 @@
-import { allowedActionKinds, assertActionAllowed } from "../actions";
+import { allowedActionKinds, assertActionAllowed } from "../actions/availability";
 import { actionSpec, type ResolveContext } from "../actions/registry";
 import type { ResolvedAction } from "../actions/types";
 import { GameError } from "../errors";

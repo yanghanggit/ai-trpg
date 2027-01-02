@@ -1,4 +1,4 @@
-import { isDialogueKind } from "../../actions";
+import { isDialogueKind } from "../../actions/catalog";
 import { ACTION_TOOL_NAMES } from "../../actions/tool-names";
 import type { ActionClass, SlotActionKind } from "../../kernel/actor-action";
 import type { ActorPlan } from "../../kernel/plan/actor";

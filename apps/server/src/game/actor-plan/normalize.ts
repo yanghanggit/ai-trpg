@@ -1,4 +1,4 @@
-import { actionClassOf } from "../actions";
+import { actionClassOf } from "../actions/catalog";
 import type { ActorAction } from "../kernel/actor-action";
 import type { ActorPlan } from "../kernel/plan/actor";
 

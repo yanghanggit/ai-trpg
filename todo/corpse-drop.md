@@ -20,7 +20,7 @@
 
 - **重复条目语义**：`input.ts` 写“不同材料不能同 key 或同名”，但 `parseDrops` 允许完全相同的 key+name 重复提交（`drop.test.ts:100` 断言返回 2 条），随后 `writeDroppedItems` 合并，单条 `count ≤ 10` 可被绕过。批内去重还是允许重复累加二选一。
 - **冲突报错与合并规则**：同名不同 key 报“材料名重复”，同名同 key 却放行，文案不清；同 key 同名但内容属性不同时是并入、拒收还是各自成行（`docs/items.md:55` 写“各自成行”），需定准。
-- **`drop` 是否改名**：与 `apps/web/src/pages/game/stage/dropIntent.ts` 的拖拽“drop”同名易混；若改为 `corpse_drop` 等，需同步 `actions/index.ts`、`kernel/actor-action.ts`、`world-definition/schema.ts`、seeds 声明与 md、上述 docs 与测试。
+- **`drop` 是否改名**：与 `apps/web/src/pages/game/stage/dropIntent.ts` 的拖拽“drop”同名易混；若改为 `corpse_drop` 等，需同步 `actions/catalog.ts`、`kernel/actor-action.ts`、`world-definition/schema.ts`、seeds 声明与 md、上述 docs 与测试。
 - **条件失败时是否还掉落**：`condition` 段失败时 `buildDropInput` 退化为“无记录”但掉落照跑；决定跳过还是把 `cause`/失败信息补进输入。
 - **`writeDroppedItems` 原子性**：整批回滚只靠调用方事务，函数本身被导出且测试直接调用；决定是否内置原子化或只收已解冲突的 draft。
 - **隐私防线**：材料名/外观/描述是公共标签而推理能读死者私人记忆，目前只靠 `input.ts` 提示词约束；是否加轻量机制检查（真名、世界独有知识）需定。

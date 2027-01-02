@@ -1,4 +1,3 @@
-import { GameError } from "../errors";
 import type {
   ActionClass,
   ActionKind,
@@ -9,9 +8,16 @@ import type {
   InnateActionKind,
   SlotActionKind,
 } from "../kernel/actor-action";
-import type { AffixTriggerKind } from "../kernel/affixes";
 import type { ItemKind } from "../kernel/item-kinds";
 import { TURN_LIMITS } from "./turn-limits";
+
+/**
+ * 动作目录：种类清单、动作类别与名额、文案与隐匿规则、携带来源表。
+ *
+ * 归属游戏级动作能力目录 `game/actions/`；这里是静态表，具体动作实现与调度见同目录模块。
+ * 当前只承载 actor 动作，stage / world 的动作仍在各自 agent 模块；事件动作（如 `drop`）
+ * 只登记声明，不进回合计划与工具。
+ */
 
 /** 槽位携带：穿戴中的道具借给穿戴者，卸下即收回。 */
 export const SLOT_ACTION_KINDS = ["strike", "cleave"] as const;
@@ -175,43 +181,6 @@ export function carriedActionsForKind(kind: ItemKind): readonly SlotActionKind[]
   return table[kind] ?? [];
 }
 
-/** 词缀可能指向的目标类别；伤害 op 只能落在角色上。 */
-export type AffixTargetKind = "actor" | "stage" | "scenery";
-
-type AffixTriggerRule = {
-  /** 能否指向角色；不能指向角色的触发不能声明伤害，观察模板也不能只写给目标。 */
-  canTargetActor: boolean;
-  /** 没有伤害 op 时是否也出一次命中。 */
-  alwaysHits: boolean;
-};
-
-/**
- * 词缀触发的动作语义：内容校验、结算命中与 `use` 的伤害目标限制都读这一份。
- * 新增触发漏写会编译失败。
- */
-export const AFFIX_TRIGGER_RULES = {
-  strike: { canTargetActor: true, alwaysHits: true },
-  cleave: { canTargetActor: true, alwaysHits: true },
-  use: { canTargetActor: true, alwaysHits: false },
-  fit: { canTargetActor: false, alwaysHits: false },
-} as const satisfies Record<AffixTriggerKind, AffixTriggerRule>;
-
-export function triggerTargetsActor(trigger: AffixTriggerKind): boolean {
-  return AFFIX_TRIGGER_RULES[trigger].canTargetActor;
-}
-
-export function triggerAlwaysHits(trigger: AffixTriggerKind): boolean {
-  return AFFIX_TRIGGER_RULES[trigger].alwaysHits;
-}
-
-/** 伤害 op 的目标约束：只有能指角色的触发允许伤害，且只能落在角色上。 */
-export function triggerDamageAllowedAt(
-  trigger: AffixTriggerKind,
-  target: AffixTargetKind,
-): boolean {
-  return target === "actor" && triggerTargetsActor(trigger);
-}
-
 /** 槽位携带的判定：持有动作（`use` / `fit`）不由槽位授予。 */
 export function isSlotActionKind(kind: CarriedActionKind): kind is SlotActionKind {
   return (SLOT_ACTION_KINDS as readonly string[]).includes(kind);
@@ -325,36 +294,3 @@ export const CONCEALMENT_QUIET_LABELS = labelsWhere(
 
 /** 隐匿中的动作边界句：只由任务提示词展示。 */
 export const CONCEALMENT_BOUNDARY_SENTENCE = `你在隐匿中：${CONCEALMENT_REVEALING_LABELS}会先现身；${CONCEALMENT_QUIET_LABELS}不会自动现身。`;
-
-/**
- * 角色可用的行动：固有动作 ∪ 道具授予（槽位携带 ∪ 持有携带）；顺序固定，不随合并顺序变化。
- *
- * 工具列表、提示词里的动作列举、结算前的授权都用这一份能力视图，
- * 具体由哪件道具授予由 `ActionGrant` 列表回答。
- */
-export function allowedActionKinds(
-  innateActions: readonly DeclaredActionKind[],
-  grants: readonly { kind: CarriedActionKind }[] = [],
-): ActionKind[] {
-  const available = new Set<ActionKind | EventActionKind>([
-    ...ENGINE_ACTION_KINDS,
-    ...innateActions,
-    ...grants.map((grant) => grant.kind),
-  ]);
-  return ACTION_KINDS.filter((kind) => available.has(kind));
-}
-
-/** 结算前的权威校验：`allowedActions` 是已经合并过携带者动作的可用清单。 */
-export function assertActionAllowed(
-  allowedActions: readonly ActionKind[],
-  kind: ActionKind,
-  actorName: string,
-  /** 这个动作为什么不可用；省略时用通用文案。 */
-  reason?: string,
-): void {
-  if (allowedActions.includes(kind)) {
-    return;
-  }
-  // actorName 就是实体的名字，CLI 与日志直接用它定位。
-  throw new GameError("invalid_action", reason ?? `${actorName}不能使用动作: ${kind}`);
-}

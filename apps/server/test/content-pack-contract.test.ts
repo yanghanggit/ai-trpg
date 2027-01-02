@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CONTENT_PACKS } from "../seeds";
 import type { ContentPack } from "../src/content-pack";
-import { DECLARED_ACTION_KINDS, SLOT_ACTION_KINDS } from "../src/game/actions";
+import { DECLARED_ACTION_KINDS, SLOT_ACTION_KINDS } from "../src/game/actions/catalog";
 import { auditEntityIdentities } from "../src/game/entity-identity/collisions";
 import { collectWorldIdentityEntries } from "../src/game/entity-identity/content";
 import { parseWorldContent } from "../src/game/world-definition";

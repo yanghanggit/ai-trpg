@@ -1,6 +1,6 @@
 import type { Database } from "../../../db/pool";
 import type { ChatCompletionService } from "../../../llm/protocol";
-import { ACTION_SUMMARIES } from "../../actions";
+import { ACTION_SUMMARIES } from "../../actions/catalog";
 import { GameError } from "../../errors";
 import type { ActorState } from "../../kernel/actor-state";
 import type { StageState } from "../../kernel/stage-state";

@@ -1,6 +1,5 @@
 import type { ToolDefinition } from "../../llm/types";
 import type { TraceContext } from "../../var-files/trace";
-import { triggerDamageAllowedAt } from "../actions";
 import { GameError } from "../errors";
 import { type ActionGrant, selectActionGrant } from "../item-state/slots";
 import type { UseAction } from "../kernel/actor-action";
@@ -20,6 +19,7 @@ import { appendStageMemory } from "../observations/direct";
 import { appendPublicMessage } from "../persistence/game-messages";
 import type { ActorWithStageRow, Executor } from "../persistence/rows";
 import type { RuleSnapshot } from "../values/rule-snapshot";
+import { triggerDamageAllowedAt } from "./affix-triggers";
 import { applyItemAction } from "./item-action";
 import { itemSeqSchema, parseItemSeqArg } from "./item-targets";
 import { targetSeqSchema } from "./targets";

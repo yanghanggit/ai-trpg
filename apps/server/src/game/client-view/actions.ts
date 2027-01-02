@@ -1,4 +1,4 @@
-import { ACTION_NAMES, ACTION_SUMMARIES } from "../actions";
+import { ACTION_NAMES, ACTION_SUMMARIES } from "../actions/catalog";
 import { stageOfActor } from "../actor-state/locate";
 import { actorTurnContext } from "../agents/actor-turn/context";
 import { type ActionGrant, actionMaxTargets } from "../item-state/slots";

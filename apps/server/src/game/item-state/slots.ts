@@ -1,4 +1,4 @@
-import { carriedActionsForKind, HELD_ACTION_KINDS, isSlotActionKind } from "../actions";
+import { carriedActionsForKind, HELD_ACTION_KINDS, isSlotActionKind } from "../actions/catalog";
 import { GameError } from "../errors";
 import type {
   ActionKind,
