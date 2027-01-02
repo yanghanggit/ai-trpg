@@ -80,6 +80,7 @@
 | [开发期 Agent 工作流](dev-workflow.md)          | 显式推进、轨迹、快照与双通道 CLI                 |
 | [LLM 基础组件](llm.md)                          | provider 分层、循环、并发限流与重试              |
 | [图像生成基建](image-generation.md)             | 模型目录、生成服务、资产与 CLI                   |
+| [Pi 运行时能力](pi-runtime.md)                  | Pi Durable 定位与三种进程通讯通道                |
 | **客户端交互**                                  |                                                  |
 | [手牌使用](hand-card-use.md)                    | 点击查看与拖拽使用的落点、草稿确认               |
 | [卡牌横置](card-tapping.md)                     | 横置语义、派生用法与设计约束                     |
