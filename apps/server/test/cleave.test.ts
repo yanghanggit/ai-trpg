@@ -503,7 +503,11 @@ class ToolCaptureService implements ChatCompletionService {
     this.tools = request.tools ?? [];
     const toolCalls: ToolCall[] = [
       { id: randomUUID(), type: "function", function: { name: "wait", arguments: "{}" } },
-      { id: randomUUID(), type: "function", function: { name: "finish_turn", arguments: "{}" } },
+      {
+        id: randomUUID(),
+        type: "function",
+        function: { name: "finish_actor_turn", arguments: "{}" },
+      },
     ];
     return new ChatCompletionResult({
       request,

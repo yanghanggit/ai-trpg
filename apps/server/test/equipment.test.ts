@@ -1016,7 +1016,11 @@ class UnequipPlanService implements ChatCompletionService {
           arguments: JSON.stringify({ itemSeqs: [this.itemSeq] }),
         },
       },
-      { id: randomUUID(), type: "function", function: { name: "finish_turn", arguments: "{}" } },
+      {
+        id: randomUUID(),
+        type: "function",
+        function: { name: "finish_actor_turn", arguments: "{}" },
+      },
     ];
     return new ChatCompletionResult({
       request,

@@ -1,14 +1,14 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { droppedItems } from "../src/db/schema";
+import { actors, droppedItems } from "../src/db/schema";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { inferCorpseDrops } from "../src/game/agents/drop/run";
-import { parseDrops } from "../src/game/agents/drop/tool";
+import { parseDropMaterials } from "../src/game/actions/death/drop-materials";
+import { runDeathPlan } from "../src/game/agents/death-plan/turn";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { loadAgentMemory } from "../src/game/memory/store";
@@ -26,11 +26,11 @@ const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
 const CORPSE_APPEARANCE = "他仰面倒在石阶上，灰袍翻起一角，指缝里嵌着冷灰。";
 
-/** 按本回合可用工具分别提交尸体外观或掉落材料的假服务。 */
+/** 按本回合可用工具分别提交尸体外观、情景条件与死亡计划的假服务。 */
 class DropService implements ChatCompletionService {
   inputs: string[] = [];
   systemPrompts: string[] = [];
-  /** 掉落那一次带来的完整记忆文本（system + 历史）。 */
+  /** 死亡计划那一次带来的完整记忆文本（system + 历史）。 */
   dropMemory: string[] = [];
 
   constructor(
@@ -42,110 +42,113 @@ class DropService implements ChatCompletionService {
     this.inputs.push(request.inputMessage);
     this.systemPrompts.push(request.messages[0]?.content ?? "");
     const toolNames = (request.tools ?? []).map((tool) => tool.function.name);
-    if (toolNames.includes("submit_condition")) {
-      const toolCalls = [
-        {
-          id: "conditions-1",
-          type: "function" as const,
-          function: {
-            name: "submit_condition",
-            arguments: JSON.stringify({
-              condition: "仰面倒在石阶上。灰袍翻起一角。指缝里嵌着冷灰。",
-            }),
-          },
-        },
-      ];
+    const submit = (calls: { name: string; args: Record<string, unknown> }[]) => {
+      const toolCalls = calls.map((call, index) => ({
+        id: `${call.name}-${index}`,
+        type: "function" as const,
+        function: { name: call.name, arguments: JSON.stringify(call.args) },
+      }));
       return new ChatCompletionResult({
         request,
         aiMessage: { type: "ai", content: "", toolCalls },
         finishReason: "tool_calls",
         toolCalls,
       });
-    }
-    const dropping = toolNames.includes("drop_materials");
-    if (dropping) {
-      this.dropMemory.push(request.messages.map((message) => message.content).join("\n"));
-    }
-    const toolCalls = [
-      {
-        id: "call-1",
-        type: "function" as const,
-        function: {
-          name: dropping ? "drop_materials" : "submit_appearance",
-          arguments: JSON.stringify(
-            dropping ? { items: this.materials } : { appearance: this.appearance },
-          ),
+    };
+    if (toolNames.includes("submit_condition")) {
+      return submit([
+        {
+          name: "submit_condition",
+          args: { condition: "仰面倒在石阶上。灰袍翻起一角。指缝里嵌着冷灰。" },
         },
-      },
-    ];
-    return new ChatCompletionResult({
-      request,
-      aiMessage: { type: "ai", content: "", toolCalls },
-      finishReason: "tool_calls",
-      toolCalls,
-    });
+      ]);
+    }
+    if (toolNames.includes("finish_actor_death")) {
+      this.dropMemory.push(request.messages.map((message) => message.content).join("\n"));
+      const calls: { name: string; args: Record<string, unknown> }[] = [];
+      if (!Array.isArray(this.materials) || this.materials.length > 0) {
+        calls.push({ name: "drop_materials", args: { items: this.materials } });
+      }
+      calls.push({ name: "finish_actor_death", args: {} });
+      return submit(calls);
+    }
+    return submit([{ name: "submit_appearance", args: { appearance: this.appearance } }]);
   }
 }
 
 describe("drop materials parser", () => {
-  it("只接受合法 key 与材料，空数组是合法结果", () => {
-    expect(parseDrops({ items: [] })).toEqual([]);
+  it("只接受合法 key 与 1–2 条材料，空数组拒绝", () => {
     const valid = {
       key: "test-pelt",
       name: "测试兽皮",
       look: "灰褐色，厚得能拧出水。",
     };
-    expect(parseDrops({ items: [valid] })).toEqual([{ ...valid, kind: "material", count: 1 }]);
-    expect(parseDrops({ items: [{ ...valid, count: 6 }] })[0]?.count).toBe(6);
-    expect(parseDrops({ items: [valid, valid] })).toHaveLength(2);
+    expect(parseDropMaterials({ items: [valid] })).toEqual({
+      kind: "drop_materials",
+      items: [{ ...valid, count: 1 }],
+    });
+    expect(parseDropMaterials({ items: [{ ...valid, count: 6 }] }).items[0]?.count).toBe(6);
+    expect(parseDropMaterials({ items: [valid, valid] }).items).toHaveLength(2);
+    expect(() => parseDropMaterials({ items: [] })).toThrow(/至少/);
   });
 
   it("拒绝超量、非法 key、同名异 key、同 key 异名与非法数量", () => {
     const valid = { key: "bone-shard", name: "骨片", look: "碎得只剩边角。" };
-    expect(() => parseDrops({ items: [valid, valid, valid] })).toThrow(/最多/);
-    expect(() => parseDrops({ items: [{ ...valid, key: "" }] })).toThrow(/key/);
-    expect(() => parseDrops({ items: [{ ...valid, key: "骨片" }] })).toThrow(/slug/);
-    expect(() => parseDrops({ items: [valid, { ...valid, key: "bone-shard-2" }] })).toThrow(/重复/);
-    expect(() => parseDrops({ items: [valid, { ...valid, name: "另一块骨片" }] })).toThrow(/key/);
-    expect(() => parseDrops({ items: [{ ...valid, name: "  " }] })).toThrow(/材料名/);
-    expect(() => parseDrops({ items: [{ ...valid, count: 0 }] })).toThrow(/数量/);
-    expect(() => parseDrops({ items: [{ ...valid, count: 2.5 }] })).toThrow(/数量/);
-    expect(() => parseDrops({ items: [{ ...valid, count: 11 }] })).toThrow(/数量/);
-    expect(() => parseDrops({ items: "骨片" })).toThrow(/items/);
+    expect(() => parseDropMaterials({ items: [valid, valid, valid] })).toThrow(/最多/);
+    expect(() => parseDropMaterials({ items: [{ ...valid, key: "" }] })).toThrow(/key/);
+    expect(() => parseDropMaterials({ items: [{ ...valid, key: "骨片" }] })).toThrow(/slug/);
+    expect(() => parseDropMaterials({ items: [valid, { ...valid, key: "bone-shard-2" }] })).toThrow(
+      /重复/,
+    );
+    expect(() => parseDropMaterials({ items: [valid, { ...valid, name: "另一块骨片" }] })).toThrow(
+      /key/,
+    );
+    expect(() => parseDropMaterials({ items: [{ ...valid, name: "  " }] })).toThrow(/材料名/);
+    expect(() => parseDropMaterials({ items: [{ ...valid, count: 0 }] })).toThrow(/数量/);
+    expect(() => parseDropMaterials({ items: [{ ...valid, count: 2.5 }] })).toThrow(/数量/);
+    expect(() => parseDropMaterials({ items: [{ ...valid, count: 11 }] })).toThrow(/数量/);
+    expect(() => parseDropMaterials({ items: "骨片" })).toThrow(/items/);
   });
 
   it("材料 look 必填、description 可选，且都为单行", () => {
     const base = { key: "bone-shard", name: "骨片", look: "碎得只剩边角。" };
-    expect(parseDrops({ items: [base] })[0]).toEqual({ ...base, kind: "material", count: 1 });
-    expect(parseDrops({ items: [{ ...base, description: "断面发黑。" }] })[0]).toMatchObject({
+    expect(parseDropMaterials({ items: [base] }).items[0]).toEqual({
+      ...base,
+      count: 1,
+    });
+    expect(
+      parseDropMaterials({ items: [{ ...base, description: "断面发黑。" }] }).items[0],
+    ).toMatchObject({
       look: "碎得只剩边角。",
       description: "断面发黑。",
     });
-    expect(() => parseDrops({ items: [{ ...base, look: "" }] })).toThrow(/材料 look/);
-    expect(() => parseDrops({ items: [{ ...base, look: "一行\n两行" }] })).toThrow(
+    expect(() => parseDropMaterials({ items: [{ ...base, look: "" }] })).toThrow(/材料 look/);
+    expect(() => parseDropMaterials({ items: [{ ...base, look: "一行\n两行" }] })).toThrow(
       /材料 look 不能换行/,
     );
-    expect(() => parseDrops({ items: [{ ...base, description: "  " }] })).toThrow(
+    expect(() => parseDropMaterials({ items: [{ ...base, description: "  " }] })).toThrow(
       /材料 description/,
     );
   });
 
   it("材料名、外观与描述是公共标签，允许普通 # 文本但不得含角色名", () => {
     expect(() =>
-      parseDrops({ items: [{ key: "bone-shard", name: "#骨片", look: "碎得只剩边角。" }] }),
+      parseDropMaterials({ items: [{ key: "bone-shard", name: "#骨片", look: "碎得只剩边角。" }] }),
     ).not.toThrow();
     expect(() =>
-      parseDrops({ items: [{ key: "bone-shard", name: "骨片", look: "#12 的碎骨。" }] }),
+      parseDropMaterials({ items: [{ key: "bone-shard", name: "骨片", look: "#12 的碎骨。" }] }),
     ).not.toThrow();
     expect(() =>
-      parseDrops({ items: [{ key: "bone-shard", name: "守烬人的骨片", look: "碎得只剩边角。" }] }, [
-        "守烬人",
-      ]),
+      parseDropMaterials(
+        { items: [{ key: "bone-shard", name: "守烬人的骨片", look: "碎得只剩边角。" }] },
+        ["守烬人"],
+      ),
     ).toThrow(/角色名/);
     expect(() =>
-      parseDrops({ items: [{ key: "bone-shard", name: "骨片", look: "守烬人留下的骨片。" }] }, [
-        "守烬人",
-      ]),
+      parseDropMaterials(
+        { items: [{ key: "bone-shard", name: "骨片", look: "守烬人留下的骨片。" }] },
+        ["守烬人"],
+      ),
     ).toThrow(/角色名/);
   });
 });
@@ -189,7 +192,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(declaredNames(hit.deaths ?? [])).toEqual(["提灯修士"]);
     expect(hit.deaths?.[0]?.settlement?.dropped).toEqual(["浸血的灰袍碎片"]);
     expect(failureReasons(hit.deaths ?? [], "drop")).toEqual([]);
-    // 掉落是旁路：宪法就是死者自己的，不再另有一份职能文本；任务提示词只放本回合事实。
+    // 死亡计划沿用死者自己的宪法与 memory；任务提示词只放死亡事实与流程。
     expect(
       service.systemPrompts.some(
         (prompt) =>
@@ -199,7 +202,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(
       service.systemPrompts.every((prompt) => !prompt.includes("你是这个世界的一项职能")),
     ).toBe(true);
-    const dropInputs = service.inputs.filter((input) => input.includes("尸体掉落"));
+    const dropInputs = service.inputs.filter((input) => input.includes("死亡计划"));
     expect(dropInputs.length).toBeGreaterThan(0);
     expect(dropInputs.every((input) => !input.includes(TEST_WORLD.worldPremise))).toBe(true);
 
@@ -255,7 +258,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     ).rejects.toThrow(/道具没有可用的使用词缀/);
   });
 
-  it("外观与掉落都从同一段情景条件读尸体状态，环境只进条件推理", async () => {
+  it("外观与死亡计划都从同一段情景条件读尸体状态，环境只进条件推理", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "尸体条件对齐测试局",
@@ -274,15 +277,13 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     const seen = { condition: [] as string[], appearance: [] as string[], drop: [] as string[] };
     const service: ChatCompletionService = {
       async complete(request) {
-        const toolName = (request.tools ?? [])[0]?.function.name;
-        const submit = (name: string, args: Record<string, unknown>) => {
-          const toolCalls = [
-            {
-              id: name,
-              type: "function" as const,
-              function: { name, arguments: JSON.stringify(args) },
-            },
-          ];
+        const toolNames = (request.tools ?? []).map((tool) => tool.function.name);
+        const submitCalls = (calls: { name: string; args: Record<string, unknown> }[]) => {
+          const toolCalls = calls.map((call, index) => ({
+            id: `${call.name}-${index}`,
+            type: "function" as const,
+            function: { name: call.name, arguments: JSON.stringify(call.args) },
+          }));
           return new ChatCompletionResult({
             request,
             aiMessage: { type: "ai", content: "", toolCalls },
@@ -290,15 +291,23 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
             toolCalls,
           });
         };
-        if (toolName === "submit_condition") {
+        const submit = (name: string, args: Record<string, unknown>) =>
+          submitCalls([{ name, args }]);
+        if (toolNames.includes("submit_condition")) {
           seen.condition.push(request.inputMessage);
           return submit("submit_condition", { condition: conditionText });
         }
-        if (toolName === "drop_materials") {
+        if (toolNames.includes("finish_actor_death")) {
           seen.drop.push(request.inputMessage);
-          return submit("drop_materials", {
-            items: [{ key: "ash-cloth", name: "积灰的布片", look: "边角焦黑。" }],
-          });
+          return submitCalls([
+            {
+              name: "drop_materials",
+              args: {
+                items: [{ key: "ash-cloth", name: "积灰的布片", look: "边角焦黑。" }],
+              },
+            },
+            { name: "finish_actor_death", args: {} },
+          ]);
         }
         seen.appearance.push(request.inputMessage);
         return submit("submit_appearance", { appearance: CORPSE_APPEARANCE });
@@ -334,12 +343,15 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(corpse?.droppedItems.some((item) => item.name === "积灰的布片")).toBe(true);
   });
 
-  it("没有 drop 动作的死者跳过材料推理，条件与外观照常落账", async () => {
+  it("没有死亡动作的死者跳过死亡计划，条件与外观照常落账", async () => {
     const world = {
       ...TEST_WORLD,
       actors: TEST_WORLD.actors.map((actor) =>
         actor.name === "提灯修士"
-          ? { ...actor, actions: actor.actions.filter((action) => action !== "drop") }
+          ? {
+              ...actor,
+              actions: actor.actions.filter((action) => action !== "drop_materials"),
+            }
           : actor,
       ),
     };
@@ -363,7 +375,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(hit.deaths?.[0]?.settlement?.dropped).toEqual([]);
     expect(failureReasons(hit.deaths ?? [], "appearance")).toEqual([]);
     expect(failureReasons(hit.deaths ?? [], "drop")).toEqual([]);
-    expect(service.inputs.some((input) => input.includes("尸体掉落"))).toBe(false);
+    expect(service.inputs.some((input) => input.includes("死亡计划"))).toBe(false);
 
     const corpse = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
@@ -373,7 +385,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(corpse?.droppedItems.filter((item) => item.kind === "material")).toEqual([]);
   });
 
-  it("关掉掉落时收尾照跑：条件与外观写成，报告 dropped 为空，随身道具不多材料", async () => {
+  it("关掉死亡计划时收尾照跑：条件与外观写成，报告 dropped 为空，随身道具不多材料", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "关闭掉落测试局",
@@ -398,7 +410,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(failureReasons(hit.deaths ?? [], "drop")).toEqual([]);
     expect(failureReasons(hit.deaths ?? [], "appearance")).toEqual([]);
     // 掉落那一步没有调模型。
-    expect(service.inputs.some((input) => input.includes("尸体掉落"))).toBe(false);
+    expect(service.inputs.some((input) => input.includes("死亡计划"))).toBe(false);
 
     const corpse = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
@@ -577,27 +589,77 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     expect(after?.droppedItems.filter((item) => item.kind === "material")).toEqual([]);
   });
 
-  it("模型返回空数组时算成功，不写任何舞台道具", async () => {
+  it("模型直接终结空死亡计划时算成功，不写任何材料", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "无掉落测试局",
       world: TEST_WORLD,
     });
-    const result = await inferCorpseDrops(
+    const state = await getGameState(handle.db, created.game.slug);
+    const monk = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
+    const result = await runDeathPlan(
       handle.db,
       created.game.slug,
       "提灯修士",
       new DropService([]),
     );
     expect(result.ok).toBe(true);
-    expect(result.items).toEqual([]);
-    const monk = (await getGameState(handle.db, created.game.slug)).world.stages
+    expect(result.plan.actions).toEqual([]);
+    const after = (await getGameState(handle.db, created.game.slug)).world.stages
       .flatMap((stage) => stage.actors)
       .find((actor) => actor.name === "提灯修士");
-    expect(monk?.droppedItems.filter((item) => item.kind === "material")).toEqual([]);
+    expect(after?.droppedItems.filter((item) => item.kind === "material")).toEqual([]);
   });
 
-  it("掉落物不合法时整批拒绝，死亡宣布不受影响", async () => {
+  it("未调用终结工具的死亡计划作废，不写材料", async () => {
+    const created = await createGame(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "未终结死亡计划测试局",
+      world: TEST_WORLD,
+    });
+    const state = await getGameState(handle.db, created.game.slug);
+    const monk = state.world.stages
+      .flatMap((stage) => stage.actors)
+      .find((actor) => actor.name === "提灯修士");
+    if (!monk) {
+      throw new Error("缺少提灯修士");
+    }
+    await handle.db.update(actors).set({ hp: 0 }).where(eq(actors.id, monk.id));
+    const service: ChatCompletionService = {
+      async complete(request) {
+        const toolCalls = [
+          {
+            id: "drop-1",
+            type: "function" as const,
+            function: {
+              name: "drop_materials",
+              arguments: JSON.stringify({
+                items: [{ key: "ash-bone", name: "灰烬骨片", look: "碎得只剩边角。" }],
+              }),
+            },
+          },
+        ];
+        return new ChatCompletionResult({
+          request,
+          aiMessage: { type: "ai", content: "", toolCalls },
+          finishReason: "tool_calls",
+          toolCalls,
+        });
+      },
+    };
+    const result = await runDeathPlan(handle.db, created.game.slug, "提灯修士", service);
+    expect(result.ok).toBe(false);
+    expect(result.plan.actions).toEqual([]);
+    expect(result.reason).toBeDefined();
+  });
+
+  it("落账冲突时整批拒绝，死亡宣布不受影响", async () => {
     const created = await createGame(handle.db, {
       username: DEVELOPER_USER.username,
       name: "非法掉落测试局",
@@ -605,8 +667,7 @@ describe.skipIf(!testDatabaseUrl)("death drops", () => {
     });
     await takeActorControl(handle.db, created.game.slug, "守烬人");
     const service = new DropService([
-      { key: "bone-shard", name: "骨片", look: "碎得只剩边角。" },
-      { key: "bone-shard-2", name: "骨片", look: "重复。" },
+      { key: "lead-lantern-copy", name: "铅封提灯", look: "灯罩外缠着三道铅封。" },
     ]);
     // 修士 HP 10、一刀 3：第一刀不死，第二刀才触发宣布与收尾。
     await playerTurn(handle.db, created.game.slug, "守烬人", {

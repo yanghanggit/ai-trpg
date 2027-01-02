@@ -109,7 +109,7 @@ export const WOODLAND_HUNTING_GROUND: Script = {
       hp: 12,
       stats: { maxHp: 12, strength: 2, wisdom: 1, agility: 2, damage: 0, block: 0 },
       items: [],
-      actions: ["emanate", "whisper", "move", "wait", "brawl", "drop"],
+      actions: ["emanate", "whisper", "move", "wait", "brawl", "drop_materials"],
     },
   ],
   actions: ["notify_stage"],

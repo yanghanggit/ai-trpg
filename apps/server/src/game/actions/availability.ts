@@ -1,10 +1,5 @@
 import { GameError } from "../errors";
-import type {
-  ActionKind,
-  CarriedActionKind,
-  DeclaredActionKind,
-  EventActionKind,
-} from "../kernel/actor-action";
+import type { ActionKind, CarriedActionKind, DeclaredActionKind } from "../kernel/actor-action";
 import { ACTION_KINDS, actionsInPhase, ENGINE_ACTION_KINDS } from "./catalog";
 
 /**
@@ -17,7 +12,7 @@ export function allowedActionKinds(
   innateActions: readonly DeclaredActionKind[],
   grants: readonly { kind: CarriedActionKind }[] = [],
 ): ActionKind[] {
-  const available = new Set<ActionKind | EventActionKind>([
+  const available = new Set<DeclaredActionKind | CarriedActionKind>([
     ...ENGINE_ACTION_KINDS,
     ...innateActions,
     ...grants.map((grant) => grant.kind),

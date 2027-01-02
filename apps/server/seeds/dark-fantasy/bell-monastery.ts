@@ -435,7 +435,7 @@ export const BELL_MONASTERY: Script = {
       stats: { maxHp: 10, strength: 14, wisdom: 1, agility: 7, damage: 0, block: 0 },
       items: [],
       // 动物：对同族用 whisper 密语，对非同族用 emanate 公开表示；不声明 say / announce / call。
-      actions: ["emanate", "whisper", "move", "wait", "brawl", "drop"],
+      actions: ["emanate", "whisper", "move", "wait", "brawl", "drop_materials"],
     },
     {
       stageKey: "graveyard",
@@ -459,7 +459,7 @@ export const BELL_MONASTERY: Script = {
       stats: { maxHp: 4, strength: 2, wisdom: 0, agility: 10, damage: 0, block: 0 },
       items: [],
       // 幼崽：对同族用 whisper 密语，对非同族用 emanate 公开表示；不声明 say / announce / call。
-      actions: ["emanate", "whisper", "move", "wait", "drop"],
+      actions: ["emanate", "whisper", "move", "wait", "drop_materials"],
     },
     {
       stageKey: "coffin",
@@ -572,7 +572,7 @@ export const BELL_MONASTERY: Script = {
       stats: { maxHp: 120, strength: 120, wisdom: 100, agility: 8, damage: 0, block: 100 },
       items: [],
       // 动物：沉睡时由 openingBriefing 约束留在原地；苏醒后可移动与肉搏；对同族用 whisper 密语，对非同族用 emanate 公开表示。
-      actions: ["emanate", "whisper", "move", "wait", "brawl", "drop"],
+      actions: ["emanate", "whisper", "move", "wait", "brawl", "drop_materials"],
     },
   ],
   // 鼠王是从钟窖里钻出来的：它记得那道门在哪，即使门现在封着；

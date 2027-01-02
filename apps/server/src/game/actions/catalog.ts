@@ -4,10 +4,10 @@ import type {
   CarriedActionKind,
   DeclaredActionKind,
   DialogueKind,
-  EventActionKind,
   InnateActionKind,
   SlotActionKind,
 } from "../kernel/actor-action";
+import type { DeathActionKind } from "../kernel/death-action";
 import type { ItemKind } from "../kernel/item-kinds";
 import type { WorldActionKind } from "../kernel/plan/world";
 import type { StageActionKind } from "../kernel/stage-action";
@@ -17,7 +17,7 @@ import { TURN_LIMITS } from "./actor/turn-limits";
  * 动作目录：种类清单、动作类别与名额、文案与隐匿规则、携带来源表。
  *
  * 归属游戏级动作能力目录 `game/actions/`；这里是静态表，具体动作实现与调度见同目录各阶段子目录。
- * 事件动作（如 `drop`）只登记声明，不进回合计划与工具。
+ * 死亡动作（`drop_materials`）只登记声明，只在死亡计划里执行，不进角色回合计划与工具。
  */
 
 /** 槽位携带：穿戴中的道具借给穿戴者，卸下即收回。 */
@@ -51,13 +51,13 @@ export const INNATE_ACTION_KINDS = [
   "unequip",
 ] as const satisfies readonly InnateActionKind[];
 
-/** 事件动作：只在对应事件检查角色声明，不进回合计划与工具。 */
-export const EVENT_ACTION_KINDS = ["drop"] as const satisfies readonly EventActionKind[];
+/** 死亡动作：只在死亡阶段检查角色声明，不进角色回合计划与工具。 */
+export const DEATH_ACTION_KINDS = ["drop_materials"] as const satisfies readonly DeathActionKind[];
 
-/** 内容层可声明的全部动作：回合固有动作 ∪ 事件动作。 */
+/** 内容层可声明的全部动作：回合固有动作 ∪ 死亡动作。 */
 export const DECLARED_ACTION_KINDS = [
   ...INNATE_ACTION_KINDS,
-  ...EVENT_ACTION_KINDS,
+  ...DEATH_ACTION_KINDS,
 ] as const satisfies readonly DeclaredActionKind[];
 
 /** 动作段四类，按展示顺序；动作段只取其中一类。 */
@@ -178,14 +178,14 @@ type AssertNever<T extends never> = T;
 export type ActionKindSourceCoverage = [
   AssertNever<Exclude<InnateActionKind, (typeof INNATE_ACTION_KINDS)[number]>>,
   AssertNever<Exclude<CarriedActionKind, (typeof CARRIED_ACTION_KINDS)[number]>>,
-  AssertNever<Exclude<EventActionKind, (typeof EVENT_ACTION_KINDS)[number]>>,
+  AssertNever<Exclude<DeathActionKind, (typeof DEATH_ACTION_KINDS)[number]>>,
 ];
 
-/** 动作执行阶段：在哪个回合或场合执行；`event` 不进任何回合。与回合内类别正交。 */
-export type ActionPhase = "actor-turn" | "stage-turn" | "world-turn" | "event";
+/** 动作执行阶段：在哪个回合或场合执行；`death` 不属于任何回合。与回合内类别正交。 */
+export type ActionPhase = "actor-turn" | "stage-turn" | "world-turn" | "death";
 
-/** 登记执行阶段的全部动作种类：三个实体回合的动作与事件动作。 */
-export type PhasedActionKind = ActionKind | EventActionKind | StageActionKind | WorldActionKind;
+/** 登记执行阶段的全部动作种类：三个实体回合的动作与死亡动作。 */
+export type PhasedActionKind = ActionKind | DeathActionKind | StageActionKind | WorldActionKind;
 
 /** 每个动作的阶段标记；新增动作漏标编译不过。 */
 export const ACTION_PHASES = {
@@ -218,7 +218,7 @@ export const ACTION_PHASES = {
   update_zone: "stage-turn",
   update_gate: "stage-turn",
   notify_stage: "world-turn",
-  drop: "event",
+  drop_materials: "death",
 } as const satisfies Record<PhasedActionKind, ActionPhase>;
 
 export function actionPhaseOf(kind: PhasedActionKind): ActionPhase {
@@ -287,6 +287,11 @@ export const ACTION_SUMMARIES: Record<ActionKind, string> = {
   fit: "用随身携带的道具匹配舞台内道具",
   equip: "穿上一件随身道具，同槽那件被换下",
   unequip: "脱下身上穿着的一件道具",
+};
+
+/** 死亡阶段动作的说明；死亡计划任务提示词用它。 */
+export const DEATH_ACTION_SUMMARIES: Record<DeathActionKind, string> = {
+  drop_materials: "留下能从这具尸体上搜走的材料",
 };
 
 /** 动作的短名：牌面与标题用它，`ACTION_SUMMARIES` 才是那句说明。 */

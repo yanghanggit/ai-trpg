@@ -414,7 +414,7 @@ class CorpseSettleService implements ChatCompletionService {
       return submit(toolName, { appearance: "他侧卧在灰里，衣衫塌下去一块。" });
     }
     if (toolName === "drop_materials") {
-      return submit(toolName, { items: [] });
+      return submit("finish_actor_death", {});
     }
     throw new Error(`收尾假服务不认这个工具: ${toolName}`);
   }

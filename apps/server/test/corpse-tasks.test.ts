@@ -1,7 +1,7 @@
 /**
  * 尸体任务：击杀后同步宣布、异步收尾，顺位快照不动。
  *
- * 这里用真实数据库，但把尸体外观/掉落的推理换成假服务；
+ * 这里用真实数据库，但把尸体外观与死亡计划的推理换成假服务；
  * 行动本身走玩家入口，尸体收尾走独立 `turn.corpse` 作业。
  */
 
@@ -34,7 +34,7 @@ import { TEST_WORLD } from "./test-world";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL?.trim();
 
-/** 只提交尸体外观、掉落为空；calls 只数外观推理。 */
+/** 只提交尸体外观与空死亡计划；calls 只数外观推理。 */
 class DeathAppearanceService implements ChatCompletionService {
   calls = 0;
 
@@ -63,9 +63,9 @@ class DeathAppearanceService implements ChatCompletionService {
     if (toolName === "drop_materials") {
       const toolCalls = [
         {
-          id: "drop-1",
+          id: "finish-1",
           type: "function" as const,
-          function: { name: "drop_materials", arguments: JSON.stringify({ items: [] }) },
+          function: { name: "finish_actor_death", arguments: JSON.stringify({}) },
         },
       ];
       return new ChatCompletionResult({
@@ -130,7 +130,7 @@ class FailingConditionService implements ChatCompletionService {
       });
     };
     if (toolName === "drop_materials") {
-      return submit("drop_materials", { items: [] });
+      return submit("finish_actor_death", {});
     }
     this.appearanceInputs.push(request.inputMessage);
     return submit("submit_appearance", { appearance: CORPSE_RENDER });
@@ -164,9 +164,9 @@ class FailingCorpseAppearanceService implements ChatCompletionService {
     if (toolName === "drop_materials") {
       const toolCalls = [
         {
-          id: "drop-1",
+          id: "finish-1",
           type: "function" as const,
-          function: { name: "drop_materials", arguments: JSON.stringify({ items: [] }) },
+          function: { name: "finish_actor_death", arguments: JSON.stringify({}) },
         },
       ];
       return new ChatCompletionResult({
@@ -188,23 +188,29 @@ class FailingCorpseAppearanceService implements ChatCompletionService {
 
 const DROPPED = [{ key: "ash-bone", name: "灰烬骨片", look: "碎得只剩边角。", count: 1 }];
 
-/** 条件、外观、掉落都正常提交；掉落固定交一件骨片。 */
+/** 条件、外观、死亡计划都正常提交；死亡计划固定交一件骨片。 */
 class DroppingService implements ChatCompletionService {
   async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
     const toolName = (request.tools ?? [])[0]?.function.name;
-    const args =
+    const calls =
       toolName === "submit_condition"
-        ? { condition: "仰面倒在石阶上。" }
+        ? [{ name: "submit_condition", args: { condition: "仰面倒在石阶上。" } }]
         : toolName === "drop_materials"
-          ? { items: DROPPED }
-          : { appearance: "他倒在石阶上，斗篷翻到一侧。" };
-    const toolCalls = [
-      {
-        id: toolName ?? "call",
-        type: "function" as const,
-        function: { name: toolName ?? "submit_appearance", arguments: JSON.stringify(args) },
-      },
-    ];
+          ? [
+              { name: "drop_materials", args: { items: DROPPED } },
+              { name: "finish_actor_death", args: {} },
+            ]
+          : [
+              {
+                name: "submit_appearance",
+                args: { appearance: "他倒在石阶上，斗篷翻到一侧。" },
+              },
+            ];
+    const toolCalls = calls.map((call, index) => ({
+      id: `${toolName ?? "call"}-${index}`,
+      type: "function" as const,
+      function: { name: call.name, arguments: JSON.stringify(call.args) },
+    }));
     return new ChatCompletionResult({
       request,
       aiMessage: { type: "ai", content: "", toolCalls },

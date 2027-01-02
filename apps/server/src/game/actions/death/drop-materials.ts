@@ -1,41 +1,38 @@
 import type { ToolDefinition } from "../../../llm/types";
+import type { TraceContext } from "../../../var-files/trace";
+import { traceEvent } from "../../../var-files/trace";
 import { normalizeEntityName } from "../../entity-identity/normalize";
 import { GameError } from "../../errors";
 import { assertWorldFaceText } from "../../kernel/addressing/guard";
+import type { DropMaterial, DropMaterialsAction } from "../../kernel/death-action";
 import { definitionKeyError } from "../../kernel/definition-key";
 import { entityTextError } from "../../kernel/entity-text";
-import type { ItemDraft } from "../../persistence/items";
+import { writeDroppedItems } from "../../persistence/items";
+import type { Executor } from "../../persistence/rows";
+import { DEATH_ACTION_TOOL_NAMES } from "../tool-names";
 
-/** 掉落推理的工具名：只有一个终止工具。 */
-export const DROP_TOOL_NAMES = {
-  dropMaterials: "drop_materials",
-} as const;
-
-/**
- * 掉落材料的工具契约与校验。
- *
- * 两个上限只属于掉落，不是全局配额；与工具描述同址，描述里的数字必须与校验一致。
- */
-
-/** 一次死亡最多掉落的材料条数。 */
+/** 单次死亡动作留下的材料条数上限。 */
 const MAX_DROP_MATERIALS = 2;
 
-/** 单条掉落材料的数量上限。 */
+/** 单条材料的数量上限。 */
 const MAX_MATERIAL_COUNT = 10;
 
-/** 掉落推理只有这一个终止工具。 */
+/** 构造 `drop_materials` 的工具契约；上限与解析校验共用本文件常量。 */
 export function buildDropMaterialsTool(): ToolDefinition {
   return {
     type: "function",
     function: {
-      name: DROP_TOOL_NAMES.dropMaterials,
-      description: `提交尸体留下的材料；材料留在尸体上，key 用小写 slug，名称、外观与描述不得含角色名。`,
+      name: DEATH_ACTION_TOOL_NAMES.drop_materials,
+      description:
+        "把尸体新产生的材料留在这具尸体上，成为别人可以搜走的实体残留。不写原本随身或穿戴的道具，只写实体残留，不写心理、规则与推理过程；材料名、外观与描述是公开标签，不写秘密、身份与来历，也不含角色名。",
       parameters: {
         type: "object",
         properties: {
           items: {
             type: "array",
-            description: `材料清单，最多 ${MAX_DROP_MATERIALS} 条；没有就提交空数组`,
+            minItems: 1,
+            maxItems: MAX_DROP_MATERIALS,
+            description: `材料清单，1 到 ${MAX_DROP_MATERIALS} 条；没有材料时不要调用此工具`,
             items: {
               type: "object",
               properties: {
@@ -73,27 +70,31 @@ export function buildDropMaterialsTool(): ToolDefinition {
 }
 
 /**
- * 掉落物只能是非空、不超长的材料；任一条不合法整批拒绝，不静默截断。
+ * 解析 `drop_materials`：1 到 2 条材料，任一条不合法整批拒绝。
  *
- * 材料会成为道具状态，任何在场者都能观察到；道具名与描述因此不得含角色名。
+ * 材料会成为公开道具，名字、外观与描述不得含角色名。
  */
-export function parseDrops(
+export function parseDropMaterials(
   args: Record<string, unknown>,
   actorNames: readonly string[] = [],
-): ItemDraft[] {
+): DropMaterialsAction {
+  const tool = DEATH_ACTION_TOOL_NAMES.drop_materials;
   const items = args.items;
   if (!Array.isArray(items)) {
-    throw new GameError("invalid_action", `${DROP_TOOL_NAMES.dropMaterials} 需要 items 数组`);
+    throw new GameError("invalid_action", `${tool} 需要 items 数组`);
+  }
+  if (items.length === 0) {
+    throw new GameError("invalid_action", `${tool} 至少需要 1 条材料`);
   }
   if (items.length > MAX_DROP_MATERIALS) {
-    throw new GameError("invalid_action", `一次最多掉落 ${MAX_DROP_MATERIALS} 条材料`);
+    throw new GameError("invalid_action", `一次最多留下 ${MAX_DROP_MATERIALS} 条材料`);
   }
 
   const keyNames = new Map<string, string>();
   const nameKeys = new Map<string, string>();
-  return items.map((raw) => {
+  const parsed = items.map((raw): DropMaterial => {
     if (typeof raw !== "object" || raw === null) {
-      throw new GameError("invalid_action", "每条掉落都需要 key、name 与 look");
+      throw new GameError("invalid_action", "每条材料都需要 key、name 与 look");
     }
     const value = raw as Record<string, unknown>;
     const key = typeof value.key === "string" ? value.key.trim() : "";
@@ -111,11 +112,11 @@ export function parseDrops(
     const normalizedName = normalizeEntityName(name);
     const existingKeyName = keyNames.get(key);
     if (existingKeyName !== undefined && existingKeyName !== normalizedName) {
-      throw new GameError("invalid_action", `同一次掉落里材料 key 冲突: ${key}`);
+      throw new GameError("invalid_action", `同一次死亡计划里材料 key 冲突: ${key}`);
     }
     const existingNameKey = nameKeys.get(normalizedName);
     if (existingNameKey !== undefined && existingNameKey !== key) {
-      throw new GameError("invalid_action", `同一次掉落里材料名重复: ${name}`);
+      throw new GameError("invalid_action", `同一次死亡计划里材料名重复: ${name}`);
     }
     keyNames.set(key, normalizedName);
     nameKeys.set(normalizedName, key);
@@ -153,8 +154,33 @@ export function parseDrops(
       name,
       look,
       ...(description === undefined ? {} : { description }),
-      kind: "material",
       count,
     };
   });
+  return { kind: "drop_materials", items: parsed };
+}
+
+/** 落账一条死亡动作：材料进尸体掉落道具。 */
+export async function applyDropMaterials(
+  tx: Executor,
+  input: {
+    gameId: string;
+    actorId: string;
+    action: DropMaterialsAction;
+    trace: TraceContext | undefined;
+  },
+): Promise<string[]> {
+  const { gameId, actorId, action, trace } = input;
+  const written = await writeDroppedItems(
+    tx,
+    gameId,
+    actorId,
+    action.items.map((item) => ({ ...item, kind: "material" as const })),
+  );
+  await traceEvent(trace, {
+    event: "applied",
+    actionKind: action.kind,
+    detail: { items: written },
+  });
+  return written;
 }

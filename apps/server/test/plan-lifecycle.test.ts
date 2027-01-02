@@ -70,12 +70,12 @@ class ScriptedService implements ChatCompletionService {
   }
 }
 
-const waitService = new ScriptedService([tool("wait"), tool("finish_turn")]);
+const waitService = new ScriptedService([tool("wait"), tool("finish_actor_turn")]);
 const emptyStageService = new ScriptedService([tool("finish_stage_turn")]);
 const emptyWorldService = new ScriptedService([tool("finish_world_turn")]);
 const rejectedService = new ScriptedService([
   tool("say", { targetSignatureSeq: 9999, message: "有人吗。" }),
-  tool("finish_turn"),
+  tool("finish_actor_turn"),
 ]);
 const services = (service: ChatCompletionService) => ({
   service,

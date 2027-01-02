@@ -250,7 +250,7 @@ export function buildGetVisitedStagesTool(): ToolDefinition {
   };
 }
 
-export function buildFinishTurnTool(): ToolDefinition {
+export function buildFinishActorTurnTool(): ToolDefinition {
   return {
     type: "function",
     function: {

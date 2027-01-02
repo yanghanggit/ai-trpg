@@ -55,7 +55,7 @@ class KnowledgeService implements ChatCompletionService {
             {
               id: randomUUID(),
               type: "function",
-              function: { name: "finish_turn", arguments: "{}" },
+              function: { name: "finish_actor_turn", arguments: "{}" },
             },
           ];
     return new ChatCompletionResult({
@@ -95,7 +95,7 @@ class PersonalKnowledgeService implements ChatCompletionService {
             {
               id: randomUUID(),
               type: "function",
-              function: { name: "finish_turn", arguments: "{}" },
+              function: { name: "finish_actor_turn", arguments: "{}" },
             },
           ];
     return new ChatCompletionResult({

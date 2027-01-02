@@ -1,13 +1,15 @@
 import type { Database } from "../db/pool";
+import { actionAllowedInPhase } from "../game/actions/catalog";
+import { applyDeathPlan } from "../game/actions/death/apply";
 import { writeCondition } from "../game/agents/corpse/condition";
-import { type DropBehavior, inferCorpseDrops } from "../game/agents/drop/run";
+import { type DeathPlanBehavior, runDeathPlan } from "../game/agents/death-plan/turn";
 import { describeError, GameError } from "../game/errors";
 import type { CorpseTaskState } from "../game/kernel/corpse-task";
 import type { DeathSettlement } from "../game/kernel/death";
+import type { DeathPlan } from "../game/kernel/plan/death";
 import { loadActorById } from "../game/persistence/actors";
 import { markCorpseTaskDropped, markCorpseTaskFinished } from "../game/persistence/corpse-tasks";
 import { bumpGameVersion, lockGameRow } from "../game/persistence/games";
-import { type ItemDraft, writeDroppedItems } from "../game/persistence/items";
 import { JobCanceledError } from "../jobs/errors";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
@@ -18,8 +20,8 @@ import { type DeclaredDeath, recordDeathSettlement } from "./death-report";
 export type CorpseTaskOptions = {
   logger?: Logger;
   trace?: TraceContext;
-  /** 掉落判定；不给用 `inferCorpseDrops`，`null` 关掉。 */
-  drop?: DropBehavior | null;
+  /** 死亡计划；不给用 `runDeathPlan`，`null` 关掉掉落步骤。 */
+  drop?: DeathPlanBehavior | null;
   /** 段与段之间的取消检查：被撤了就抛。推理层会把异常记成失败，所以取消只在这里生效。 */
   checkCancel?: () => void;
 };
@@ -52,7 +54,7 @@ export async function settleDeclaredDeaths(
   }
 }
 
-/** 收尾三段：情景条件、尸体外观、掉落。失败只留原因，不抛也不回滚，也不结束任务行。 */
+/** 收尾三段：情景条件、尸体外观、死亡计划。失败只留原因，不抛也不回滚，也不结束任务行。 */
 export async function settleCorpsePhases(
   db: Database,
   gameId: string,
@@ -106,27 +108,27 @@ export async function settleCorpsePhases(
   await reportPhase(options.trace, "appearance", actorName, settlement.corpseAppearanceFailure);
 
   checkCancel();
-  const drop = options.drop === undefined ? inferCorpseDrops : options.drop;
+  const deathPlan = options.drop === undefined ? runDeathPlan : options.drop;
   // `droppedAt` 已写：这一步做过了，补跑不再重写掉落道具。
-  if (drop === null || task.droppedAt !== null) {
+  if (deathPlan === null || task.droppedAt !== null) {
     return settlement;
   }
   try {
     const actor = await loadActorById(db, task.actorId);
-    // 未声明 `drop`：跳过材料推理，不算失败。
-    if (!actor?.actions.includes("drop")) {
+    // 未声明死亡动作：跳过死亡计划，不算失败。
+    if (!actor || !actionAllowedInPhase(actor.actions, "drop_materials", "death")) {
       return settlement;
     }
-    const outcome = await drop(db, gameId, actorName, service, options);
+    const outcome = await deathPlan(db, gameId, actorName, service, options);
     checkCancel();
     if (!outcome.ok) {
-      const failure = outcome.reason ?? "未生成掉落";
+      const failure = outcome.reason ?? "未生成死亡计划";
       settlement.dropFailure = failure;
-      options.logger?.warn(`尸体掉落失败: ${actorName}（${failure}）`);
+      options.logger?.warn(`死亡计划失败: ${actorName}（${failure}）`);
       await reportPhase(options.trace, "drop", actorName, failure);
       return settlement;
     }
-    const written = await writeDrops(db, gameId, task, outcome.items);
+    const written = await writeDrops(db, gameId, task, outcome.plan, options.trace);
     if (written === null) {
       // 别人已经写过：这一次什么都不做，也不算失败。
       await reportPhase(options.trace, "drop", actorName, undefined, { items: [] });
@@ -139,7 +141,7 @@ export async function settleCorpsePhases(
       throw error;
     }
     settlement.dropFailure = describeError(error);
-    options.logger?.warn(`尸体掉落失败: ${actorName}（${settlement.dropFailure}）`, error);
+    options.logger?.warn(`死亡计划失败: ${actorName}（${settlement.dropFailure}）`, error);
     await reportPhase(options.trace, "drop", actorName, settlement.dropFailure);
   }
   return settlement;
@@ -153,7 +155,7 @@ function isCanceled(error: unknown): boolean {
 }
 
 /**
- * 写掉落：材料写进尸体掉落道具，与版本号、`dropped_at` 在同一个事务里。
+ * 写死亡计划：材料写进尸体掉落道具，与版本号、`dropped_at` 在同一个事务里。
  *
  * 返回写进去的材料名；标记被抢走时返回 null，什么都不写。
  */
@@ -161,7 +163,8 @@ async function writeDrops(
   db: Database,
   gameId: string,
   task: CorpseTaskState,
-  items: readonly ItemDraft[],
+  plan: DeathPlan,
+  trace: TraceContext | undefined,
 ): Promise<string[] | null> {
   const now = new Date();
   return db.transaction(async (tx) => {
@@ -176,7 +179,12 @@ async function writeDrops(
     if (!(await markCorpseTaskDropped(tx, task.id, now))) {
       return null;
     }
-    const written = await writeDroppedItems(tx, gameId, task.actorId, items);
+    const written = await applyDeathPlan(tx, {
+      gameId,
+      actorId: task.actorId,
+      plan,
+      trace,
+    });
     await bumpGameVersion(tx, gameId, now);
     return written;
   });

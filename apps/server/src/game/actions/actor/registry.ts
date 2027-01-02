@@ -52,7 +52,7 @@ import { applyWhisper, buildWhisperTool, parseWhisper, resolveWhisper } from "./
  * 动作调度表：一个动作一行，把「工具形状、参数解析、解析、落账」放在同一处。
  *
  * 归属游戏级动作能力目录 `game/actions/actor/`；stage / world 的调度表在相邻阶段目录；
- * 事件动作（如 `drop`）只在目录声明，不走此表。
+ * 死亡动作（如 `drop_materials`）只在目录声明，由死亡计划执行，不走此表。
  *
  * 调度只查表——授权、解析、落账与词缀请求都不按动作名写分支。具体怎么结算仍由各自的
  * `apply*` 实现，穷举只允许发生在那一层；新增动作在这里补一行，漏写就是编译错误。

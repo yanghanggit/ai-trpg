@@ -56,7 +56,11 @@ class ToolCaptureService implements ChatCompletionService {
         type: "function",
         function: { name: "wait", arguments: "{}" },
       },
-      { id: randomUUID(), type: "function", function: { name: "finish_turn", arguments: "{}" } },
+      {
+        id: randomUUID(),
+        type: "function",
+        function: { name: "finish_actor_turn", arguments: "{}" },
+      },
     ];
     return new ChatCompletionResult({
       request,
@@ -78,7 +82,7 @@ class SegmentLockService implements ChatCompletionService {
     if (last?.type === "tool") {
       this.toolOutputs.push(last.content);
     }
-    const name = this.step === 0 ? "wait" : "finish_turn";
+    const name = this.step === 0 ? "wait" : "finish_actor_turn";
     const toolCalls: ToolCall[] = [
       { id: randomUUID(), type: "function", function: { name, arguments: "{}" } },
     ];
@@ -116,7 +120,7 @@ class ScriptedAgentService implements ChatCompletionService {
     toolCalls.push({
       id: randomUUID(),
       type: "function",
-      function: { name: "finish_turn", arguments: "{}" },
+      function: { name: "finish_actor_turn", arguments: "{}" },
     });
     return new ChatCompletionResult({
       request,
@@ -341,12 +345,19 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
         "strike",
         "say",
         "look_stage",
-        "finish_turn",
+        "finish_actor_turn",
       ]),
     );
     // wait 属于位置类：第二次推理只留位置类动作（wait、move）、对话、查询与终结。
     expect(service.toolSets[1]).toEqual(
-      expect.arrayContaining(["wait", "move", "say", "look_stage", "get_self", "finish_turn"]),
+      expect.arrayContaining([
+        "wait",
+        "move",
+        "say",
+        "look_stage",
+        "get_self",
+        "finish_actor_turn",
+      ]),
     );
     expect(service.toolSets[1]).not.toContain("strike");
     expect(service.toolSets[1]).not.toContain("equip");
@@ -408,7 +419,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     // 读写提交是一个协议：四类额度先写清、只读可并发、提交与动作同回复。
     expect(keeperService.input).toContain("约束：最多 4 句对话、8 条认知、5 次推理；");
     expect(keeperService.input).toContain("可以放在同一次回复里");
-    expect(keeperService.input).toContain("finish_turn 与动作工具在同一回复里调用");
+    expect(keeperService.input).toContain("finish_actor_turn 与动作工具在同一回复里调用");
     expect(keeperService.input).not.toContain("可以分多次调用");
 
     // 只会搜尸体、没有探囊的角色：有 loot 与装备动作，但没有查看与偷窃。
@@ -645,7 +656,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     expect(result.plan).toEqual(plan);
   });
 
-  it("未调用 finish_turn 时暂存动作作废，按 wait 兜底并写入记忆提醒", async () => {
+  it("未调用 finish_actor_turn 时暂存动作作废，按 wait 兜底并写入记忆提醒", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,
       name: "迭代耗尽测试局",
@@ -654,7 +665,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     const gateId = created.world.stages.find((stage) => stage.name === "灰烬门廊")?.id;
     const hallSeq = stageSeqOfName(created, "断钟中殿");
 
-    // 暂存一个 move 后从不调 finish_turn：迭代耗尽时该动作作废，不能真的移动。
+    // 暂存一个 move 后从不调 finish_actor_turn：迭代耗尽时该动作作废，不能真的移动。
     class NoSubmitService implements ChatCompletionService {
       async complete(request: Parameters<ChatCompletionService["complete"]>[0]) {
         const toolCalls: ToolCall[] = [
@@ -695,7 +706,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
     const memories = await getGameMemories(handle.db, created.game.id);
     const keeperMemory = memories.find((memory) => memory.name === "守烬人");
     expect(keeperMemory?.messages.at(-1)?.content).toContain(
-      "没有调用 finish_turn，暂存的行动与认知已作废",
+      "没有调用 finish_actor_turn，暂存的行动与认知已作废",
     );
   });
 
@@ -712,7 +723,7 @@ describe.skipIf(!testDatabaseUrl)("memory-driven NPC slice", () => {
           {
             id: randomUUID(),
             type: "function",
-            function: { name: "finish_turn", arguments: "{}" },
+            function: { name: "finish_actor_turn", arguments: "{}" },
           },
         ];
         return new ChatCompletionResult({

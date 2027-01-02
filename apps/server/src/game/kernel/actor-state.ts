@@ -36,7 +36,7 @@ export type ActorFrozenFields = Readonly<{
   isDefaultPlayerActor: boolean;
   /** 出身带来的知识标签；读取受限知识时任一命中即可。 */
   knowledgeAccess: readonly string[];
-  /** 角色声明并物化的动作（含事件动作）；携带者（武器）授予的动作不在这里，要从穿戴中取。 */
+  /** 角色声明并物化的动作（含死亡动作）；携带者（武器）授予的动作不在这里，要从穿戴中取。 */
   actions: readonly DeclaredActionKind[];
 }>;
 

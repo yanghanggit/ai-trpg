@@ -1,4 +1,5 @@
 import type { ActionKind } from "../kernel/actor-action";
+import type { DeathActionKind } from "../kernel/death-action";
 import type { WorldActionKind } from "../kernel/plan/world";
 import type { StageActionKind } from "../kernel/stage-action";
 
@@ -48,3 +49,8 @@ export const STAGE_ACTION_TOOL_NAMES = {
 export const WORLD_ACTION_TOOL_NAMES = {
   notify_stage: "notify_stage",
 } as const satisfies Record<WorldActionKind, string>;
+
+/** 死亡动作的工具名。 */
+export const DEATH_ACTION_TOOL_NAMES = {
+  drop_materials: "drop_materials",
+} as const satisfies Record<DeathActionKind, string>;

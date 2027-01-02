@@ -12,6 +12,7 @@ export const PROMPT_SITE_KEYS = [
   "actor-turn",
   "stage-turn",
   "world-turn",
+  "death-plan",
   "recap",
   "affixes",
   "appearance",
@@ -77,6 +78,12 @@ export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
     tools: `${AGENT}/world-turn/tools.ts`,
     consumer: `${AGENT}/world-turn/turn.ts:buildWorldTurnPlan`,
   },
+  "death-plan": {
+    task: `${AGENT}/death-plan/prompt.ts:buildDeathPlanInput`,
+    tools: `${AGENT}/death-plan/tools.ts`,
+    consumer: `${AGENT}/death-plan/turn.ts:runDeathPlan`,
+    note: "死亡计划沿用死者 memory 里的 actor 宪法，不新建 system prompt",
+  },
   recap: {
     task: `${AGENT}/recap/prompt.ts:buildRecapInput`,
     system: `${AGENT}/recap/prompt.ts:buildRecapSystemPrompt`,
@@ -108,13 +115,8 @@ export const PROMPT_SITES: Record<PromptSiteKey, PromptSite> = {
     consumer: `${AGENT}/status-effect-settlement/run.ts:settleAgentStatusEffects`,
   },
   bypass: {
-    consumers: [`${AGENT}/corpse/run.ts:inferCondition`, `${AGENT}/drop/run.ts:inferCorpseDrops`],
+    consumers: [`${AGENT}/corpse/run.ts:inferCondition`],
     tasks: [
-      {
-        task: `${AGENT}/drop/input.ts:buildDropInput`,
-        builtAt: `${AGENT}/drop/run.ts:inferCorpseDrops`,
-        tools: `${AGENT}/drop/tool.ts`,
-      },
       {
         task: `${AGENT}/corpse/condition.ts:buildConditionInput`,
         builtAt: `${AGENT}/corpse/condition.ts:writeCondition`,

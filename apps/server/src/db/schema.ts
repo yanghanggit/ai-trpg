@@ -409,7 +409,7 @@ export const actors = pgTable("actors", {
   statusEffects: jsonb("status_effects").$type<StatusEffect[]>().notNull().default([]),
   /** 角色可以读取的受限知识标签；空数组 = 只读无门槛知识。 */
   knowledgeAccess: text("knowledge_access").array().notNull().default(sql`'{}'::text[]`),
-  /** 角色固有与事件动作；携带者（武器）授予的动作不入库。 */
+  /** 回合固有与死亡动作；携带者（武器）授予的动作不入库。 */
   actions: jsonb("actions").$type<DeclaredActionKind[]>().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -515,7 +515,7 @@ export const appearances = pgTable(
 /**
  * 情景条件记录：一个 actor 非穿戴的可见状态，只有一段文字。
  *
- * 只由尸体收尾写下，外观与掉落都读它；活着的人没有这一行。它不存 hp 与状态效果的数值。
+ * 只由尸体收尾写下，外观与死亡计划都读它；活着的人没有这一行。它不存 hp 与状态效果的数值。
  * 与 `appearances` 同构：append-only，每个 actor 同时只有一条 `superseded_at is null`。
  */
 export const actorConditions = pgTable(

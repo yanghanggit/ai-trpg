@@ -213,7 +213,7 @@ export const TEST_WORLD: World = {
         "pickup",
         "equip",
         "unequip",
-        "drop",
+        "drop_materials",
       ],
       items: [
         {

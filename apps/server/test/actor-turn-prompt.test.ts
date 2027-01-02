@@ -202,7 +202,7 @@ describe("actor 任务提示词", () => {
     expect(task).toContain("多句请写在同一个 message 里");
     expect(task).toContain("原地观望也要显式加入 wait");
     expect(task).not.toContain("兜底");
-    expect(task).toContain("3. 终结：finish_turn 与动作工具在同一回复里调用");
+    expect(task).toContain("3. 终结：finish_actor_turn 与动作工具在同一回复里调用");
     expect(task).not.toContain("一起提交");
   });
 
@@ -272,14 +272,14 @@ describe("迭代进度提示", () => {
     const hint = buildIterationHint({
       iteration: 1,
       maxIterations: 5,
-      finishTurn: "finish_turn",
+      finishTurn: "finish_actor_turn",
       draft: null,
       lockedSegmentClass: null,
     });
 
     expect(hint).toContain("第 1/5 次推理，还剩 4 次");
     expect(hint).toContain("尚未暂存任何行动或认知");
-    expect(hint).toContain("未调用 finish_turn 前，暂存的动作与认知不会落账");
+    expect(hint).toContain("未调用 finish_actor_turn 前，暂存的动作与认知不会落账");
     expect(hint).not.toContain("# 最后一次推理");
   });
 
@@ -287,7 +287,7 @@ describe("迭代进度提示", () => {
     const hint = buildIterationHint({
       iteration: 2,
       maxIterations: 5,
-      finishTurn: "finish_turn",
+      finishTurn: "finish_actor_turn",
       draft: { actions: [{ kind: "wait" }] },
       lockedSegmentClass: "position",
     });
@@ -301,7 +301,7 @@ describe("迭代进度提示", () => {
     const hint = buildIterationHint({
       iteration: 2,
       maxIterations: 5,
-      finishTurn: "finish_turn",
+      finishTurn: "finish_actor_turn",
       draft: {
         actions: [],
         identities: [{ targetSignatureSeq: signatureSeqOf(2), name: "提灯修士", note: "" }],
@@ -318,13 +318,13 @@ describe("迭代进度提示", () => {
     const hint = buildIterationHint({
       iteration: 5,
       maxIterations: 5,
-      finishTurn: "finish_turn",
+      finishTurn: "finish_actor_turn",
       draft: null,
       lockedSegmentClass: null,
     });
 
     expect(hint).toContain("第 5/5 次推理，还剩 0 次");
-    expect(hint).toContain("同时调用动作工具与 finish_turn");
+    expect(hint).toContain("同时调用动作工具与 finish_actor_turn");
     expect(hint.match(/# 最后一次推理/g)).toHaveLength(1);
     expect(hint.match(/# 推理进度/g)).toHaveLength(1);
   });

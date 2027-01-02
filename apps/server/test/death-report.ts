@@ -1,5 +1,5 @@
 import type { Database } from "../src/db/pool";
-import type { DropBehavior } from "../src/game/agents/drop/run";
+import type { DeathPlanBehavior } from "../src/game/agents/death-plan/turn";
 import type { DeathReport } from "../src/game/kernel/death";
 import type { SettledCorpse } from "../src/game-ops/corpse-repair";
 import { settlePendingCorpses } from "../src/game-ops/corpse-repair";
@@ -34,12 +34,12 @@ export function failureReasons(
 /**
  * 直驱补跑：宣布未宣布的死者，再收完已宣布还没到终态的。
  *
- * 与 `agent:game turn deaths` 同一组合；没有 `service` 就只宣布，也不开收尾任务行。
+ * 与 `agent:game deaths` 同一组合；没有 `service` 就只宣布，也不开收尾任务行。
  */
 export async function settleAllDeaths(
   db: Database,
   gameRef: string,
-  options: { service?: ChatCompletionService; drop?: DropBehavior | null } = {},
+  options: { service?: ChatCompletionService; drop?: DeathPlanBehavior | null } = {},
 ): Promise<{ deaths: DeathReport[]; repaired: string[]; settlements: SettledCorpse[] }> {
   const { service } = options;
   const declared = await declareDeaths(db, gameRef, { openTasks: service !== undefined });
@@ -63,7 +63,7 @@ export async function strike(
   actorRef: string,
   targetActorRef: string,
   service: ChatCompletionService,
-  options: { drop?: DropBehavior | null } = {},
+  options: { drop?: DeathPlanBehavior | null } = {},
 ): Promise<ActorTurnOutput> {
   return submitPlayerAction(
     db,

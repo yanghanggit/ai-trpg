@@ -5,8 +5,8 @@
  * 传输入口（CLI / HTTP）都注入同一组默认实现，测试可换成假服务。
  */
 
+import type { DeathPlanBehavior } from "../game/agents/death-plan/turn";
 import type { DialogueJudge } from "../game/agents/dialogue-audit/types";
-import type { DropBehavior } from "../game/agents/drop/run";
 import type { TurnStepReporter } from "../game/kernel/game-state";
 import type { ChatCompletionService } from "../llm/protocol";
 import type { Logger } from "../logging";
@@ -27,8 +27,8 @@ export type TurnServices = {
   onStep?: TurnStepReporter;
   /** 收尾调度：直接入口默认 inline，回合作业显式传 job。 */
   deathDispatch?: DeathDispatch;
-  /** 掉落判定；不给用 `inferCorpseDrops`，`null` 关掉。 */
-  drop?: DropBehavior | null;
+  /** 死亡计划；不给用 `runDeathPlan`，`null` 关掉掉落步骤。 */
+  drop?: DeathPlanBehavior | null;
   /** 玩家台词审核器；不传就用真实审核器，测试与离线环境可以注入。 */
   judge?: DialogueJudge;
   /** 回合结束后审计新增的 actor 记忆；省略读 `TRPG_AUDIT_NAMES`。 */

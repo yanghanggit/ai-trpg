@@ -4,6 +4,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import {
   ACTION_TOOL_NAMES,
+  DEATH_ACTION_TOOL_NAMES,
   STAGE_ACTION_TOOL_NAMES,
   WORLD_ACTION_TOOL_NAMES,
 } from "../src/game/actions/tool-names";
@@ -11,7 +12,7 @@ import { ACTOR_TOOL_NAMES } from "../src/game/agents/actor-turn/tool-names";
 import { AFFIX_TOOL_NAMES } from "../src/game/agents/affixes/tool-names";
 import { APPEARANCE_TOOL_NAMES } from "../src/game/agents/appearance/tool-names";
 import { CORPSE_TOOL_NAMES } from "../src/game/agents/corpse/tool-names";
-import { DROP_TOOL_NAMES } from "../src/game/agents/drop/tool";
+import { DEATH_PLAN_TOOL_NAMES } from "../src/game/agents/death-plan/tool-names";
 import { RECAP_TOOL_NAMES } from "../src/game/agents/recap/tool-names";
 import { STAGE_TURN_TOOL_NAMES } from "../src/game/agents/stage-turn/tool-names";
 import { STATUS_EFFECT_SETTLEMENT_TOOL_NAMES } from "../src/game/agents/status-effect-settlement/tool-names";
@@ -24,7 +25,8 @@ const NAME_TABLES: Record<string, Record<string, string>> = {
   AFFIX_TOOL_NAMES,
   APPEARANCE_TOOL_NAMES,
   CORPSE_TOOL_NAMES,
-  DROP_TOOL_NAMES,
+  DEATH_ACTION_TOOL_NAMES,
+  DEATH_PLAN_TOOL_NAMES,
   STATUS_EFFECT_SETTLEMENT_TOOL_NAMES,
   STAGE_ACTION_TOOL_NAMES,
   STAGE_TURN_TOOL_NAMES,

@@ -10,7 +10,7 @@
 
 `agent:game` 不自动编排回合：`stage` 必须显式执行，`create` 必须显式提供内容（知识库随内容来源按需同步），compact 与旧局结构升级都不自动发生。`agent` 推进可带只作用于本次计划输入的临时指示：不写记忆、不进计划，下一回合即消失。
 
-游戏编排里的世界回合是占位回合、真实世界裁决只保留开发期 `agent:game turn world`（口径见[行动轮](round.md)与[局内作业](game-jobs.md)）。死亡在直接入口同步跑完整收尾；HTTP 侧只宣布并入队，收尾与掉落交给 `turn.corpse` 作业，由 `agent:api turn deaths` 等其跑完。会产出计划的回合可显式拆成 `plan-create` / `plan-list` / `plan-get` / `plan-execute` / `plan-delete`；直连与 HTTP 同名同参，共用同一套计划存储与消费。生命周期只由运维关闭；玩家控制的角色死亡只写一条 world 通知，不改变生命周期。
+游戏编排里的世界回合是占位回合、真实世界裁决只保留开发期 `agent:game world`（口径见[行动轮](round.md)与[局内作业](game-jobs.md)）。死亡在直接入口同步跑完整收尾；HTTP 侧只宣布并入队，收尾与死亡计划交给 `turn.corpse` 作业，由 `agent:api deaths` 等其跑完。会产出计划的回合可显式拆成 `plan-create` / `plan-list` / `plan-get` / `plan-execute` / `plan-delete`；直连与 HTTP 同名同参，共用同一套计划存储与消费。生命周期只由运维关闭；玩家控制的角色死亡只写一条 world 通知，不改变生命周期。
 
 ## 运行时 system prompt 导出
 

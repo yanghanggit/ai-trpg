@@ -53,7 +53,6 @@ export type TraceTurnKind =
   | "affix"
   | "death"
   | "appearance"
-  | "drop"
   | "recap";
 
 /** 落盘的一行：公共字段 + 事件本体；新增事件只加成员，不改已有字段。 */

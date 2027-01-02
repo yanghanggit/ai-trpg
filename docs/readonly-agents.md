@@ -20,7 +20,7 @@ world、stage、actor 三类记忆主体都能问。目标是记忆主体而不�
 
 探针使用 memory 副本，不追加真实 memory，不写 `game_messages`，不递增 game version，不调用结算层，不修改 environment、道具、位置或 HP。探针的 LLM 通讯只进过程轨迹，不属于游戏 memory。
 
-探针是旁路的只读形态：与掉落、情景条件一样，借目标自己的记忆、沿用目标的宪法，不新建实体也不写记忆；产物只回调用方，推理是一次 `complete`、不带工具，因此不经过 `agents/bypass/` 的工具回路。分类见 [Agent 与工具](agents.md)。
+探针是旁路的只读形态：与情景条件一样，借目标自己的记忆、沿用目标的宪法，不新建实体也不写记忆；产物只回调用方，推理是一次 `complete`、不带工具，因此不经过 `agents/bypass/` 的工具回路。分类见 [Agent 与工具](agents.md)。
 
 `agent:game probe` 用 `--actor`、`--stage` 或 `--world` 指定目标，`--message` 给那句话；输出包含目标类型、目标名称、回答与 finish reason，不返回可变游戏状态。HTTP 面按同一套记忆主体门牌入队 `game.probe`（与 `GET /games/{game}/memory` 一致），回答落在作业结果里，`agent:api probe` 等终态后打印它。
 

@@ -15,7 +15,7 @@ const say = (message: string) =>
   ({ kind: "say", targetSignatureSeq: signatureSeqOf(2), message }) as const;
 
 describe("turn plan session", () => {
-  it("没调 finish_turn 不算提交：已暂存内容只在草稿里，plan 为空", () => {
+  it("没调 finish_actor_turn 不算提交：已暂存内容只在草稿里，plan 为空", () => {
     const session = createPlanSession();
     session.addAction(wait());
 

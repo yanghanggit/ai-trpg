@@ -202,7 +202,7 @@ class CapturingDeathService implements ChatCompletionService {
     const tool = request.tools[0]?.function.name;
     return toolCallResult(request, [
       tool === "drop_materials"
-        ? { name: "drop_materials", args: { items: [] } }
+        ? { name: "finish_actor_death", args: {} }
         : { name: "submit_appearance", args: { appearance: "被灼烧过的尸体，皮肤焦黑。" } },
     ]);
   }
@@ -239,7 +239,11 @@ class ToolCaptureService implements ChatCompletionService {
         type: "function",
         function: { name: "wait", arguments: "{}" },
       },
-      { id: randomUUID(), type: "function", function: { name: "finish_turn", arguments: "{}" } },
+      {
+        id: randomUUID(),
+        type: "function",
+        function: { name: "finish_actor_turn", arguments: "{}" },
+      },
     ];
     return new ChatCompletionResult({
       request,

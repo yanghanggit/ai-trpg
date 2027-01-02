@@ -1,4 +1,5 @@
 import type { ItemSeq, SignatureSeq, StageSeq } from "./addressing/refs";
+import type { DeathActionKind } from "./death-action";
 import type { EquipmentSlot } from "./item-kinds";
 
 /** 自由台词标签；用于同语言匹配口语例句，省略或空数组不参与匹配。 */
@@ -209,7 +210,7 @@ export type ActorAction =
 
 export type ActionKind = ActorAction["kind"];
 
-/** 回合动作类别：对话独立成段，动作段四类互斥；事件动作不在其中。 */
+/** 回合动作类别：对话独立成段，动作段四类互斥；死亡动作不在其中。 */
 export type ActionClass = "dialogue" | "self" | "wear" | "external" | "position";
 
 /**
@@ -228,11 +229,8 @@ export type CarriedActionKind = SlotActionKind | HeldActionKind;
 
 export type InnateActionKind = Exclude<ActionKind, CarriedActionKind>;
 
-/** 事件动作：不在回合计划里执行，只在对应事件发生时按角色声明检查。 */
-export type EventActionKind = "drop";
-
-/** 角色可声明的全部动作：回合固有动作 ∪ 事件动作。 */
-export type DeclaredActionKind = InnateActionKind | EventActionKind;
+/** 角色可声明的全部动作：回合固有动作 ∪ 死亡动作。 */
+export type DeclaredActionKind = InnateActionKind | DeathActionKind;
 
 /** 四个有台词的沟通动作；观察与提示词按这组区分「对谁说话、谁能听见」。 */
 export type CommunicationKind = Extract<ActionKind, "say" | "whisper" | "announce" | "call">;

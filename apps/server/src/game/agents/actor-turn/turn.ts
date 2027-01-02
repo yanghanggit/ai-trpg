@@ -42,9 +42,10 @@ import { visibleStageItemsForActor } from "./observed-stage";
 import { createPlanSession, describePlanProgress, describeSegmentLock } from "./plan-session";
 import { renderActorTurnInput } from "./prompt";
 import { buildIterationHint } from "./prompt-hints";
+import { ACTOR_TOOL_NAMES } from "./tool-names";
 import {
   buildActorLookStageTool,
-  buildFinishTurnTool,
+  buildFinishActorTurnTool,
   buildGetSelfDetailTool,
   buildGetSelfTool,
   buildGetVisitedStagesTool,
@@ -191,7 +192,7 @@ export async function buildAgentActorPlan(
   const recognizeIdentityTool = buildRecognizeIdentityTool(
     context.others.map((actor) => signatureSeqOf(actor.signature.seq)),
   );
-  const finishTurnTool = buildFinishTurnTool();
+  const finishActorTurnTool = buildFinishActorTurnTool();
   const lookupAndMemoryTools = [
     lookStageTool,
     getSelfTool,
@@ -241,7 +242,7 @@ export async function buildAgentActorPlan(
       name: current.actor.name,
       inputMessage: renderActorTurnInput(context, maxIterations, options.hint),
       messages: memory.messages,
-      tools: [...lookupAndMemoryTools, ...actionTools.map(({ tool }) => tool), finishTurnTool],
+      tools: [...lookupAndMemoryTools, ...actionTools.map(({ tool }) => tool), finishActorTurnTool],
       handlers: {
         [lookStageTool.function.name]: (args) =>
           describeStageForActor(state, current, parseLookStage(args)),
@@ -292,14 +293,14 @@ export async function buildAgentActorPlan(
           return `# 路线\n${describeRoute(routeWorldOnce(), resolution.query)}`;
         },
         [recognizeIdentityTool.function.name]: (args) => addIdentity(args),
-        [finishTurnTool.function.name]: () => {
+        [finishActorTurnTool.function.name]: () => {
           session.finish();
           return "计划已终结";
         },
       },
       service,
     },
-    [finishTurnTool],
+    [finishActorTurnTool],
     {
       maxIterations,
       ...iterationProgress(options.onStep),
@@ -307,7 +308,7 @@ export async function buildAgentActorPlan(
         buildIterationHint({
           iteration,
           maxIterations: total,
-          finishTurn: finishTurnTool.function.name,
+          finishTurn: finishActorTurnTool.function.name,
           draft: session.draft,
           lockedSegmentClass: session.lockedSegmentClass,
         }),
@@ -322,7 +323,7 @@ export async function buildAgentActorPlan(
           ...actionTools
             .filter(({ kind }) => isDialogueKind(kind) || actionClassOf(kind) === locked)
             .map(({ tool }) => tool),
-          finishTurnTool,
+          finishActorTurnTool,
         ];
       },
       loopId: randomUUID(),
@@ -343,7 +344,7 @@ export async function buildAgentActorPlan(
     session.plan !== null
       ? undefined
       : staged
-        ? "本回合没有调用 finish_turn，暂存的行动与认知已作废，按 wait 兜底。"
+        ? `本回合没有调用 ${ACTOR_TOOL_NAMES.finishTurn}，暂存的行动与认知已作废，按 wait 兜底。`
         : EMPTY_PLAN_NOTE;
   const canonical = canonicalizeActorPlan(submitted, {
     loopSuccess: loop.success,

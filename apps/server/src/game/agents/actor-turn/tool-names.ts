@@ -13,5 +13,5 @@ export const ACTOR_TOOL_NAMES = {
   recallSelf: "recall_self",
   recallRoute: "recall_route",
   recognizeIdentity: "recognize_identity",
-  finishTurn: "finish_turn",
+  finishTurn: "finish_actor_turn",
 } as const;

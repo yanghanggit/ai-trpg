@@ -54,6 +54,14 @@ class DropService implements ChatCompletionService {
       });
     }
 
+    if (toolNames.includes("finish_actor_death")) {
+      toolCalls.push({
+        id: "finish-1",
+        type: "function",
+        function: { name: "finish_actor_death", arguments: JSON.stringify({}) },
+      });
+    }
+
     if (toolCalls.length === 0 && toolNames.includes("submit_appearance")) {
       toolCalls.push({
         id: "appearance-1",

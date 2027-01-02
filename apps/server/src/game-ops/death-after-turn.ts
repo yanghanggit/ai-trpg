@@ -5,7 +5,7 @@
  */
 
 import type { Database } from "../db/pool";
-import type { DropBehavior } from "../game/agents/drop/run";
+import type { DeathPlanBehavior } from "../game/agents/death-plan/turn";
 import type { DeathReport } from "../game/kernel/death";
 import type { JobSnapshot } from "../jobs/types";
 import type { ChatCompletionService } from "../llm/protocol";
@@ -32,7 +32,7 @@ export type DeathTurnResult = {
 export type TurnDeathOptions = {
   deathDispatch?: DeathDispatch;
   inferenceService?: ChatCompletionService;
-  drop?: DropBehavior | null;
+  drop?: DeathPlanBehavior | null;
   logger?: Logger;
   trace?: TraceContext;
 };

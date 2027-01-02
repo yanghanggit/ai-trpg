@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildAffixPrompt } from "../src/game/agents/affixes/prompt";
 import { buildCompactionInput } from "../src/game/agents/compact/prompt";
 import { buildConditionInput } from "../src/game/agents/corpse/condition";
-import { buildDropInput } from "../src/game/agents/drop/input";
+import type { DeathPlanContext } from "../src/game/agents/death-plan/context";
+import { buildDeathPlanInput } from "../src/game/agents/death-plan/prompt";
 import { buildRecapInput } from "../src/game/agents/recap/prompt";
 import type { ActorState } from "../src/game/kernel/actor-state";
 import type { GameState } from "../src/game/kernel/game-state";
@@ -68,10 +69,16 @@ describe("runtime agents carry the world premise", () => {
     }
   });
 
-  it("旁路（掉落）的任务提示词只放本回合事实，环境只经情景条件进入", () => {
-    const drop = buildDropInput(ACTOR);
-    expect(drop).not.toContain(TEST_WORLD.worldPremise);
-    expect(drop).not.toContain(STAGE.environment);
+  it("死亡计划与情景条件的任务提示词只放本回合事实，环境只经情景条件进入", () => {
+    const death = buildDeathPlanInput(
+      {
+        current: { actor: ACTOR, stage: STAGE },
+        allowed: ["drop_materials"],
+      } as unknown as DeathPlanContext,
+      3,
+    );
+    expect(death).not.toContain(TEST_WORLD.worldPremise);
+    expect(death).not.toContain(STAGE.environment);
 
     const condition = buildConditionInput(ACTOR, "strike", STAGE);
     expect(condition).toContain(STAGE.environment);

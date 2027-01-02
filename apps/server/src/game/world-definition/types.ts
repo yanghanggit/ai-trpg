@@ -136,7 +136,7 @@ export type Actor = {
   proficiencies?: readonly Skill[];
   /** 开局状态效果；建局时物化进 actor 行，之后以行为准。 */
   statusEffects?: readonly StatusEffectInput[];
-  /** 角色声明的行动（含事件动作）；必须显式列出，一个动作只在一个出处声明。 */
+  /** 角色声明的行动（含死亡动作）；必须显式列出，一个动作只在一个出处声明。 */
   actions: readonly DeclaredActionKind[];
 };
 

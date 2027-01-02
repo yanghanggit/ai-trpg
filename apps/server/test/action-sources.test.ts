@@ -16,7 +16,7 @@ import {
   actionPhaseOf,
   actionsInPhase,
   carriedActionsForKind,
-  EVENT_ACTION_KINDS,
+  DEATH_ACTION_KINDS,
   STAGE_ACTION_KINDS,
 } from "../src/game/actions/catalog";
 import { itemChoiceOf } from "../src/game/item-state/choice";
@@ -96,20 +96,21 @@ describe("action sources", () => {
     expect(triggerDamageAllowedAt("fit", "actor")).toBe(false);
   });
 
-  it("事件动作只作声明，不进回合可用动作与工具", () => {
-    expect(allowedActionKinds(["drop"])).toEqual(["wait"]);
-    expect(allowedActionKinds(["say", "drop"])).toEqual(["say", "wait"]);
-    expect(ACTION_KINDS).not.toContain("drop");
+  it("死亡动作只作声明，不进角色回合可用动作与工具", () => {
+    expect(allowedActionKinds(["drop_materials"])).toEqual(["wait"]);
+    expect(allowedActionKinds(["say", "drop_materials"])).toEqual(["say", "wait"]);
+    expect(ACTION_KINDS).not.toContain("drop_materials");
   });
 
   it("每个动作都标了执行阶段，规划阶段只取本阶段的动作", () => {
-    const kinds = [...ACTION_KINDS, ...EVENT_ACTION_KINDS, ...STAGE_ACTION_KINDS, "notify_stage"];
+    const kinds = [...ACTION_KINDS, ...DEATH_ACTION_KINDS, ...STAGE_ACTION_KINDS, "notify_stage"];
     expect(Object.keys(ACTION_PHASES).sort()).toEqual([...kinds].sort());
     expect(actionsInPhase(ACTION_KINDS, "actor-turn")).toEqual([...ACTION_KINDS]);
+    expect(actionsInPhase(DEATH_ACTION_KINDS, "death")).toEqual([...DEATH_ACTION_KINDS]);
     expect(actionsInPhase(STAGE_ACTION_KINDS, "stage-turn")).toEqual([...STAGE_ACTION_KINDS]);
     expect(actionsInPhase(["notify_stage"], "world-turn")).toEqual(["notify_stage"]);
-    expect(actionsInPhase(ACTION_KINDS, "event")).toEqual([]);
-    expect(actionPhaseOf("drop")).toBe("event");
+    expect(actionsInPhase(ACTION_KINDS, "death")).toEqual([]);
+    expect(actionPhaseOf("drop_materials")).toBe("death");
   });
 
   it("reports where each carried action comes from", () => {
@@ -432,7 +433,11 @@ class PromptCaptureService implements ChatCompletionService {
     this.input = request.inputMessage;
     const toolCalls: ToolCall[] = [
       { id: randomUUID(), type: "function", function: { name: "wait", arguments: "{}" } },
-      { id: randomUUID(), type: "function", function: { name: "finish_turn", arguments: "{}" } },
+      {
+        id: randomUUID(),
+        type: "function",
+        function: { name: "finish_actor_turn", arguments: "{}" },
+      },
     ];
     return new ChatCompletionResult({
       request,

@@ -34,7 +34,7 @@ class WaitService implements ChatCompletionService {
       {
         id: "call-2",
         type: "function" as const,
-        function: { name: "finish_turn", arguments: "{}" },
+        function: { name: "finish_actor_turn", arguments: "{}" },
       },
     ];
     return new ChatCompletionResult({
@@ -195,9 +195,9 @@ class DeathAppearanceService implements ChatCompletionService {
     if (toolName === "drop_materials") {
       const dropCalls = [
         {
-          id: "drop-1",
+          id: "finish-1",
           type: "function" as const,
-          function: { name: "drop_materials", arguments: JSON.stringify({ items: [] }) },
+          function: { name: "finish_actor_death", arguments: JSON.stringify({}) },
         },
       ];
       return new ChatCompletionResult({
@@ -791,7 +791,7 @@ class TargetCaptureService implements ChatCompletionService {
       {
         id: "capture-1",
         type: "function" as const,
-        function: { name: "finish_turn", arguments: "{}" },
+        function: { name: "finish_actor_turn", arguments: "{}" },
       },
     ];
     return new ChatCompletionResult({

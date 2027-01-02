@@ -117,7 +117,7 @@ class RecognizeService implements ChatCompletionService {
         name: this.name,
         ...(this.note === undefined ? {} : { note: this.note }),
       }),
-      toolCall("finish_turn", {}),
+      toolCall("finish_actor_turn", {}),
     ];
     return new ChatCompletionResult({
       request,

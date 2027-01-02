@@ -7,15 +7,15 @@ export type DeathDeclaration = {
   failure?: string;
 };
 
-/** 收尾那一段：情景条件、尸体外观与掉落各自的缺口。业务失败只落在这里。 */
+/** 收尾那一段：情景条件、尸体外观与死亡计划各自的缺口。业务失败只落在这里。 */
 export type DeathSettlement = {
   /** 情景条件没写下来的原因；后两段照跑。 */
   conditionFailure?: string;
   /** 死亡已宣布、但尸体外观快照没推成的原因；按设计放着不管。 */
   corpseAppearanceFailure?: string;
-  /** 这次死亡掉落写进掉落道具的材料名；靠 `loot` 取走。 */
+  /** 这次死亡计划写进掉落道具的材料名；靠 `loot` 取走。 */
   dropped: string[];
-  /** 宣布成功但掉落没跑成、或返回物不合法的原因；按设计放着不管。 */
+  /** 宣布成功但死亡计划没跑成、或返回物不合法的原因；按设计放着不管。 */
   dropFailure?: string;
 };
 

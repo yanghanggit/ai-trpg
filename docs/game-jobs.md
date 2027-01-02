@@ -8,7 +8,7 @@
 
 计划复用回合同一队列：`plan.create` 做规划、定型与当期校验（不占回合车道，可并存），成功把 `planning` 行写成 `ready`，失败清行并以作业错误交代；`plan.execute` 消费一份就绪计划落账，成功或被拒都删计划，串行键按主体投到对应舞台或 world 车道。真实回合入口内部也经过同一份计划存储与消费。未消费的 `planning` / `ready` 行不自动归档、不续跑，超过给定年龄由 `plans:prune` 按 `created_at` 清。
 
-旁路作业不占舞台车道：死亡宣布后每具尸体一条 `turn.corpse`，只跑情景条件、尸体外观与掉落，不宣布、不留账、不占顺位；外观重推按 actor 拆成 `turn.appearance`，只服务开发期维护，换装动作的即时外观仍在 action 回合内同步生成；探针 `game.probe`、记忆压缩 `game.compact` 与本局回顾 `game.recap` 走同一套作业，其中回顾不写时钟、不落回合账。队列写在作业定义里，worker 监听注册表里的全部队列。
+旁路作业不占舞台车道：死亡宣布后每具尸体一条 `turn.corpse`，只跑情景条件、尸体外观与死亡计划，不宣布、不留账、不占顺位；外观重推按 actor 拆成 `turn.appearance`，只服务开发期维护，换装动作的即时外观仍在 action 回合内同步生成；探针 `game.probe`、记忆压缩 `game.compact` 与本局回顾 `game.recap` 走同一套作业，其中回顾不写时钟、不落回合账。队列写在作业定义里，worker 监听注册表里的全部队列。
 
 串行键即互斥：actor 与 stage 回合共用 `turn:<game>:stage:<stageId>`，同一舞台同时只跑一个，不同舞台可并行；world 占位回合用 `turn:<game>:world`，入队前确认没有舞台车道在跑。尸体与外观重推各按 `corpse:<game>:<actor>` / `appearance:<game>:<actor>` 加锁。锁记在库里，API 与 worker 分进程仍成立。
 
@@ -20,7 +20,7 @@
 
 ## 落账之后
 
-落账之后各段失败只留原因，不重试、不回滚、不写公共事件流：宣布是事实，必须落定；收尾尽力而为，条件与外观有兜底，掉落失败当无掉落。成功回合可带缺口结束，`incomplete` 说清缺哪段：`appearance` 是外观重算，`deathScan` 是死者名单未扫出（宣布整段没跑、下次调用会重试，与收尾缺口不同），`statusEffects` 是状态效果按时长结算，`effectSettlement` 是效果补充结算；后两段不补跑，只在结果里留原因。
+落账之后各段失败只留原因，不重试、不回滚、不写公共事件流：宣布是事实，必须落定；收尾尽力而为，条件与外观有兜底，死亡计划失败当无材料。成功回合可带缺口结束，`incomplete` 说清缺哪段：`appearance` 是外观重算，`deathScan` 是死者名单未扫出（宣布整段没跑、下次调用会重试，与收尾缺口不同），`statusEffects` 是状态效果按时长结算，`effectSettlement` 是效果补充结算；后两段不补跑，只在结果里留原因。
 
 补账走开发期维护入口（正式客户端不调用）：`turns/appearance/jobs`、`turns/deaths`、`turns/deaths/jobs`，入队按串行键去重，不在请求里跑推理。入队失败或作业失败留下的待收尾尸体由后续玩家/agent 回合（含被拒回合）与空回合的收尾段自动重新入队；`corpse-tasks` 控制面视图给每条任务附最近一条 `turn.corpse` 作业的状态与失败原因。
 

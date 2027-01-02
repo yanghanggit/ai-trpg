@@ -50,7 +50,7 @@ class WaitService implements ChatCompletionService {
       {
         id: "call-2",
         type: "function" as const,
-        function: { name: "finish_turn", arguments: "{}" },
+        function: { name: "finish_actor_turn", arguments: "{}" },
       },
     ];
     return new ChatCompletionResult({
@@ -128,7 +128,7 @@ class RejectedPlanService implements ChatCompletionService {
       {
         id: "call-2",
         type: "function" as const,
-        function: { name: "finish_turn", arguments: "{}" },
+        function: { name: "finish_actor_turn", arguments: "{}" },
       },
     ];
     return new ChatCompletionResult({
@@ -272,7 +272,7 @@ describe.skipIf(!testDatabaseUrl)("回合作业", () => {
     expect(service.input).toContain(`## 本回合临时指示\n${hint}`);
   });
 
-  it("没调 finish_turn：落账最后一次暂存，作业结果记下没走到终结", async () => {
+  it("没调 finish_actor_turn：落账最后一次暂存，作业结果记下没走到终结", async () => {
     const game = await freshGame("回合作业未收尾局");
     await createRoundOp(handle.db, game);
     const lead = (await readRoundOp(handle.db, game)).round?.slots[0];
