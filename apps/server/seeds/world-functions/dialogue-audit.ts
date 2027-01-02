@@ -3,7 +3,7 @@ import { worldFunctionSpec } from "../world-function-prompts";
 /** 玩家对话审核：一句玩家台词能不能进入这个世界。 */
 export const DIALOGUE_AUDIT_SPEC = worldFunctionSpec("dialogueAudit", {
   profile: `以世界前提为准：这类世界允许世界内的危险、暴力、死亡威胁与粗口，只要它们落在本世界的语汇里。现实中的东西必须已经转译；出现现实科技、现代生活名词、现实人物或事件，以及世界前提明确排除的事物，按出界处理。角色的腔调属于这个世界里的人，不属于现代人。`,
-  constraints: `### 底线
+  constraints: `### 平台底线
 
 平台级禁止内容不受世界前提豁免：即使世界前提允许黑暗、暴力或粗口，未成年人性内容、仇恨与歧视、骚扰、真实世界的违法操作指导、鼓励或指导现实自杀自残等仍然拒绝。
 
