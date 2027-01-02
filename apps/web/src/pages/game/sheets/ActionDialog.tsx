@@ -1,19 +1,21 @@
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import { ActorPortraitCard } from "../actors/Portrait";
-import { actionSourceWithCapLabel } from "../deck/card";
+import { type ActionSource, actionSourceWithCapLabel } from "../deck/card";
 
 /**
- * 一个动作的详情：同层面板，只读——不选目标、不提交。
+ * 一个动作来源实例的详情：同层面板，只读——不选目标、不提交。
  *
- * 只摆这个动作是什么、从哪儿来；候选（能指向谁、能去哪）不在这里，也不在别处摆。
+ * 只摆这个动作是什么、从哪个来源来；候选（能指向谁、能去哪）不在这里，也不在别处摆。
  * 已经写进草稿的那一条（拾取）多一颗「撤回」：拖动是鼠标与触屏的路，键盘只剩这一颗。
  */
 export default function ActionDialog({
   action,
+  source,
   onClose,
   unplan,
 }: {
   action: ViewerAction;
+  source: ActionSource;
   onClose: () => void;
   /** 草稿里正压着一项这个动作：这里多一颗撤回来的键。 */
   unplan?: { label: string; onPick: () => void };
@@ -30,12 +32,12 @@ export default function ActionDialog({
         <div className="detail-info">
           <dl className="rows">
             <div>
+              <dt>类别</dt>
+              <dd>动作</dd>
+            </div>
+            <div>
               <dt>来源</dt>
-              <dd>
-                {action.sources.length === 0
-                  ? "固有"
-                  : action.sources.map(actionSourceWithCapLabel).join("、")}
-              </dd>
+              <dd>{actionSourceWithCapLabel(source)}</dd>
             </div>
             <div>
               <dt>说明</dt>

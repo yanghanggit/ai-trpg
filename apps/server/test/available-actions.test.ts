@@ -4,7 +4,7 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { createGame } from "../src/game/create-game";
-import { readActorActions } from "../src/game-ops/view";
+import { readActorActions, readActorView } from "../src/game-ops/view";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD } from "./test-world";
 
@@ -37,6 +37,15 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
       world: world as never,
     });
     return created.game.slug;
+  }
+
+  async function itemSeqOf(slug: string, actorName: string, itemName: string): Promise<number> {
+    const { view } = await readActorView(handle.db, slug, actorName);
+    const item = view.viewer.items.find((entry) => entry.name === itemName);
+    if (item === undefined) {
+      throw new Error(`${actorName} 身上没有 ${itemName}`);
+    }
+    return item.itemSeq;
   }
 
   it("固有动作来自内容声明：没有武器就没有挥击", async () => {
@@ -180,6 +189,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
         kind: "slot",
         slot: "weapon",
         slotLabel: "武器",
+        itemSeq: await itemSeqOf(slug, "提灯修士", "测试重锤"),
         item: "测试重锤",
         maxTargets: 2,
       },
@@ -194,6 +204,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
         kind: "slot",
         slot: "weapon",
         slotLabel: "武器",
+        itemSeq: await itemSeqOf(slug, "守烬人", "裂齿短刃"),
         item: "裂齿短刃",
         maxTargets: 1,
       },
@@ -248,7 +259,14 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
 
     const { actions } = await readActorActions(handle.db, slug);
     const use = actions.find((action) => action.kind === "use");
-    expect(use?.sources).toEqual([{ kind: "held", item: "测试骨哨", maxTargets: 1 }]);
+    expect(use?.sources).toEqual([
+      {
+        kind: "held",
+        itemSeq: await itemSeqOf(slug, "守烬人", "测试骨哨"),
+        item: "测试骨哨",
+        maxTargets: 1,
+      },
+    ]);
     // 用哪件道具写在来源里，候选只剩「指向谁」——不再重复一遍道具名。
     expect(use).not.toHaveProperty("items");
     // 短刃只提供挥击，没有横扫。
@@ -257,6 +275,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
         kind: "slot",
         slot: "weapon",
         slotLabel: "武器",
+        itemSeq: await itemSeqOf(slug, "守烬人", "裂齿短刃"),
         item: "裂齿短刃",
         maxTargets: 1,
       },
@@ -299,7 +318,12 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
 
     const { actions } = await readActorActions(handle.db, slug);
     expect(actions.find((action) => action.kind === "fit")?.sources).toEqual([
-      { kind: "held", item: "测试钥匙", maxTargets: 1 },
+      {
+        kind: "held",
+        itemSeq: await itemSeqOf(slug, "守烬人", "测试钥匙"),
+        item: "测试钥匙",
+        maxTargets: 1,
+      },
     ]);
 
     // 没有带 fit 道具的角色不会获得这个动作。
@@ -368,12 +392,15 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
     };
     const slug = await newGame("动作清单·多来源", world);
     const { actions } = await readActorActions(handle.db, slug);
+    const bladeSeq = await itemSeqOf(slug, "守烬人", "裂齿短刃");
+    const ringSeq = await itemSeqOf(slug, "守烬人", "骨戒");
     const strike = actions.find((action) => action.kind === "strike");
     expect(strike?.sources).toEqual([
       {
         kind: "slot",
         slot: "weapon",
         slotLabel: "武器",
+        itemSeq: bladeSeq,
         item: "裂齿短刃",
         maxTargets: 2,
       },
@@ -381,6 +408,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
         kind: "slot",
         slot: "accessory",
         slotLabel: "饰品",
+        itemSeq: ringSeq,
         item: "骨戒",
         maxTargets: 3,
       },
@@ -391,6 +419,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
         kind: "slot",
         slot: "weapon",
         slotLabel: "武器",
+        itemSeq: bladeSeq,
         item: "裂齿短刃",
         maxTargets: 2,
       },
@@ -398,6 +427,7 @@ describe.skipIf(!testDatabaseUrl)("可用动作", () => {
         kind: "slot",
         slot: "accessory",
         slotLabel: "饰品",
+        itemSeq: ringSeq,
         item: "骨戒",
         maxTargets: 3,
       },

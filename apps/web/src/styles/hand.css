@@ -290,6 +290,18 @@
   -webkit-line-clamp: 3;
 }
 
+/* 动作卡上的来源与上限：固有或哪件道具借出、该来源一次最多几个。 */
+.card__source {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: calc(11px * var(--card-zoom));
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 /* 卡上的读数：这一身此刻给的东西，跟着名字留在卡面上，不必点开才看得见。 */
 .card--worn .card__reads {
   color: var(--muted);

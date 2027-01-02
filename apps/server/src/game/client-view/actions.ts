@@ -16,14 +16,21 @@ import { stageItemNames, stageSceneryChoices } from "../stage-state/zones";
  * 来源由 `ActionGrant` 列表汇总而来，一个 kind 可以有多条来源；动作本身
  * 仍由 `actorTurnContext.allowed` 派生，与提示词、工具表同源。
  *
- * 引用一律是观察者的称呼（`targets` / `stages`），不给 id、不给真名：这是观看者投影的一部分，
- * 不是控制面读数。
+ * 目标与舞台引用一律是观察者的称呼（`targets` / `stages`），不给 id、不给真名；
+ * 来源带观看者自身道具的 `itemSeq`，供客户端区分同一动作的多个来源实例。
  */
 export type ViewerActionSource =
   | { kind: "innate" }
   /** 槽位携带：哪一件、在哪个槽；`slotLabel` 是槽位自己的名字（武器 / 护甲 / 饰品）。 */
-  | { kind: "slot"; slot: EquipmentSlot; slotLabel: string; item: string; maxTargets: number }
-  | { kind: "held"; item: string; maxTargets: number };
+  | {
+      kind: "slot";
+      slot: EquipmentSlot;
+      slotLabel: string;
+      itemSeq: number;
+      item: string;
+      maxTargets: number;
+    }
+  | { kind: "held"; itemSeq: number; item: string; maxTargets: number };
 
 export type ViewerAction = {
   kind: ActionKind;
@@ -77,11 +84,17 @@ function sourcesOf(
         kind: "slot",
         slot: grant.slot,
         slotLabel: EQUIPMENT_SLOT_LABELS[grant.slot],
+        itemSeq: grant.itemSeq,
         item: grant.itemName,
         maxTargets: grant.maxTargets,
       });
     } else if (grant.carrier === "held") {
-      sources.push({ kind: "held", item: grant.itemName, maxTargets: grant.maxTargets });
+      sources.push({
+        kind: "held",
+        itemSeq: grant.itemSeq,
+        item: grant.itemName,
+        maxTargets: grant.maxTargets,
+      });
     }
   }
   // 引擎授予的 `wait` 等没有角色声明也没有道具来源：按固有展示。

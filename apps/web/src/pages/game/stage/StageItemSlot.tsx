@@ -2,6 +2,7 @@ import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { StageContainerKind } from "../../../features/games/stageContainer";
 import type { GameView } from "../../../features/games/useGameView";
 import type { DraftPickup } from "../../../features/turns/turnDraft";
+import { ActionCardFace } from "../deck/ActionCard";
 import type { ActionCard } from "../deck/card";
 import { useTapOrDrag } from "../deck/useTapOrDrag";
 
@@ -123,8 +124,14 @@ function CoverCard({
       onPointerDown={(event) => tap.press(event, listeners)}
       onPointerMove={tap.move}
     >
-      <span className="card__kind">动作</span>
-      <span className="card__title">{card?.action.name ?? "拾取"}</span>
+      {card === null ? (
+        <>
+          <span className="card__kind">动作</span>
+          <span className="card__title">拾取</span>
+        </>
+      ) : (
+        <ActionCardFace action={card.action} source={card.source} />
+      )}
     </button>
   );
 }

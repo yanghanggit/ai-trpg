@@ -50,7 +50,7 @@ it("点手牌里的说话：只读详情，没有输入框", () => {
   if (hand === null) {
     throw new Error("找不到手牌带");
   }
-  fireEvent.click(within(hand as HTMLElement).getByRole("button", { name: "动作 说话" }));
+  fireEvent.click(within(hand as HTMLElement).getByRole("button", { name: "动作 说话 · 固有" }));
 
   const detail = screen.getByRole("dialog", { name: "说话" });
   expect(within(detail).getByText(/对目标公开说话/)).toBeInTheDocument();
@@ -110,7 +110,9 @@ it("落到桌上之后手牌里那张就不在了：撤回才回来", () => {
     throw new Error("找不到手牌带");
   }
   // 这一套 fixture 只有一张说话牌：它已经落到桌上，手牌里就不该再有。
-  expect(within(hand as HTMLElement).queryByRole("button", { name: "动作 说话" })).toBeNull();
+  expect(
+    within(hand as HTMLElement).queryByRole("button", { name: "动作 说话 · 固有" }),
+  ).toBeNull();
 });
 
 it("还没有草稿：画布上不摆这张牌，手牌里那张还在", () => {
@@ -122,6 +124,6 @@ it("还没有草稿：画布上不摆这张牌，手牌里那张还在", () => {
     throw new Error("找不到手牌带");
   }
   expect(
-    within(hand as HTMLElement).getByRole("button", { name: "动作 说话" }),
+    within(hand as HTMLElement).getByRole("button", { name: "动作 说话 · 固有" }),
   ).toBeInTheDocument();
 });

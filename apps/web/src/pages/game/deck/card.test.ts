@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { requireActions } from "../../../mock/fixtures/actions";
 import { gameViewFixtures } from "../../../test/gameViews";
 import {
+  actionCardOf,
+  actionSourceKey,
   actionSourceLabel,
   actionSourcesLabel,
   actionSourceWithCapLabel,
@@ -62,10 +64,10 @@ describe("动作牌", () => {
     const ids = cardsOf([], actions).actions.map((card) => card.id);
     // 移动是拖角色卡、空过是圆键、穿脱是拖手牌：这四个不占一个牌位。
     for (const kind of ["move", "wait", "equip", "unequip"]) {
-      expect(ids).not.toContain(`action:${kind}`);
+      expect(ids.some((id) => id.startsWith(`action:${kind}:`))).toBe(false);
     }
-    expect(ids).toContain("action:say");
-    expect(ids).toContain("action:pickup");
+    expect(ids).toContain("action:say:innate");
+    expect(ids).toContain("action:pickup:innate");
     expect(ids).toHaveLength(actions.length - 4);
   });
 
@@ -86,19 +88,65 @@ describe("动作牌", () => {
   });
 
   it("动作穿不上：落到身上一律作废", () => {
-    const say = cardsOf([], actions).byId.get("action:say");
+    const say = cardsOf([], actions).byId.get("action:say:innate");
     if (say === undefined) {
       throw new Error("清单里没有 say");
     }
     expect(wearableSlotOf(say)).toBeUndefined();
   });
 
-  it("卡面读短名，说明留给详情", () => {
-    const say = cardsOf([], actions).byId.get("action:say");
+  it("卡面读短名与来源，说明留给详情", () => {
+    const say = cardsOf([], actions).byId.get("action:say:innate");
     if (say === undefined) {
       throw new Error("清单里没有 say");
     }
-    expect(cardLabel(say)).toBe("动作 说话");
+    expect(cardLabel(say)).toBe("动作 说话 · 固有");
+  });
+
+  it("同一动作的每个来源各占一张牌，牌 id 带来源", () => {
+    const strike = actions.find((action) => action.kind === "strike");
+    if (strike === undefined) {
+      throw new Error("fixture 里没有挥击");
+    }
+    const dual = {
+      ...strike,
+      sources: [
+        {
+          kind: "slot" as const,
+          slot: "weapon" as const,
+          slotLabel: "武器",
+          itemSeq: 5,
+          item: "短刀",
+          maxTargets: 1,
+        },
+        {
+          kind: "slot" as const,
+          slot: "accessory" as const,
+          slotLabel: "饰品",
+          itemSeq: 6,
+          item: "骨戒",
+          maxTargets: 3,
+        },
+      ],
+      maxTargets: 3,
+    };
+    const cards = cardsOf([], [dual]).actions;
+    expect(cards.map((card) => card.id)).toEqual([
+      "action:strike:slot:weapon:5",
+      "action:strike:slot:accessory:6",
+    ]);
+    expect(cards.map((card) => actionSourceKey(card.source))).toEqual([
+      "slot:weapon:5",
+      "slot:accessory:6",
+    ]);
+    expect(cards.map((card) => cardLabel(card))).toEqual([
+      "动作 挥击 · 武器 · 短刀",
+      "动作 挥击 · 饰品 · 骨戒（一次最多 3 个）",
+    ]);
+    expect(actionCardOf([dual], "strike", "slot:accessory:6")?.source).toEqual(dual.sources[1]);
+    expect(actionCardOf([dual], "strike", "slot:weapon:9")).toBeNull();
+    // 单一来源仍然只有一张牌。
+    expect(cardsOf([], [strike]).actions).toHaveLength(1);
   });
 
   it("卡面与详情读同一句来源", () => {
@@ -112,13 +160,27 @@ describe("动作牌", () => {
     }
     expect(actionSourceLabel(source)).toBe("武器 · 短刀");
     expect(actionSourceLabel({ kind: "innate" })).toBe("固有");
-    expect(actionSourceLabel({ kind: "held", item: "旧骨哨", maxTargets: 1 })).toBe(
+    expect(actionSourceLabel({ kind: "held", itemSeq: 2, item: "旧骨哨", maxTargets: 1 })).toBe(
       "随身 · 旧骨哨",
     );
     expect(
       actionSourcesLabel([
-        { kind: "slot", slot: "weapon", slotLabel: "武器", item: "短刀", maxTargets: 1 },
-        { kind: "slot", slot: "accessory", slotLabel: "饰品", item: "骨戒", maxTargets: 3 },
+        {
+          kind: "slot",
+          slot: "weapon",
+          slotLabel: "武器",
+          itemSeq: 5,
+          item: "短刀",
+          maxTargets: 1,
+        },
+        {
+          kind: "slot",
+          slot: "accessory",
+          slotLabel: "饰品",
+          itemSeq: 6,
+          item: "骨戒",
+          maxTargets: 3,
+        },
       ]),
     ).toBe("武器 · 短刀、饰品 · 骨戒");
     expect(
@@ -126,6 +188,7 @@ describe("动作牌", () => {
         kind: "slot",
         slot: "accessory",
         slotLabel: "饰品",
+        itemSeq: 6,
         item: "骨戒",
         maxTargets: 3,
       }),

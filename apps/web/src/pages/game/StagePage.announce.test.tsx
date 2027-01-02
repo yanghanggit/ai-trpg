@@ -21,7 +21,7 @@ describe("StagePage：手牌里的宣告", () => {
     if (hand === null) {
       throw new Error("找不到手牌带");
     }
-    return within(hand as HTMLElement).getByRole("button", { name: "动作 宣告" });
+    return within(hand as HTMLElement).getByRole("button", { name: "动作 宣告 · 固有" });
   }
 
   function renderPage() {

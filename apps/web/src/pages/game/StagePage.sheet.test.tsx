@@ -345,22 +345,24 @@ describe("StagePage：动作做成手牌", () => {
     renderGame("active", { actions: requireActions("dark-fantasy:broken-bridge-inn", "active") });
 
     const say = handCard(/^动作 说话/);
-    expect(say).toHaveAttribute("data-hand-card", "action:say");
-    // 牌面只有名字：说明与来源都不占牌位。
+    expect(say).toHaveAttribute("data-hand-card", "action:say:innate");
+    // 牌面写类别、名字与来源；说明留给详情。
     expect(say).not.toHaveTextContent("对目标公开说话，舞台内所有角色都会听见");
-    expect(say).not.toHaveTextContent("固有");
+    expect(say).toHaveTextContent("固有");
     // 四个已有别的表达的动作不做牌。
     for (const kind of ["move", "wait", "equip", "unequip"]) {
-      expect(document.querySelector(`[data-hand-card="action:${kind}"]`)).toBeNull();
+      expect(document.querySelector(`[data-hand-card^="action:${kind}:"]`)).toBeNull();
     }
-    expect(handCard(/^动作 挥击/)).not.toHaveTextContent("武器 · 短刀");
+    expect(handCard(/^动作 挥击/)).toHaveTextContent("武器 · 短刀");
 
     fireEvent.click(say);
     const detail = screen.getByRole("dialog", { name: "说话" });
     expect(detail).toHaveClass("action-detail");
     expect(detail.closest("dialog")).toBeNull();
-    // 说明与来源都挪到详情里；立绘位留着。
+    // 说明留在详情里，来源牌面与详情都写；立绘位留着。
     expect(detail).toHaveTextContent("对目标公开说话，舞台内所有角色都会听见");
+    expect(detail).toHaveTextContent("类别");
+    expect(detail).toHaveTextContent("动作");
     expect(detail).toHaveTextContent("固有");
     expect(detail.querySelector(".detail-art")).not.toBeNull();
     // 候选一律不摆。

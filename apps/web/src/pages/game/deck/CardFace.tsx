@@ -14,7 +14,7 @@ export function CardFace({ card }: { card: Card }) {
     case "item":
       return <ItemCardFace item={card.item} />;
     case "action":
-      return <ActionCardFace action={card.action} />;
+      return <ActionCardFace action={card.action} source={card.source} />;
     case "effect":
       return <EffectCardFace effect={card.effect} />;
     default:

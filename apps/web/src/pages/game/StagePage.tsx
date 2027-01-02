@@ -1,11 +1,9 @@
-import type { PlayerAction } from "@ai-trpg/api-client/orchestration";
 import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildEventContext } from "../../features/events/eventContext";
 import { useEventQueue } from "../../features/events/useEventQueue";
 import { selfLabelOf } from "../../features/games/actorName";
-import type { ViewerAction } from "../../features/games/useAvailableActions";
 import type { GameMessage } from "../../features/games/useGameMessages";
 import type { GameView } from "../../features/games/useGameView";
 import { type StageTrueNameOf, trueNamesIn } from "../../features/games/useStageRoster";
@@ -22,7 +20,7 @@ import {
 import { describePlan } from "../../features/turns/turnPlan";
 import type { StageActor } from "./actors/actorLabel";
 import { wornSlotsOf } from "./deck/CardFoot";
-import { actionCard, cardsOf } from "./deck/card";
+import { actionCardOf, cardsOf, INNATE_SOURCE_KEY } from "./deck/card";
 import HandRow from "./deck/HandRow";
 import { useDeck } from "./deck/useDeck";
 import { useRevealCard } from "./deck/useRevealCard";
@@ -49,12 +47,6 @@ import type { StagePageProps } from "./stagePageProps";
 
 type Item = GameView["viewer"]["items"][number];
 type Gate = GameView["stage"]["gates"][number];
-
-/** 清单里那一张动作牌的面：这张牌已经在桌上，所以不从手牌里找。 */
-function actionCardOf(actions: readonly ViewerAction[] | undefined, kind: PlayerAction["kind"]) {
-  const action = actions?.find((entry) => entry.kind === kind);
-  return action === undefined ? null : actionCard(action);
-}
 
 /**
  * 换装后自动弹泡泡：目前关着，机制在（`useAppearanceBubble` + `StageBubbles`）。
@@ -186,7 +178,7 @@ export default function StagePage({
   const announceAt = announced === null ? null : stageLayout.announce;
   const emanateAt = emanated === null ? null : stageLayout.emanate;
   /** 清单里没有 pickup 时不摆这张牌，也就写不出这条计划。它在桌上，所以从清单取面。 */
-  const pickupCard = actionCardOf(actions, "pickup");
+  const pickupCard = actionCardOf(actions, "pickup", INNATE_SOURCE_KEY);
   /**
    * 换装的门：轮不到我、这一回合已定了要走、正在提交、内容没声明，都不许动穿戴。
    * 不是自己的回合时这一屏一律只读，那也不是错误，所以只写在提示上，不弹红字。

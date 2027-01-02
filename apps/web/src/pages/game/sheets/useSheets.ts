@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ViewerAction } from "../../../features/games/useAvailableActions";
 import type { GameView } from "../../../features/games/useGameView";
 import type { DialogueKind } from "../../../features/turns/turnDraft";
-import { type Card, unhandledCard } from "../deck/card";
+import { actionSourceKey, type Card, unhandledCard } from "../deck/card";
 import type { MapNode } from "../map/mapView";
 import type { MenuChoice } from "./MenuDialog";
 
@@ -45,8 +45,8 @@ export type Sheet =
     }
   // NPC 那一份角色面板：卡片点开，内容只到投影为止（没有换装）。
   | { kind: "npc"; actorId: string }
-  // 一个动作：按 `kind` 重读，不留快照。动作牌只在手牌上，所以只有同层详情。
-  | { kind: "action"; actionKind: ViewerAction["kind"]; cardId?: string }
+  // 一个动作来源实例：按 `actionKind` 与来源 key 重读，不留快照。
+  | { kind: "action"; actionKind: ViewerAction["kind"]; sourceKey: string; cardId?: string }
   // 一条状态效果：按 `key` 重读；`cardId` 只是「刚才点开的是哪张牌」，不参与寻址。
   | { kind: "effect"; key: string; cardId?: string }
   // 写桌上那一句：只有桌上那张牌开这一层（手牌上那张是只读详情）。
@@ -75,7 +75,12 @@ export function sheetOfCard(card: Card, from: "hand" | "deck"): Sheet {
     case "item":
       return { kind: "item", name: card.item.name, from, cardId: card.id };
     case "action":
-      return { kind: "action", actionKind: card.action.kind, cardId: card.id };
+      return {
+        kind: "action",
+        actionKind: card.action.kind,
+        sourceKey: actionSourceKey(card.source),
+        cardId: card.id,
+      };
     case "effect":
       return { kind: "effect", key: card.effect.key, cardId: card.id };
     default:

@@ -98,17 +98,18 @@ function actionsAt(stageLabels: string[], targets: readonly ActionTarget[]): Vie
   ];
 }
 
-/** 武器槽上有东西时多出来的一行：借出它的那件写在 `source` 上。 */
+/** 武器槽上有东西时多出来的一行：借出它的那件写在 `sources` 上。 */
 function withStrike(
   actions: ViewerAction[],
   item: string,
+  itemSeq: number,
   targets: readonly ActionTarget[],
 ): ViewerAction[] {
   const strike: ViewerAction = {
     kind: "strike",
     name: "挥击",
     summary: "用提供挥击的装备攻击同舞台目标",
-    sources: [{ kind: "slot", slot: "weapon", slotLabel: "武器", item, maxTargets: 1 }],
+    sources: [{ kind: "slot", slot: "weapon", slotLabel: "武器", itemSeq, item, maxTargets: 1 }],
     maxTargets: 1,
     targets: [...targets],
   };
@@ -156,27 +157,35 @@ const bellGraveyardBare = actionsAt(["地窖", "焚尸房", "铁闸门"], bellGr
 /** 伊莱那三处：卡面上的人只有未命名展示。 */
 const crowTarget = [unnamed(2)];
 const crowGraveyard = withSceneryTargets(
-  withStrike(actionsAt([], crowTarget), "拾骨钩", crowTarget),
+  withStrike(actionsAt([], crowTarget), "拾骨钩", 1, crowTarget),
   [
     { itemSeq: 91, label: "塔门" },
     { itemSeq: 92, label: "锁石" },
   ],
-  { useSource: "旧骨哨", fitSource: "塔门钥匙" },
+  {
+    useSource: { name: "旧骨哨", itemSeq: 2 },
+    fitSource: { name: "塔门钥匙", itemSeq: 5 },
+  },
 );
-const crowWatchtower = withSceneryTargets(withStrike(actionsAt(["鸦葬岗"], []), "拾骨钩", []), [], {
-  fitSource: "塔门钥匙",
-});
-const crowCellar = withSceneryTargets(
-  withStrike(actionsAt(["鸦葬岗"], crowTarget), "拾骨钩", crowTarget),
+const crowWatchtower = withSceneryTargets(
+  withStrike(actionsAt(["鸦葬岗"], []), "拾骨钩", 1, []),
   [],
-  { fitSource: "窖钉" },
+  { fitSource: { name: "塔门钥匙", itemSeq: 5 } },
+);
+const crowCellar = withSceneryTargets(
+  withStrike(actionsAt(["鸦葬岗"], crowTarget), "拾骨钩", 1, crowTarget),
+  [],
+  { fitSource: { name: "窖钉", itemSeq: 4 } },
 );
 
 /** use / fit 的目标候选：布景列道具序号与展示名。 */
 function withSceneryTargets(
   actions: ViewerAction[],
   sceneryItems: { itemSeq: number; label: string }[],
-  options: { useSource?: string; fitSource?: string } = {},
+  options: {
+    useSource?: { name: string; itemSeq: number };
+    fitSource?: { name: string; itemSeq: number };
+  } = {},
 ): ViewerAction[] {
   const list = [...actions];
   if (options.useSource !== undefined) {
@@ -184,7 +193,14 @@ function withSceneryTargets(
       kind: "use",
       name: "使用",
       summary: "使用一件自己带着的道具，作用于一个角色、当前舞台或布景",
-      sources: [{ kind: "held", item: options.useSource, maxTargets: 1 }],
+      sources: [
+        {
+          kind: "held",
+          itemSeq: options.useSource.itemSeq,
+          item: options.useSource.name,
+          maxTargets: 1,
+        },
+      ],
       maxTargets: 1,
       targets: [],
       ...(sceneryItems.length === 0 ? {} : { sceneryItems }),
@@ -195,7 +211,14 @@ function withSceneryTargets(
       kind: "fit",
       name: "对上",
       summary: "用随身携带的道具匹配舞台内道具",
-      sources: [{ kind: "held", item: options.fitSource, maxTargets: 1 }],
+      sources: [
+        {
+          kind: "held",
+          itemSeq: options.fitSource.itemSeq,
+          item: options.fitSource.name,
+          maxTargets: 1,
+        },
+      ],
       maxTargets: 1,
       ...(sceneryItems.length === 0 ? {} : { sceneryItems }),
     });
@@ -215,22 +238,22 @@ function withoutStrike(actions: ViewerAction[]): ViewerAction[] {
 /** 按剧本与状态分：状态不同的地方，能用的东西也不同。 */
 export const gameActions: Record<string, Record<string, ViewerAction[]>> = {
   "dark-fantasy:broken-bridge-inn": {
-    active: withStrike(innHearth, "短刀", inHearth),
-    ready: withStrike(innHearth, "短刀", inHearth),
-    changed: withStrike(innHearth, "短刀", inHearth),
-    packed: withStrike(innHearth, "短刀", inHearth),
+    active: withStrike(innHearth, "短刀", 5, inHearth),
+    ready: withStrike(innHearth, "短刀", 5, inHearth),
+    changed: withStrike(innHearth, "短刀", 5, inHearth),
+    packed: withStrike(innHearth, "短刀", 5, inHearth),
     // 记名字不改能力，也不改引用：重名时目标仍用签名序号区分。
-    named: withStrike(innHearth, "短刀", inHearth),
-    sameName: withStrike(innHearth, "短刀", inHearth),
+    named: withStrike(innHearth, "短刀", 5, inHearth),
+    sameName: withStrike(innHearth, "短刀", 5, inHearth),
     // 多车道只改顺位：人还在炉厅，能用的东西不变。
-    lanes: withStrike(innHearth, "短刀", inHearth),
-    kitchen: withStrike(innKitchen, "短刀", []),
-    yard: withStrike(innYard, "短刀", []),
+    lanes: withStrike(innHearth, "短刀", 5, inHearth),
+    kitchen: withStrike(innKitchen, "短刀", 5, []),
+    yard: withStrike(innYard, "短刀", 5, []),
   },
   "dark-fantasy:bell-monastery": {
     // 棺钉还在包里；穿上之后才借得出挥击。
-    coffin: withStrike(bellCoffinBare, "撬弯的棺钉", []),
-    graveyard: withStrike(bellGraveyardBare, "撬弯的棺钉", bellGraveyardTargets),
+    coffin: withStrike(bellCoffinBare, "撬弯的棺钉", 3, []),
+    graveyard: withStrike(bellGraveyardBare, "撬弯的棺钉", 3, bellGraveyardTargets),
   },
   "dark-fantasy:crow-grave": {
     graveyard: crowGraveyard,

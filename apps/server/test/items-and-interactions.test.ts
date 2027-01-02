@@ -2314,6 +2314,8 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
       .at(-1);
     expect(strikeMessage?.content).toContain("使用骨戒");
     expect(strikeMessage?.content).not.toContain("使用裂齿短刃");
+    // 伤害读所选骨戒的数值，而不是裂齿短刃。
+    expect(strikeMessage?.content).toContain("造成8点伤害");
   });
 
   it("rejects cleave beyond the selected item's maxTargets and accepts the larger source", async () => {

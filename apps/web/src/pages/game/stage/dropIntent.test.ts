@@ -35,29 +35,38 @@ const wearable = itemCard(wearableItem);
 const plain = itemCard(plainItem);
 
 /** 一张落在哪儿都不算拾取的牌：它只测落点，不管意图。 */
-const pickup = actionCard({
-  kind: "pickup",
-  name: "拾取",
-  summary: "拾起舞台道具",
-  sources: [{ kind: "innate" }],
-  maxTargets: 1,
-});
+const pickup = actionCard(
+  {
+    kind: "pickup",
+    name: "拾取",
+    summary: "拾起舞台道具",
+    sources: [{ kind: "innate" }],
+    maxTargets: 1,
+  },
+  { kind: "innate" },
+);
 /** 宣告牌：唯一的落点是画布底面。 */
-const announce = actionCard({
-  kind: "announce",
-  name: "宣告",
-  summary: "不指定目标地公开说话",
-  sources: [{ kind: "innate" }],
-  maxTargets: 1,
-});
+const announce = actionCard(
+  {
+    kind: "announce",
+    name: "宣告",
+    summary: "不指定目标地公开说话",
+    sources: [{ kind: "innate" }],
+    maxTargets: 1,
+  },
+  { kind: "innate" },
+);
 /** 说话牌：唯一的落点是一张在场卡。 */
-const say = actionCard({
-  kind: "say",
-  name: "说话",
-  summary: "对目标公开说话",
-  sources: [{ kind: "innate" }],
-  maxTargets: 1,
-});
+const say = actionCard(
+  {
+    kind: "say",
+    name: "说话",
+    summary: "对目标公开说话",
+    sources: [{ kind: "innate" }],
+    maxTargets: 1,
+  },
+  { kind: "innate" },
+);
 /** 指针底下那张在场卡：`signatureSeq` 是可提交的目标序号。 */
 const told = { signatureSeq: 2 };
 

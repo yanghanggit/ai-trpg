@@ -16,8 +16,15 @@ type Slot = NonNullable<Item["wearableSlot"]>;
 /** `id` 用名字：道具名按定义唯一，同一作用域同 `key` 只有一行（见 `docs/items.md`）。 */
 export type ItemCard = { type: "item"; id: string; item: Item };
 
-/** `id` 带前缀，与道具名分开：同一个动作在一份清单里只有一条。 */
-export type ActionCard = { type: "action"; id: string; action: ViewerAction };
+export type ActionSource = ViewerAction["sources"][number];
+
+/** `id` 带前缀与来源：同一动作的每个来源各占一张牌。 */
+export type ActionCard = {
+  type: "action";
+  id: string;
+  action: ViewerAction;
+  source: ActionSource;
+};
 
 /** `id` 带前缀，与道具名和动作 id 分开：同一条状态效果只有一张牌。 */
 export type EffectCard = { type: "effect"; id: string; effect: ViewerStatusEffect };
@@ -28,8 +35,54 @@ export function itemCard(item: Item): ItemCard {
   return { type: "item", id: item.name, item };
 }
 
-export function actionCard(action: ViewerAction): ActionCard {
-  return { type: "action", id: `action:${action.kind}`, action };
+/** 固有来源的固定 key；道具来源由序号与槽位决定。 */
+export const INNATE_SOURCE_KEY = "innate";
+
+export function actionSourceKey(source: ActionSource): string {
+  switch (source.kind) {
+    case "innate":
+      return INNATE_SOURCE_KEY;
+    case "slot":
+      return `slot:${source.slot}:${source.itemSeq}`;
+    case "held":
+      return `held:${source.itemSeq}`;
+  }
+}
+
+/** 来源列表为空时按固有处理；其余按清单顺序展开。 */
+export function actionSourcesOf(action: ViewerAction): readonly ActionSource[] {
+  return action.sources.length === 0 ? [{ kind: "innate" }] : action.sources;
+}
+
+export function actionSourceOf(action: ViewerAction, sourceKey: string): ActionSource | undefined {
+  return actionSourcesOf(action).find((source) => actionSourceKey(source) === sourceKey);
+}
+
+export function actionCard(action: ViewerAction, source: ActionSource): ActionCard {
+  return {
+    type: "action",
+    id: `action:${action.kind}:${actionSourceKey(source)}`,
+    action,
+    source,
+  };
+}
+
+export function actionCardsOf(action: ViewerAction): ActionCard[] {
+  return actionSourcesOf(action).map((source) => actionCard(action, source));
+}
+
+/** 清单里某一个来源实例的牌；找不到就是 `null`。 */
+export function actionCardOf(
+  actions: readonly ViewerAction[] | undefined,
+  kind: ViewerAction["kind"],
+  sourceKey: string,
+): ActionCard | null {
+  const action = actions?.find((entry) => entry.kind === kind);
+  if (action === undefined) {
+    return null;
+  }
+  const source = actionSourceOf(action, sourceKey);
+  return source === undefined ? null : actionCard(action, source);
 }
 
 export function effectCard(effect: ViewerStatusEffect): EffectCard {
@@ -68,7 +121,9 @@ export function cardsOf(
   effects: readonly ViewerStatusEffect[] = [],
 ): Cards {
   const itemCards = items.filter((item) => item.wornSlot === undefined).map(itemCard);
-  const actionCards = actions.filter((action) => !UX_ACTION_KINDS.has(action.kind)).map(actionCard);
+  const actionCards = actions
+    .filter((action) => !UX_ACTION_KINDS.has(action.kind))
+    .flatMap((action) => actionCardsOf(action));
   const effectCards = sortedStatusEffects(effects).map(effectCard);
   const byId = new Map<string, Card>(itemCards.map((card) => [card.id, card]));
   for (const card of actionCards) {
@@ -93,7 +148,7 @@ export function cardLabel(card: Card): string {
     case "item":
       return `${card.item.kindLabel} ${card.item.name}`;
     case "action":
-      return `动作 ${card.action.name}`;
+      return `动作 ${card.action.name} · ${actionSourceWithCapLabel(card.source)}`;
     case "effect":
       return `状态效果 ${card.effect.name}`;
     default:
@@ -102,7 +157,7 @@ export function cardLabel(card: Card): string {
 }
 
 /** 动作的单条来源，卡面、详情与「当前可用动作」共用一句。 */
-export function actionSourceLabel(source: ViewerAction["sources"][number]): string {
+export function actionSourceLabel(source: ActionSource): string {
   switch (source.kind) {
     case "innate":
       return "固有";
@@ -114,13 +169,13 @@ export function actionSourceLabel(source: ViewerAction["sources"][number]): stri
   }
 }
 
-/** 多来源并排写一句；没有来源时（旧数据）退回固有。 */
-export function actionSourcesLabel(sources: ViewerAction["sources"]): string {
+/** 多来源并排写一句；来源为空时写固有。 */
+export function actionSourcesLabel(sources: readonly ActionSource[]): string {
   return sources.length === 0 ? "固有" : sources.map(actionSourceLabel).join("、");
 }
 
 /** 来源标签带上该来源自己的上限；上限不分来源时只在多目标动作上出现。 */
-export function actionSourceWithCapLabel(source: ViewerAction["sources"][number]): string {
+export function actionSourceWithCapLabel(source: ActionSource): string {
   const label = actionSourceLabel(source);
   return source.kind !== "innate" && source.maxTargets > 1
     ? `${label}（一次最多 ${source.maxTargets} 个）`

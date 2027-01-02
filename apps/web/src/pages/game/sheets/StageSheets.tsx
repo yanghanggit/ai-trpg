@@ -9,7 +9,7 @@ import type { DraftDialogue, DraftPickup } from "../../../features/turns/turnDra
 import { actorLabel } from "../actors/actorLabel";
 import NpcActorDetail from "../actors/NpcActorDetail";
 import SelfActorDetail from "../actors/SelfActorDetail";
-import type { Card } from "../deck/card";
+import { actionSourceOf, type Card } from "../deck/card";
 import DeckDialog from "../deck/DeckDialog";
 import type { useDeck } from "../deck/useDeck";
 import ExitPanel from "../map/ExitPanel";
@@ -177,7 +177,8 @@ export default function StageSheets({
       }
       case "action": {
         const action = actions?.find((entry) => entry.kind === opened.actionKind);
-        if (action === undefined) {
+        const source = action === undefined ? undefined : actionSourceOf(action, opened.sourceKey);
+        if (action === undefined || source === undefined) {
           return null;
         }
         // 拾取这一格只有一条：写着就多一颗撤回的键，标签写清撤的是哪一件。
@@ -191,7 +192,7 @@ export default function StageSheets({
                 },
               }
             : undefined;
-        return <ActionDialog action={action} onClose={onClose} unplan={unplan} />;
+        return <ActionDialog action={action} source={source} onClose={onClose} unplan={unplan} />;
       }
       case "announce": {
         return (

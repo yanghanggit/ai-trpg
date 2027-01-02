@@ -104,7 +104,7 @@ describe("StagePage：拾取做成叠放", () => {
     renderPickup({ planned: null });
 
     const pickup = handCard(/^动作 拾取/);
-    expect(pickup).toHaveAttribute("data-hand-card", "action:pickup");
+    expect(pickup).toHaveAttribute("data-hand-card", "action:pickup:innate");
 
     fireEvent.click(screen.getByRole("button", { name: "打开牌库" }));
     const deck = screen.getByRole("dialog", { name: "牌库" });

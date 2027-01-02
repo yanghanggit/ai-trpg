@@ -276,11 +276,13 @@ export const viewerActionSchema = z
           kind: z.literal("slot"),
           slot: z.enum(EQUIPMENT_SLOTS),
           slotLabel: z.string(),
+          itemSeq: z.number().int().positive(),
           item: z.string(),
           maxTargets: z.number(),
         }),
         z.object({
           kind: z.literal("held"),
+          itemSeq: z.number().int().positive(),
           item: z.string(),
           maxTargets: z.number(),
         }),
