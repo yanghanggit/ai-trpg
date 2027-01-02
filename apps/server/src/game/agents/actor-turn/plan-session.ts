@@ -1,10 +1,10 @@
+import { TURN_LIMITS } from "../../actions/actor/turn-limits";
 import {
   ACTION_CLASS_LABELS,
   actionClassOf,
   isDialogueKind,
   turnActionViolation,
 } from "../../actions/catalog";
-import { TURN_LIMITS } from "../../actions/turn-limits";
 import { GameError } from "../../errors";
 import type { ActionClass, ActorAction } from "../../kernel/actor-action";
 import type { ActorPlan, IdentityBinding, RouteFailure, RouteQuery } from "../../kernel/plan/actor";

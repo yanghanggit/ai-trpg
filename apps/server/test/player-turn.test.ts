@@ -3,7 +3,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { TURN_LIMITS } from "../src/game/actions/turn-limits";
+import { TURN_LIMITS } from "../src/game/actions/actor/turn-limits";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import { MEMORY_KINDS } from "../src/game/memory/kinds";

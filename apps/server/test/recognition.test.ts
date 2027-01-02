@@ -6,9 +6,9 @@ import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
 import { stages } from "../src/db/schema";
-import { parseAnnounce } from "../src/game/actions/announce";
-import { parseSay } from "../src/game/actions/say";
-import { parseWhisper } from "../src/game/actions/whisper";
+import { parseAnnounce } from "../src/game/actions/actor/announce";
+import { parseSay } from "../src/game/actions/actor/say";
+import { parseWhisper } from "../src/game/actions/actor/whisper";
 import { applyActorPlan } from "../src/game/actor-plan";
 import {
   buildActorLookStageTool,

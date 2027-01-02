@@ -9,7 +9,7 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
-import { actionSpec } from "../src/game/actions/registry";
+import { actionSpec } from "../src/game/actions/actor/registry";
 import { applyActorPlan } from "../src/game/actor-plan";
 import { findActorByName } from "../src/game/actor-state/locate";
 import { createGame } from "../src/game/create-game";

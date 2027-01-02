@@ -94,7 +94,7 @@ describe("审查取文范围", () => {
     relative(serverRoot, join(repoRoot, file)).split(sep).join("/");
 
   it("动作工具的说明与拒因、状态文本投影在范围内，引擎内部文案不在", () => {
-    expect(isRegisteredPromptFile("src/game/actions/say.ts")).toBe(true);
+    expect(isRegisteredPromptFile("src/game/actions/actor/say.ts")).toBe(true);
     expect(isRegisteredPromptFile("src/game/memory/prompts.ts")).toBe(true);
     expect(isRegisteredPromptFile("src/game/route-recall/describe.ts")).toBe(true);
     expect(isRegisteredPromptFile("src/game/persistence/appearances.ts")).toBe(false);
@@ -125,7 +125,7 @@ describe("审查取文范围", () => {
       .filter((snippet) => isRegisteredPromptFile(serverPathOf(snippet.file)))
       .map((snippet) => snippet.file);
 
-    expect(kept).toContain("apps/server/src/game/actions/say.ts");
+    expect(kept).toContain("apps/server/src/game/actions/actor/say.ts");
     expect(kept).toContain("apps/server/src/game/agents/actor-turn/tools.ts");
     expect(kept).not.toContain("apps/server/src/game/persistence/appearances.ts");
     expect(kept).not.toContain("apps/server/src/game/actor-plan/index.ts");

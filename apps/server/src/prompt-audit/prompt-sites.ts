@@ -334,8 +334,8 @@ export const PROMPT_INJECTIONS: readonly PromptInjection[] = [
 ];
 
 /**
- * 动作工具的说明与拒因：不在 `agents/<站点>/tools.ts` 里，与玩家入口共用 `actions/*`
- * 的 `build*Tool`。按目录登记，新增动作不必回来改表。
+ * 动作工具的说明与拒因：不在 `agents/<站点>/tools.ts` 里，按阶段归 `actions/{actor,stage,world}/*`
+ * 的 `build*Tool`。按目录递归登记，新增动作不必回来改表。
  */
 export const PROMPT_TOOL_MODULE_DIRS = ["src/game/actions/"] as const;
 

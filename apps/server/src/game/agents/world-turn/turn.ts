@@ -3,7 +3,7 @@ import type { Database } from "../../../db/pool";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { createTurnTrace, type TraceContext, traceEvent } from "../../../var-files/trace";
-import { actionsInPhase } from "../../actions/catalog";
+import { buildNotifyStageTool, parseNotifyStage } from "../../actions/world/notify-stage";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import { parseStageSeq, stageSeqOf } from "../../kernel/addressing/refs";
@@ -20,15 +20,10 @@ import { DEFAULT_WORLD_MAX_ITERATIONS } from "../loop-defaults";
 import { iterationProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop/turn";
 import { applyWorldPlan, validateWorldPlan } from "./arbitrate";
+import { worldTurnContext } from "./context";
 import { createWorldPlanSession } from "./plan-session";
 import { buildWorldTurnInput } from "./prompt";
-import {
-  buildFinishWorldTurnTool,
-  buildNotifyStageTool,
-  buildWorldLookStageTool,
-  describeStageForWorld,
-  parseNotifyStage,
-} from "./tools";
+import { buildFinishWorldTurnTool, buildWorldLookStageTool, describeStageForWorld } from "./tools";
 
 export type WorldTurnOptions = {
   maxIterations?: number;
@@ -82,15 +77,16 @@ export async function buildWorldTurnPlan(
     state.world.stages.map((stage) => stageSeqOf(stage.seq)),
   );
   const finishWorldTurnTool = buildFinishWorldTurnTool();
+  const context = worldTurnContext(state);
   const session = createWorldPlanSession();
-  const canNotify = actionsInPhase(state.world.actions, "world-turn").includes("notify_stage");
+  const canNotify = context.allowed.includes("notify_stage");
 
   const maxIterations = options.maxIterations ?? DEFAULT_WORLD_MAX_ITERATIONS;
   const loop = await runTurnLoop(
     {
       site: "world-turn",
       name: state.world.name,
-      inputMessage: buildWorldTurnInput(state, maxIterations),
+      inputMessage: buildWorldTurnInput(context, maxIterations),
       messages: memory.messages,
       tools: [lookStageTool, ...(canNotify ? [notifyStageTool] : []), finishWorldTurnTool],
       handlers: {

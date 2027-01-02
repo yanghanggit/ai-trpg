@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildCleaveTool, parseCleave } from "../src/game/actions/actor/cleave";
+import { buildFitTool, parseFit } from "../src/game/actions/actor/fit";
+import { buildStrikeTool, parseStrike } from "../src/game/actions/actor/strike";
 import {
   AFFIX_TRIGGER_RULES,
   triggerAlwaysHits,
@@ -14,11 +17,8 @@ import {
   actionsInPhase,
   carriedActionsForKind,
   EVENT_ACTION_KINDS,
+  STAGE_ACTION_KINDS,
 } from "../src/game/actions/catalog";
-import { buildCleaveTool, parseCleave } from "../src/game/actions/cleave";
-import { buildFitTool, parseFit } from "../src/game/actions/fit";
-import { buildStrikeTool, parseStrike } from "../src/game/actions/strike";
-import { STAGE_ACTION_KINDS } from "../src/game/agents/stage-turn/context";
 import { itemChoiceOf } from "../src/game/item-state/choice";
 import { toItemState } from "../src/game/item-state/project";
 import {

@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { TURN_LIMITS } from "../src/game/actions/turn-limits";
+import { TURN_LIMITS } from "../src/game/actions/actor/turn-limits";
 import { DEVELOPER_USER } from "../src/identity";
 import { TEST_WORLD, worldWithDefaultPlayerActor } from "./test-world";
 import "../src/db/env";

@@ -5,16 +5,17 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
+import { buildNotifyStageTool } from "../src/game/actions/world/notify-stage";
 import {
   DEFAULT_STAGE_MAX_ITERATIONS,
   DEFAULT_WORLD_MAX_ITERATIONS,
 } from "../src/game/agents/loop-defaults";
 import { runStageTurn } from "../src/game/agents/stage-turn/turn";
 import { applyWorldPlan } from "../src/game/agents/world-turn/arbitrate";
+import { worldTurnContext } from "../src/game/agents/world-turn/context";
 import { buildWorldTurnInput } from "../src/game/agents/world-turn/prompt";
 import {
   buildFinishWorldTurnTool,
-  buildNotifyStageTool,
   buildWorldLookStageTool,
   describeStageForWorld,
 } from "../src/game/agents/world-turn/tools";
@@ -125,7 +126,7 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     const notifyStage = notifyStageTool.function.name;
     const finishTurn = buildFinishWorldTurnTool().function.name;
 
-    const prompt = buildWorldTurnInput(state);
+    const prompt = buildWorldTurnInput(worldTurnContext(state));
     for (const name of [lookStage, notifyStage, finishTurn]) {
       expect(prompt).toContain(name);
     }
@@ -144,10 +145,12 @@ describe.skipIf(!testDatabaseUrl)("world agent", () => {
     expect(describeStageForWorld(state, stageSeqOf(999))).toContain("舞台序号 999");
 
     // 能力闸门：世界没有这个动作时，工具表里没有它，提示词里也不能有。
-    const cannotNotify = buildWorldTurnInput({
-      ...state,
-      world: { ...state.world, actions: state.world.actions.filter((a) => a !== "notify_stage") },
-    });
+    const cannotNotify = buildWorldTurnInput(
+      worldTurnContext({
+        ...state,
+        world: { ...state.world, actions: state.world.actions.filter((a) => a !== "notify_stage") },
+      }),
+    );
     expect(cannotNotify).not.toContain(notifyStage);
     expect(cannotNotify).toContain("本世界不能向舞台下发通知");
   });

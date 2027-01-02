@@ -4,10 +4,13 @@ import "../src/db/env";
 import { type DatabaseHandle, openDatabase } from "../src/db/connect";
 import { resetDomainData, seedDevData } from "../src/db/maintenance";
 import { runMigrations } from "../src/db/migrate";
+import {
+  buildUpdateZoneTool,
+  describeZoneEntries,
+  parseUpdateZone,
+} from "../src/game/actions/stage/update-zone";
 import { applyStagePlan } from "../src/game/agents/stage-turn/arbitrate";
-import { buildUpdateZoneTool, parseUpdateZone } from "../src/game/agents/stage-turn/tools";
 import { runStageTurn } from "../src/game/agents/stage-turn/turn";
-import { describeZoneEntries } from "../src/game/agents/stage-turn/zones";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
 import type { GameState } from "../src/game/kernel/game-state";

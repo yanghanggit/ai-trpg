@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { ACTOR_ACTIONS } from "../src/game/actions/actor/registry";
+import { TURN_LIMITS } from "../src/game/actions/actor/turn-limits";
 import { ACTION_KINDS, actionClassOf } from "../src/game/actions/catalog";
-import { ACTOR_ACTIONS } from "../src/game/actions/registry";
-import { TURN_LIMITS } from "../src/game/actions/turn-limits";
 import { canonicalizeActorPlan, normalizeActorPlan } from "../src/game/actor-plan/normalize";
 import {
   createPlanSession,

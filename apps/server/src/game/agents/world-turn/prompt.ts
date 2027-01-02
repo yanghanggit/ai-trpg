@@ -1,9 +1,9 @@
-import { actionsInPhase } from "../../actions/catalog";
-import type { GameStateSlice } from "../../kernel/game-state";
+import { WORLD_ACTION_TOOL_NAMES } from "../../actions/tool-names";
 import { renderTurnClock } from "../../kernel/turn-clock";
 import { isAlive } from "../../lookup";
 import { DEFAULT_WORLD_MAX_ITERATIONS } from "../loop-defaults";
-import { WORLD_TOOL_NAMES } from "./tool-names";
+import type { WorldTurnContext } from "./context";
+import { WORLD_TURN_TOOL_NAMES } from "./tool-names";
 
 /**
  * world 本回合的全局观察与裁决规则。
@@ -12,13 +12,14 @@ import { WORLD_TOOL_NAMES } from "./tool-names";
  * 工具名一律从名字表里取，改名字不会在提示词里留下旧词。
  */
 export function buildWorldTurnInput(
-  state: GameStateSlice,
+  context: WorldTurnContext,
   maxIterations: number = DEFAULT_WORLD_MAX_ITERATIONS,
 ): string {
-  const lookStage = WORLD_TOOL_NAMES.lookStage;
-  const notifyStage = WORLD_TOOL_NAMES.notifyStage;
-  const finishTurn = WORLD_TOOL_NAMES.finishTurn;
-  const canNotify = actionsInPhase(state.world.actions, "world-turn").includes("notify_stage");
+  const { state, allowed } = context;
+  const lookStage = WORLD_TURN_TOOL_NAMES.lookStage;
+  const notifyStage = WORLD_ACTION_TOOL_NAMES.notify_stage;
+  const finishTurn = WORLD_TURN_TOOL_NAMES.finishTurn;
+  const canNotify = allowed.includes("notify_stage");
   const stageLines = state.world.stages
     .map((stage) => {
       const actors =

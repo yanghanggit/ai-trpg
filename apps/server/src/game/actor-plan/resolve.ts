@@ -1,6 +1,6 @@
+import { actionSpec, type ResolveContext } from "../actions/actor/registry";
+import type { ResolvedAction } from "../actions/actor/types";
 import { allowedActionKinds, assertActionAllowed } from "../actions/availability";
-import { actionSpec, type ResolveContext } from "../actions/registry";
-import type { ResolvedAction } from "../actions/types";
 import { GameError } from "../errors";
 import type { SignatureSeq } from "../kernel/addressing/refs";
 import type { ActorPlan } from "../kernel/plan/actor";

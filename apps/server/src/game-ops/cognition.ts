@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Database } from "../db/pool";
 import { actors, games, stages, worlds } from "../db/schema";
-import { TURN_LIMITS } from "../game/actions/turn-limits";
+import { TURN_LIMITS } from "../game/actions/actor/turn-limits";
 import { findActorByRef, findActorBySignatureSeq, stageOfActor } from "../game/actor-state/locate";
 import { GameError } from "../game/errors";
 import { getGameStateSlice } from "../game/game-state";

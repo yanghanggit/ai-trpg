@@ -1,9 +1,9 @@
+import type { GateWrite } from "../../actions/stage/update-gate";
+import type { ZoneWrite } from "../../actions/stage/update-zone";
 import { GameError } from "../../errors";
 import type { StageSeq } from "../../kernel/addressing/refs";
 import type { StagePlan } from "../../kernel/plan/stage";
 import type { StageAction } from "../../kernel/stage-action";
-import type { GateWrite } from "./gates";
-import type { ZoneWrite } from "./zones";
 
 /**
  * stage 本回合计划的本子：写进去就算数。

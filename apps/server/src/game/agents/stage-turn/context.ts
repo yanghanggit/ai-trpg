@@ -9,16 +9,6 @@ import { isAlive } from "../../lookup";
 import type { GatePassage } from "../../stage-state/gates";
 import { adjacentStageNames, sealedStages } from "../../stage-state/neighbors";
 
-/** 仲裁动作的固定顺序：工具列表按它排，内容里声明的先后不影响模型看到的顺序。 */
-export const STAGE_ACTION_KINDS = [
-  "submit_environment",
-  "add_status_effect",
-  "notify_world",
-  "open_passage",
-  "update_zone",
-  "update_gate",
-] as const satisfies readonly StageActionKind[];
-
 /**
  * 一个 stage 回合里「本舞台此刻能做什么、看得见什么」的派生结果。
  *
@@ -28,7 +18,7 @@ export type StageTurnContext = {
   stage: StageState;
   /** 读出这一刻的回合时刻：与 actor / world 共用同一只表。 */
   turnClock: number;
-  /** 本舞台的仲裁能力清单（内容层声明）。 */
+  /** 本舞台声明且属于 stage 回合的仲裁动作清单。 */
   allowed: readonly StageActionKind[];
   /** 可去的相邻舞台名。 */
   moves: string[];

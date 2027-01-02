@@ -12,14 +12,14 @@ const GAME_DIR = fileURLToPath(new URL("../src/game", import.meta.url));
  * 新增状态时，要么在这里登记它的唯一写者，要么先想清楚为什么它需要多个写者。
  */
 const STATE_WRITERS: readonly { name: string; allowed: readonly string[] }[] = [
-  { name: "setStageEnvironment", allowed: ["agents/stage-turn/effects.ts"] },
-  { name: "setStageZones", allowed: ["agents/stage-turn/effects.ts"] },
-  { name: "setStageGates", allowed: ["agents/stage-turn/effects.ts"] },
+  { name: "setStageEnvironment", allowed: ["actions/stage/submit-environment.ts"] },
+  { name: "setStageZones", allowed: ["actions/stage/update-zone.ts"] },
+  { name: "setStageGates", allowed: ["actions/stage/update-gate.ts"] },
   {
     name: "recordAppearance",
     allowed: ["agents/appearance/record.ts", "create-game/actors.ts"],
   },
-  { name: "openPassage", allowed: ["agents/stage-turn/effects.ts"] },
+  { name: "openPassage", allowed: ["actions/stage/open-passage.ts"] },
   {
     // 生命周期只有一个发起者：运维关闭。转移点是 compare-and-set，重复关闭不覆盖第一次。
     name: "closeGameIfActive",

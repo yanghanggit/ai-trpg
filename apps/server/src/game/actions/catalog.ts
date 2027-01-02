@@ -11,14 +11,13 @@ import type {
 import type { ItemKind } from "../kernel/item-kinds";
 import type { WorldActionKind } from "../kernel/plan/world";
 import type { StageActionKind } from "../kernel/stage-action";
-import { TURN_LIMITS } from "./turn-limits";
+import { TURN_LIMITS } from "./actor/turn-limits";
 
 /**
  * 动作目录：种类清单、动作类别与名额、文案与隐匿规则、携带来源表。
  *
- * 归属游戏级动作能力目录 `game/actions/`；这里是静态表，具体动作实现与调度见同目录模块。
- * 当前只承载 actor 动作，stage / world 的动作仍在各自 agent 模块；事件动作（如 `drop`）
- * 只登记声明，不进回合计划与工具。
+ * 归属游戏级动作能力目录 `game/actions/`；这里是静态表，具体动作实现与调度见同目录各阶段子目录。
+ * 事件动作（如 `drop`）只登记声明，不进回合计划与工具。
  */
 
 /** 槽位携带：穿戴中的道具借给穿戴者，卸下即收回。 */
@@ -157,6 +156,19 @@ export const ACTION_KINDS = [
   "unequip",
 ] as const satisfies readonly ActionKind[];
 
+/** 舞台回合的全部动作 kind；顺序与工具表、提示词列举一致。 */
+export const STAGE_ACTION_KINDS = [
+  "submit_environment",
+  "add_status_effect",
+  "notify_world",
+  "open_passage",
+  "update_zone",
+  "update_gate",
+] as const satisfies readonly StageActionKind[];
+
+/** 世界回合的全部动作 kind。 */
+export const WORLD_ACTION_KINDS = ["notify_stage"] as const satisfies readonly WorldActionKind[];
+
 /**
  * 编译期穷尽检查：两个来源的并集必须正好覆盖全部动作，新增 kind 忘了归类就报错。
  *
@@ -219,6 +231,15 @@ export function actionsInPhase<T extends PhasedActionKind>(
   phase: ActionPhase,
 ): T[] {
   return kinds.filter((kind) => ACTION_PHASES[kind] === phase);
+}
+
+/** 该动作属于指定阶段，且实体已声明；用于单点能力判断。 */
+export function actionAllowedInPhase(
+  declared: readonly PhasedActionKind[],
+  kind: PhasedActionKind,
+  phase: ActionPhase,
+): boolean {
+  return ACTION_PHASES[kind] === phase && declared.includes(kind);
 }
 
 /** 会用到多目标上限的动作；上限本身属于道具，这里只声明谁读它。 */

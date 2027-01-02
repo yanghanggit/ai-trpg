@@ -1,3 +1,4 @@
+import { STAGE_ACTION_TOOL_NAMES } from "../../actions/tool-names";
 import type { GameStateSlice } from "../../kernel/game-state";
 import type { StageState } from "../../kernel/stage-state";
 import { renderTurnClock } from "../../kernel/turn-clock";
@@ -5,7 +6,7 @@ import { isAlive } from "../../lookup";
 import { describeStageGates } from "../../stage-state/gates";
 import { describeStageZones } from "../../stage-state/zones";
 import { type StageTurnContext, stageTurnContext } from "./context";
-import { STAGE_ACTION_TOOL_NAMES, STAGE_TOOL_NAMES } from "./tool-names";
+import { STAGE_TURN_TOOL_NAMES } from "./tool-names";
 
 /**
  * 舞台本回合的本舞台观察与仲裁规则；仲裁与探针共用。
@@ -29,7 +30,7 @@ export function renderStageTurnInput(context: StageTurnContext): string {
   const canUpdateZone = allowed.includes("update_zone");
   const hasZones = context.zoneKeys.length > 0;
   // 工具名只来自名字表：改名字不会在提示词里留下旧词。
-  const finishTurn = STAGE_TOOL_NAMES.finishTurn;
+  const finishTurn = STAGE_TURN_TOOL_NAMES.finishTurn;
   const zoneTool = STAGE_ACTION_TOOL_NAMES.update_zone;
   const gateTool = STAGE_ACTION_TOOL_NAMES.update_gate;
   const visibleActors = stage.actors.filter((actor) => !actor.concealed);

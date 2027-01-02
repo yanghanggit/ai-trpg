@@ -1,17 +1,17 @@
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../var-files/trace";
-import { actionsInPhase } from "../../actions/catalog";
+import { actionAllowedInPhase } from "../../actions/catalog";
+import { WORLD_ACTION_TOOL_NAMES } from "../../actions/tool-names";
+import { applyNotifyStage } from "../../actions/world/notify-stage";
 import { GameError } from "../../errors";
 import type { WorldPlan } from "../../kernel/plan/world";
 import { MEMORY_KINDS } from "../../memory/kinds";
 import { appendMemoryMessages, loadAgentMemory } from "../../memory/store";
-import { appendStageDirective } from "../../memory/world-channel";
 import { advanceTurnClock, bumpGameVersion, lockGameRow } from "../../persistence/games";
 import { consumeTurnPlanInTx } from "../../persistence/plans";
 import { listStagesOfWorld } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
 import { recordWorldTurn } from "../../round/turns";
-import { WORLD_TOOL_NAMES } from "./tool-names";
 
 type WorldApplyOutcome = { ok: boolean; rejection?: string };
 
@@ -49,7 +49,6 @@ async function runWorldPlanTransaction(
       throw new GameError("invalid_state", `world 缺少 memory: ${world.id}`);
     }
     const actions = plan?.actions ?? [];
-    const worldActions = actionsInPhase(world.actions, "world-turn");
 
     const reject = async (content: string, kind: string): Promise<WorldApplyOutcome> => {
       await appendMemoryMessages(tx, memory.row.id, [
@@ -81,9 +80,9 @@ async function runWorldPlanTransaction(
       await recordWorldTurn(tx, gameId, world.name);
       return { ok: true };
     }
-    if (!worldActions.includes("notify_stage")) {
+    if (!actionAllowedInPhase(world.actions, "notify_stage", "world-turn")) {
       return reject(
-        `world 没有 ${WORLD_TOOL_NAMES.notifyStage} 能力。`,
+        `world 没有 ${WORLD_ACTION_TOOL_NAMES.notify_stage} 能力。`,
         MEMORY_KINDS.actionRejected,
       );
     }
@@ -112,11 +111,12 @@ async function runWorldPlanTransaction(
       if (!stage) {
         throw new GameError("invalid_state", `world 找不到目标舞台（舞台序号 ${action.stageSeq}）`);
       }
-      await appendStageDirective(tx, gameId, stage.id, world.id, action.content, trace);
-      await traceEvent(trace, {
-        event: "applied",
-        actionKind: action.kind,
-        detail: { stageName: stage.name },
+      await applyNotifyStage(tx, {
+        gameId,
+        worldId: world.id,
+        stage,
+        action,
+        trace,
       });
     }
 

@@ -8,7 +8,7 @@ import {
   resolveEquipChangesFrom,
   resolveUnequipChangesFrom,
   type WearItem,
-} from "../game/actions/wear";
+} from "../game/actions/actor/wear";
 import { findActorByRef } from "../game/actor-state/locate";
 import { appearanceKey, styleHashOf } from "../game/agents/appearance/key";
 import {

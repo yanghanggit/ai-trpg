@@ -1,10 +1,30 @@
 import type { Database } from "../../../db/pool";
 import { type TraceContext, traceEvent } from "../../../var-files/trace";
-import { actionsInPhase } from "../../actions/catalog";
+import { actionAllowedInPhase } from "../../actions/catalog";
+import type {
+  StageStatusEffectChange,
+  StageStatusEffectState,
+} from "../../actions/stage/add-status-effect";
+import { applyStageAction } from "../../actions/stage/apply";
+import {
+  computeGateChange,
+  type GateEntry,
+  type GateWrite,
+  isGateWrite,
+} from "../../actions/stage/update-gate";
+import {
+  computeZoneChange,
+  isZoneWrite,
+  type ZoneChange,
+  type ZoneEntry,
+  type ZoneWrite,
+} from "../../actions/stage/update-zone";
+import { STAGE_ACTION_TOOL_NAMES } from "../../actions/tool-names";
 import { GameError } from "../../errors";
 import { assertStageFacingText } from "../../kernel/addressing/guard";
 import type { StageStatusEffectOutcome } from "../../kernel/game-state";
 import type { StagePlan } from "../../kernel/plan/stage";
+import type { StageActionKind } from "../../kernel/stage-action";
 import { toStatusEffect } from "../../kernel/status-effects";
 import { listActorNamesInWorld, listStageActorViews } from "../../lookup";
 import { MEMORY_KINDS } from "../../memory/kinds";
@@ -17,14 +37,6 @@ import { consumeTurnPlanInTx } from "../../persistence/plans";
 import { listStagesOfWorld, loadStageInWorldById } from "../../persistence/stages";
 import { loadWorldByGame } from "../../persistence/worlds";
 import { recordStageTurn } from "../../round/turns";
-import {
-  applyStageAction,
-  type StageStatusEffectChange,
-  type StageStatusEffectState,
-} from "./effects";
-import { computeGateChange, type GateEntry, type GateWrite, isGateWrite } from "./gates";
-import { STAGE_TOOL_NAMES } from "./tool-names";
-import { computeZoneChange, isZoneWrite, type ZoneEntry, type ZoneWrite } from "./zones";
 
 /**
  * environment / 区域 / 通路文本的写入守卫：角色名，以及「还没打通的舞台名」。
@@ -94,7 +106,8 @@ async function runStagePlanTransaction(
     const actorNames = (await listActorNamesInWorld(tx, world.id)).map((actor) => actor.name);
     const stagesOfWorld = await listStagesOfWorld(tx, world.id);
     const stageBySeq = new Map(stagesOfWorld.map((candidate) => [candidate.seq, candidate]));
-    const stageActions = actionsInPhase(stage.actions, "stage-turn");
+    const allowsStageAction = (kind: StageActionKind): boolean =>
+      actionAllowedInPhase(stage.actions, kind, "stage-turn");
 
     const reject = async (content: string, kind: string): Promise<StageApplyOutcome> => {
       await appendMemoryMessages(tx, memory.row.id, [
@@ -152,44 +165,37 @@ async function runStagePlanTransaction(
     if (passages.length > 1) {
       return reject("本回合最多打开一条通道。", MEMORY_KINDS.actionRejected);
     }
-    if (notifications.length > 0 && !stageActions.includes("notify_world")) {
+    if (notifications.length > 0 && !allowsStageAction("notify_world")) {
       return reject(
-        `通知被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.notifyWorld} 能力。`,
+        `通知被拒绝：本舞台没有 ${STAGE_ACTION_TOOL_NAMES.notify_world} 能力。`,
         MEMORY_KINDS.actionRejected,
       );
     }
-    if (passages.length > 0 && !stageActions.includes("open_passage")) {
+    if (passages.length > 0 && !allowsStageAction("open_passage")) {
       return reject(
-        `通道变更被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.openPassage} 能力。`,
+        `通道变更被拒绝：本舞台没有 ${STAGE_ACTION_TOOL_NAMES.open_passage} 能力。`,
         MEMORY_KINDS.actionRejected,
       );
     }
-    if (statusEffectWrites.length > 0 && !stageActions.includes("add_status_effect")) {
+    if (statusEffectWrites.length > 0 && !allowsStageAction("add_status_effect")) {
       return reject(
-        `施予被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.addStatusEffect} 能力。`,
+        `施予被拒绝：本舞台没有 ${STAGE_ACTION_TOOL_NAMES.add_status_effect} 能力。`,
         MEMORY_KINDS.actionRejected,
       );
     }
-    if (zoneWrites.length > 0 && !stageActions.includes("update_zone")) {
+    if (zoneWrites.length > 0 && !allowsStageAction("update_zone")) {
       return reject(
-        `区域更新被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.updateZone} 能力。`,
+        `区域更新被拒绝：本舞台没有 ${STAGE_ACTION_TOOL_NAMES.update_zone} 能力。`,
         MEMORY_KINDS.actionRejected,
       );
     }
-    if (gateWrites.length > 0 && !stageActions.includes("update_gate")) {
+    if (gateWrites.length > 0 && !allowsStageAction("update_gate")) {
       return reject(
-        `通路更新被拒绝：本舞台没有 ${STAGE_TOOL_NAMES.updateGate} 能力。`,
+        `通路更新被拒绝：本舞台没有 ${STAGE_ACTION_TOOL_NAMES.update_gate} 能力。`,
         MEMORY_KINDS.actionRejected,
       );
     }
-    const zoneChanges = new Map<
-      ZoneWrite,
-      {
-        zones: ZoneEntry[];
-        summary: string;
-        itemsByZone: ReadonlyMap<string, readonly string[]>;
-      }
-    >();
+    const zoneChanges = new Map<ZoneWrite, ZoneChange>();
     if (zoneWrites.length > 0) {
       let zoneEntries: ZoneEntry[] = stage.zones.map((zone) => ({
         id: zone.id,

@@ -1,27 +1,8 @@
-import type { StageActionKind } from "../../kernel/stage-action";
-
 /**
- * 舞台回合的工具名：五个仲裁动作 + 终结。
+ * stage 回合的非动作工具名：终结。
  *
- * 工具表、提示词、拒绝文案都从这里取。动作工具的键按 kind 排，好让「按能力出现」
- * 的那部分提示词按 kind 取名字。
+ * 动作工具名在 `actions/tool-names.ts`；提示词、工具表与拒绝文案共用各自那张表。
  */
-export const STAGE_TOOL_NAMES = {
-  submitEnvironment: "submit_environment",
-  addStatusEffect: "add_status_effect",
-  notifyWorld: "notify_world",
-  openPassage: "open_passage",
-  updateZone: "update_zone",
-  updateGate: "update_gate",
+export const STAGE_TURN_TOOL_NAMES = {
   finishTurn: "finish_stage_turn",
 } as const;
-
-/** kind → 工具名：动作工具的显示名与工具表同源。 */
-export const STAGE_ACTION_TOOL_NAMES = {
-  submit_environment: STAGE_TOOL_NAMES.submitEnvironment,
-  add_status_effect: STAGE_TOOL_NAMES.addStatusEffect,
-  notify_world: STAGE_TOOL_NAMES.notifyWorld,
-  open_passage: STAGE_TOOL_NAMES.openPassage,
-  update_zone: STAGE_TOOL_NAMES.updateZone,
-  update_gate: STAGE_TOOL_NAMES.updateGate,
-} as const satisfies Record<StageActionKind, string>;

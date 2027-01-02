@@ -1,5 +1,5 @@
 import type { TraceContext } from "../../var-files/trace";
-import type { ResolvedAction } from "../actions/types";
+import type { ResolvedAction } from "../actions/actor/types";
 import type { AffixFollowUp } from "../kernel/affixes";
 import type { DeathTrigger } from "../kernel/death";
 import type { TurnStepReporter } from "../kernel/game-state";

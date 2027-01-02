@@ -1,4 +1,5 @@
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
+import { TURN_LIMITS } from "../../actions/actor/turn-limits";
 import {
   ACTION_CLASS_LABELS,
   ACTION_SEGMENT_CLASSES,
@@ -8,7 +9,6 @@ import {
   isDialogueKind,
 } from "../../actions/catalog";
 import { ACTION_TOOL_NAMES } from "../../actions/tool-names";
-import { TURN_LIMITS } from "../../actions/turn-limits";
 import { visitedTeleportTargetsFor } from "../../actor-state/visit";
 import type { ActionKind, DialogueKind } from "../../kernel/actor-action";
 import { STATUS_EFFECT_LABEL } from "../../kernel/status-effects";

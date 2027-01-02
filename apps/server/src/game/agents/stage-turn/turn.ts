@@ -3,6 +3,8 @@ import type { Database } from "../../../db/pool";
 import type { ChatCompletionService } from "../../../llm/protocol";
 import type { Logger } from "../../../logging";
 import { createTurnTrace, type TraceContext, traceEvent } from "../../../var-files/trace";
+import { STAGE_ACTION_KINDS } from "../../actions/catalog";
+import { STAGE_ACTION_TOOLKITS } from "../../actions/stage/toolkit";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
 import type { StageTurnResult, TurnStepReporter } from "../../kernel/game-state";
@@ -20,10 +22,9 @@ import { DEFAULT_STAGE_MAX_ITERATIONS } from "../loop-defaults";
 import { iterationProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop/turn";
 import { applyStagePlan, validateStagePlan } from "./arbitrate";
-import { STAGE_ACTION_KINDS, stageTurnContext } from "./context";
+import { stageTurnContext } from "./context";
 import { createStagePlanSession } from "./plan-session";
 import { renderStageTurnInput } from "./prompt";
-import { STAGE_ACTION_TOOLKITS } from "./toolkit";
 import { buildFinishStageTurnTool } from "./tools";
 
 export type StageTurnOptions = {

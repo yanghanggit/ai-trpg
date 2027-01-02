@@ -10,6 +10,7 @@ import { renderActorTurnInput } from "../src/game/agents/actor-turn/prompt";
 import { applyStagePlan } from "../src/game/agents/stage-turn/arbitrate";
 import { buildStageTurnInput } from "../src/game/agents/stage-turn/prompt";
 import { applyWorldPlan } from "../src/game/agents/world-turn/arbitrate";
+import { worldTurnContext } from "../src/game/agents/world-turn/context";
 import { buildWorldTurnInput } from "../src/game/agents/world-turn/prompt";
 import { createGame } from "../src/game/create-game";
 import { getGameState } from "../src/game/game-state";
@@ -222,7 +223,7 @@ describe.skipIf(!testDatabaseUrl)("game clocks", () => {
     expect(actorInput).toContain("现在：第 0 刻");
     expect(actorInput).toContain("本回合落账后：第 1 刻");
     expect(buildStageTurnInput(state, stage)).toContain("现在：第 0 刻");
-    expect(buildWorldTurnInput(state)).toContain("现在：第 0 刻");
+    expect(buildWorldTurnInput(worldTurnContext(state))).toContain("现在：第 0 刻");
   });
 
   it("开局基线固定写第 0 刻，不跟着补写那一刻漂", async () => {

@@ -1,36 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { buildAnnounceTool, parseAnnounce } from "../src/game/actions/announce";
+import { buildAnnounceTool, parseAnnounce } from "../src/game/actions/actor/announce";
+import { buildBrawlTool, parseBrawl } from "../src/game/actions/actor/brawl";
+import { buildCallTool, parseCall } from "../src/game/actions/actor/call";
+import { buildCleaveTool, parseCleave } from "../src/game/actions/actor/cleave";
+import { buildEquipTool, parseEquip } from "../src/game/actions/actor/equip";
+import { buildExamineTool, parseExamine } from "../src/game/actions/actor/examine";
+import { buildGiveTool, parseGive } from "../src/game/actions/actor/give";
+import { buildLootTool, parseLoot } from "../src/game/actions/actor/loot";
+import { buildMoveTool, parseMove } from "../src/game/actions/actor/move";
+import { buildPickupTool, parsePickup } from "../src/game/actions/actor/pickup";
+import { buildSayTool, parseSay } from "../src/game/actions/actor/say";
+import { buildStealTool, parseSteal } from "../src/game/actions/actor/steal";
+import { buildStrikeTool, parseStrike } from "../src/game/actions/actor/strike";
+import { buildTeleportTool, parseTeleport } from "../src/game/actions/actor/teleport";
+import { buildUnequipTool, parseUnequip } from "../src/game/actions/actor/unequip";
+import { buildUseTool, parseUse } from "../src/game/actions/actor/use";
+import { buildWaitTool, parseWait } from "../src/game/actions/actor/wait";
+import { buildWhisperTool, parseWhisper } from "../src/game/actions/actor/whisper";
 import { assertActionAllowed } from "../src/game/actions/availability";
-import { buildBrawlTool, parseBrawl } from "../src/game/actions/brawl";
-import { buildCallTool, parseCall } from "../src/game/actions/call";
-import { buildCleaveTool, parseCleave } from "../src/game/actions/cleave";
-import { buildEquipTool, parseEquip } from "../src/game/actions/equip";
-import { buildExamineTool, parseExamine } from "../src/game/actions/examine";
-import { buildGiveTool, parseGive } from "../src/game/actions/give";
-import { buildLootTool, parseLoot } from "../src/game/actions/loot";
-import { buildMoveTool, parseMove } from "../src/game/actions/move";
-import { buildPickupTool, parsePickup } from "../src/game/actions/pickup";
-import { buildSayTool, parseSay } from "../src/game/actions/say";
-import { buildStealTool, parseSteal } from "../src/game/actions/steal";
-import { buildStrikeTool, parseStrike } from "../src/game/actions/strike";
-import { buildTeleportTool, parseTeleport } from "../src/game/actions/teleport";
-import { buildUnequipTool, parseUnequip } from "../src/game/actions/unequip";
-import { buildUseTool, parseUse } from "../src/game/actions/use";
-import { buildWaitTool, parseWait } from "../src/game/actions/wait";
-import { buildWhisperTool, parseWhisper } from "../src/game/actions/whisper";
+import {
+  buildAddStatusEffectTool,
+  parseAddStatusEffect,
+} from "../src/game/actions/stage/add-status-effect";
+import { buildOpenPassageTool, parseOpenPassage } from "../src/game/actions/stage/open-passage";
+import { buildNotifyStageTool, parseNotifyStage } from "../src/game/actions/world/notify-stage";
 import {
   describeSelf,
   describeSelfDetail,
   describeStats,
 } from "../src/game/agents/actor-turn/tools";
 import { formatForm } from "../src/game/agents/appearance/form";
-import {
-  buildAddStatusEffectTool,
-  buildOpenPassageTool,
-  parseAddStatusEffect,
-  parseOpenPassage,
-} from "../src/game/agents/stage-turn/tools";
-import { buildNotifyStageTool, parseNotifyStage } from "../src/game/agents/world-turn/tools";
 import {
   describeEquipment,
   describeItemDetailLine,

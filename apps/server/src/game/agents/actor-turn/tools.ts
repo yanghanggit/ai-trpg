@@ -5,7 +5,7 @@ import { ACTOR_TOOL_NAMES } from "./tool-names";
  *
  * 与 stage / world 的 `tools.ts` 同层：这里只管模型看得见的形状、就地校验，
  * 以及该工具把自己读到的东西渲染成什么文本。动作工具不在这里——它们与玩家入口
- * 共用，留在 `actions/*`；调度表在 `actions/registry.ts`，编排见 `./prompt.ts`。
+ * 共用，留在 `actions/actor/*`；调度表在 `actions/actor/registry.ts`，编排见 `./prompt.ts`。
  *
  * 零参的工具也写成 builder、不导出共享常量：工具形状按回合装配，参数里带本回合的
  * 可见范围。判据与代价见 `docs/agents.md` 的「工具构造」。
@@ -16,7 +16,7 @@ import type { GameplayRules } from "@ai-trpg/engine/rule-slots/gameplay-rules";
 import { STAT_LABELS } from "@ai-trpg/engine/stats";
 import type { ToolDefinition } from "../../../llm/types";
 import type { RagSearchResult } from "../../../rag/types";
-import { itemSeqListSchema } from "../../actions/item-targets";
+import { itemSeqListSchema } from "../../actions/actor/item-targets";
 import type { ActorWithStage } from "../../actor-state/locate";
 import { perceivedActorsFor } from "../../actor-state/perception";
 import { visitedStagesForActor } from "../../actor-state/visit";
