@@ -2,6 +2,7 @@ import { evaluateAffixPlugin } from "@ai-trpg/engine/affixes/engine";
 import type { AffixActorFacts, AffixPluginContext } from "@ai-trpg/engine/affixes/types";
 import { mitigateDamage } from "@ai-trpg/engine/rule-slots";
 import { type Stats, toStats } from "@ai-trpg/engine/stats";
+import { triggerAlwaysHits } from "../actions";
 import { GameError } from "../errors";
 import { renderAffixContent } from "../kernel/affix-content";
 import {
@@ -9,7 +10,6 @@ import {
   type AffixTriggerKind,
   observationTemplateAudience,
   staticAffixes,
-  triggerAlwaysHits,
 } from "../kernel/affixes";
 
 import type { RuleSnapshot } from "../values/rule-snapshot";

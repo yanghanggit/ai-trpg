@@ -83,6 +83,48 @@ describe("settleHit", () => {
     expect(outcome.rendered).toEqual(["[锋]造成 9 点伤害"]);
   });
 
+  it("命中由触发语义决定：武器动作恒命中，use 只在有伤害 op 时命中", () => {
+    const observe = {
+      kind: "observe" as const,
+      template: [{ ref: "source" as const }, { text: "留下痕迹。" }],
+    };
+    const strikeWithoutDamage = settleHit({
+      action: "strike",
+      initiator: snapshot("initiator", {}),
+      affected: snapshot("affected", {}),
+      item: item({ strike: [{ key: "mark", name: "标记", content: "划过", ops: [observe] }] }),
+      rules: resolveRuleSnapshot(),
+      ambush: false,
+    });
+    expect(strikeWithoutDamage.hit).toBe(true);
+    const observeUse = settleHit({
+      action: "use",
+      initiator: snapshot("initiator", {}),
+      item: item({ use: [{ key: "blow", name: "吹响", content: "哨声", ops: [observe] }] }),
+      rules: resolveRuleSnapshot(),
+      ambush: false,
+    });
+    expect(observeUse.hit).toBe(false);
+    const damagingUse = settleHit({
+      action: "use",
+      initiator: snapshot("initiator", { damage: 4 }),
+      affected: snapshot("affected", { block: 1 }),
+      item: item({
+        use: [
+          {
+            key: "thrust",
+            name: "刺击",
+            content: "造成伤害",
+            ops: [{ kind: "damage", plugin: "affix-actor-damage", version: 1, params: {} }],
+          },
+        ],
+      }),
+      rules: resolveRuleSnapshot(),
+      ambush: false,
+    });
+    expect(damagingUse.hit).toBe(true);
+  });
+
   it("尸体空转：没有伤害效果，但保留一次命中", () => {
     const outcome = settleHit({
       action: "strike",

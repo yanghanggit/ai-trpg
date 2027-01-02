@@ -1,5 +1,6 @@
 import type { ToolDefinition } from "../../llm/types";
 import type { TraceContext } from "../../var-files/trace";
+import { triggerDamageAllowedAt } from "../actions";
 import { GameError } from "../errors";
 import type { UseAction } from "../kernel/actor-action";
 import { type AddressLookup, actionRef } from "../kernel/addressing/projection";
@@ -10,7 +11,7 @@ import {
   type SignatureSeq,
   type StageSeq,
 } from "../kernel/addressing/refs";
-import { type AffixesByTriggerKind, hasAffixesFor, staticAffixes } from "../kernel/affixes";
+import { hasAffixesFor, hasDamageOp } from "../kernel/affixes";
 import type { ItemChoice } from "../kernel/item-state";
 import { resolveActorItemBySeq, resolveStageSceneryBySeq } from "../lookup";
 import { appendItemObservations } from "../observations/broadcast";
@@ -97,13 +98,6 @@ export function parseUse(args: Record<string, unknown>): UseAction {
   };
 }
 
-/** 静态词缀里是否有伤害 op；`use` 指向舞台时不成立。 */
-function hasDamageOp(item: { affixes: AffixesByTriggerKind }): boolean {
-  return staticAffixes(item, "use").some((affix) =>
-    (affix.ops ?? []).some((op) => op.kind === "damage"),
-  );
-}
-
 export async function resolveUse(
   executor: Executor,
   stage: ResolvedUse["stage"],
@@ -131,7 +125,7 @@ export async function resolveUse(
     if (action.targetItemSeq !== undefined) {
       targetScenery = await resolveStageSceneryBySeq(executor, stage.id, action.targetItemSeq);
     }
-    if (hasDamageOp(transferItem)) {
+    if (hasDamageOp(transferItem, "use") && !triggerDamageAllowedAt("use", "stage")) {
       throw new GameError("invalid_action", "伤害词缀需要角色目标，不能作用于舞台或布景");
     }
     targetsStage = true;

@@ -1,6 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ACTION_KINDS, allowedActionKinds, carriedActionsForKind } from "../src/game/actions";
+import {
+  ACTION_KINDS,
+  AFFIX_TRIGGER_RULES,
+  allowedActionKinds,
+  carriedActionsForKind,
+  triggerAlwaysHits,
+  triggerDamageAllowedAt,
+  triggerTargetsActor,
+} from "../src/game/actions";
 import { buildFitTool, parseFit } from "../src/game/actions/fit";
 import { itemChoiceOf } from "../src/game/item-state/choice";
 import { toItemState } from "../src/game/item-state/project";
@@ -14,7 +22,7 @@ import {
   heldItemActions,
   itemAffordances,
 } from "../src/game/item-state/slots";
-import { itemsWithTrigger } from "../src/game/kernel/affixes";
+import { AFFIX_TRIGGER_KINDS, itemsWithTrigger } from "../src/game/kernel/affixes";
 import { actorInnateActions } from "../src/game/world-definition/types";
 import { DEVELOPER_USER } from "../src/identity";
 import type { ChatCompletionService } from "../src/llm/protocol";
@@ -59,6 +67,21 @@ describe("action sources", () => {
     // 固有动作没有隐藏默认值；`wait` 由引擎无条件授予，与声明无关。
     expect(actorInnateActions({ actions: [] })).toEqual([]);
     expect(allowedActionKinds([])).toEqual(["wait"]);
+  });
+
+  it("触发语义表覆盖全部触发，且字段与实际判定一致", () => {
+    expect(Object.keys(AFFIX_TRIGGER_RULES).sort()).toEqual([...AFFIX_TRIGGER_KINDS].sort());
+    expect(triggerTargetsActor("strike")).toBe(true);
+    expect(triggerTargetsActor("use")).toBe(true);
+    expect(triggerTargetsActor("fit")).toBe(false);
+    expect(triggerAlwaysHits("strike")).toBe(true);
+    expect(triggerAlwaysHits("cleave")).toBe(true);
+    expect(triggerAlwaysHits("use")).toBe(false);
+    expect(triggerAlwaysHits("fit")).toBe(false);
+    // 伤害只落在角色：use 不能借舞台避开，fit 本来就指不到角色。
+    expect(triggerDamageAllowedAt("use", "actor")).toBe(true);
+    expect(triggerDamageAllowedAt("use", "stage")).toBe(false);
+    expect(triggerDamageAllowedAt("fit", "actor")).toBe(false);
   });
 
   it("事件动作只作声明，不进回合可用动作与工具", () => {

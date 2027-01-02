@@ -92,34 +92,6 @@ export type AffixFollowUp = {
   staticResult?: AffixStaticResult;
 };
 
-/** 一次触发指向什么：`actor` 才吃命中，`scenery` 只落在布景道具上。 */
-export type AffixTargetKind = "actor" | "stage" | "scenery";
-
-/**
- * 每个触发的形状：能指向哪些目标、没有伤害 op 时是否也出一次命中。
- *
- * 派发端与内容校验都读这张表，不按触发名写分支：新增触发只补一行。
- */
-export const AFFIX_TRIGGER_RULES = {
-  strike: { targets: ["actor"], alwaysHits: true },
-  cleave: { targets: ["actor"], alwaysHits: true },
-  use: { targets: ["actor", "stage", "scenery"], alwaysHits: false },
-  fit: { targets: ["scenery"], alwaysHits: false },
-} as const satisfies Record<
-  AffixTriggerKind,
-  { targets: readonly AffixTargetKind[]; alwaysHits: boolean }
->;
-
-/** 这个触发能否指向角色：决定它能不能声明伤害 op。 */
-export function triggerTargetsActor(trigger: AffixTriggerKind): boolean {
-  return (AFFIX_TRIGGER_RULES[trigger].targets as readonly AffixTargetKind[]).includes("actor");
-}
-
-/** 这个触发没有伤害 op 时是否也出一次命中。 */
-export function triggerAlwaysHits(trigger: AffixTriggerKind): boolean {
-  return AFFIX_TRIGGER_RULES[trigger].alwaysHits;
-}
-
 /** 省略 `mode` 等于 static；物化时统一成显式值，避免等价判定被 `undefined` 干扰。 */
 export function affixMode(affix: Affix): AffixMode {
   return affix.mode ?? "static";
@@ -181,4 +153,17 @@ export function staticAffixes(
   trigger: AffixTriggerKind,
 ): readonly Affix[] {
   return affixesFor(item, trigger).filter((affix) => affixMode(affix) === "static");
+}
+
+/** 这条词缀是否声明了伤害 op。 */
+export function affixHasDamageOp(affix: Affix): boolean {
+  return (affix.ops ?? []).some((op) => op.kind === "damage");
+}
+
+/** 这个触发的静态词缀是否声明了伤害 op。 */
+export function hasDamageOp(
+  item: { affixes: AffixesByTriggerKind },
+  trigger: AffixTriggerKind,
+): boolean {
+  return staticAffixes(item, trigger).some(affixHasDamageOp);
 }

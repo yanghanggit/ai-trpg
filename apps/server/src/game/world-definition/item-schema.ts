@@ -7,13 +7,15 @@ import {
   isSlotActionKind,
   MULTI_TARGET_ACTION_KINDS,
   SLOT_ACTION_KINDS,
+  triggerDamageAllowedAt,
+  triggerTargetsActor,
 } from "../actions";
 import type { ActionKind } from "../kernel/actor-action";
 import {
   AFFIX_TRIGGER_KINDS,
   type AffixesByTriggerKind,
   type AffixStatRef,
-  triggerTargetsActor,
+  affixHasDamageOp,
 } from "../kernel/affixes";
 import { entityTextError } from "../kernel/entity-text";
 import { ITEM_KINDS, isStackableKind } from "../kernel/item-kinds";
@@ -217,16 +219,16 @@ const itemObjectSchema = z
     }
     // 指不到角色的触发：不能声明伤害（没有角色目标），观察模板也不能只写给目标。
     for (const trigger of AFFIX_TRIGGER_KINDS) {
-      if (triggerTargetsActor(trigger)) {
-        continue;
-      }
       const triggerAffixes = item.affixes?.[trigger] ?? [];
-      if (triggerAffixes.some((affix) => (affix.ops ?? []).some((op) => op.kind === "damage"))) {
+      if (triggerAffixes.some(affixHasDamageOp) && !triggerDamageAllowedAt(trigger, "actor")) {
         ctx.addIssue({
           code: "custom",
           message: `affixes.${trigger} 只能声明 observe：它指不到角色，没有伤害目标`,
           path: ["affixes", trigger],
         });
+      }
+      if (triggerTargetsActor(trigger)) {
+        continue;
       }
       triggerAffixes.forEach((affix, affixIndex) => {
         (affix.ops ?? []).forEach((op, opIndex) => {

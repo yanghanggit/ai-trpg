@@ -2625,6 +2625,22 @@ describe.skipIf(!testDatabaseUrl)("items and interactions", () => {
     );
   });
 
+  it("rejects use of a damaging affix on the current stage or scenery", async () => {
+    const created = await createGameWithoutActorControls(handle.db, {
+      username: DEVELOPER_USER.username,
+      name: "伤害词缀目标校验测试局",
+      world: WEAPON_WORLD,
+    });
+    await takeActorControl(handle.db, created.game.slug, "守烬人");
+    await expect(
+      playerTurn(handle.db, created.game.slug, "守烬人", {
+        kind: "use",
+        item: await actorItemSeq(handle.db, created.game.slug, "守烬人", "裂齿短刃"),
+        stage: "灰烬门廊",
+      }),
+    ).rejects.toThrow("伤害词缀需要角色目标，不能作用于舞台或布景");
+  });
+
   it("records where an item was used on a stage without completing the game", async () => {
     const created = await createGameWithoutActorControls(handle.db, {
       username: DEVELOPER_USER.username,

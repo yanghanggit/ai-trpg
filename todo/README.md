@@ -6,4 +6,3 @@
 | ----------------------------------------------- | --------------- |
 | [伪装与变身](appearance-disguise.md) | 切换写外观、切回重推、身份事件 |
 | [立绘存储与访问](portrait-storage.md) | A–F 六阶段、四个待定决策 |
-| [词缀触发的动作语义](affix-trigger-semantics.md) | 收敛 `AFFIX_TRIGGER_RULES`：去装饰字段、与运行时授权同源 |
