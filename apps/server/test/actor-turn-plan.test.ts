@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ACTION_KINDS, actionClassOf } from "../src/game/actions";
 import { ACTOR_ACTIONS } from "../src/game/actions/registry";
 import { TURN_LIMITS } from "../src/game/actions/turn-limits";
-import { normalizeActorPlan } from "../src/game/actor-plan/normalize";
+import { canonicalizeActorPlan, normalizeActorPlan } from "../src/game/actor-plan/normalize";
 import {
   createPlanSession,
   describePlanProgress,
@@ -199,5 +199,39 @@ describe("actor plan ordering", () => {
       ],
     });
     expect(normalized.actions.map((action) => action.kind)).toEqual(["say", "announce", "wait"]);
+  });
+});
+
+describe("canonicalizeActorPlan", () => {
+  it("已定稿的计划再定型一次：计划与附注都不变", () => {
+    const first = canonicalizeActorPlan(
+      { actions: [wait(), say("你好。")] },
+      { loopSuccess: true },
+    );
+    expect(first.plan?.actions.map((action) => action.kind)).toEqual(["say", "wait"]);
+    expect(first.orderNote).toBeDefined();
+
+    const second = canonicalizeActorPlan(first.plan, {
+      loopSuccess: true,
+      ...(first.waitFallbackNote === undefined ? {} : { waitFallbackNote: first.waitFallbackNote }),
+    });
+    expect(second.plan).toEqual(first.plan);
+    expect(second.waitFallbackNote).toEqual(first.waitFallbackNote);
+    // 顺序已经归一，不再重算顺序附注；原来的附注由调用方带着走。
+    expect(second.orderNote).toBeUndefined();
+  });
+
+  it("空计划兜底成 wait 后再定型：不重复算附注", () => {
+    const first = canonicalizeActorPlan(null, { loopSuccess: false });
+    expect(first.plan).toEqual({ actions: [{ kind: "wait" }] });
+    expect(first.waitFallbackNote).toBeDefined();
+
+    const second = canonicalizeActorPlan(first.plan, {
+      loopSuccess: false,
+      ...(first.waitFallbackNote === undefined ? {} : { waitFallbackNote: first.waitFallbackNote }),
+    });
+    expect(second.plan).toEqual(first.plan);
+    expect(second.waitFallbackNote).toEqual(first.waitFallbackNote);
+    expect(second.orderNote).toBeUndefined();
   });
 });

@@ -24,7 +24,12 @@ import { isAlive } from "../../lookup";
 import type { KnowledgeRecall } from "../../memory/knowledge-recall";
 import { loadAgentMemory } from "../../memory/store";
 import { isPlayerControlled } from "../../persistence/actor-controls";
-import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../../persistence/plans";
+import {
+  insertTurnPlan,
+  readReadyTurnPlan,
+  removeTurnPlan,
+  type TurnPlanMeta,
+} from "../../persistence/plans";
 import { resolveRouteQuestion, routeWorldFromState } from "../../route-recall/build";
 import { describeRoute, describeRouteFailure } from "../../route-recall/describe";
 import type { RouteWorld } from "../../route-recall/types";
@@ -418,11 +423,17 @@ export async function runAgentTurn(
     meta: built.meta ?? {},
   });
   try {
+    const plan = await readReadyTurnPlan<ActorPlan>(db, {
+      gameId: built.gameId,
+      planId,
+      kind: "actor",
+      subjectId: built.subject.id,
+    });
     const applied = await applyActorPlan(
       db,
       built.gameId,
       built.subject.id,
-      built.plan,
+      plan,
       built.loopSuccess,
       {
         ...(options.onStep === undefined ? {} : { onStep: options.onStep }),

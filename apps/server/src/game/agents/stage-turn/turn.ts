@@ -9,7 +9,12 @@ import type { StageTurnResult, TurnStepReporter } from "../../kernel/game-state"
 import type { StagePlan } from "../../kernel/plan/stage";
 import { ensureStageOpeningBriefing } from "../../memory/stage-opening";
 import { loadAgentMemory } from "../../memory/store";
-import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../../persistence/plans";
+import {
+  insertTurnPlan,
+  readReadyTurnPlan,
+  removeTurnPlan,
+  type TurnPlanMeta,
+} from "../../persistence/plans";
 import { findStage } from "../../stage-state/locate";
 import { DEFAULT_STAGE_MAX_ITERATIONS } from "../loop-defaults";
 import { iterationProgress } from "../step-progress";
@@ -180,12 +185,18 @@ export async function runStageTurn(
     meta: built.meta ?? {},
   });
   try {
+    const plan = await readReadyTurnPlan<StagePlan>(db, {
+      gameId: built.gameId,
+      planId,
+      kind: "stage",
+      subjectId: built.subject.id,
+    });
     await options.onStep?.("applying");
     const applied = await applyStagePlan(
       db,
       built.gameId,
       built.subject.id,
-      built.plan,
+      plan,
       built.loopSuccess,
       built.trace,
       { consumePlanId: planId, tracePlan: false },
@@ -199,7 +210,7 @@ export async function runStageTurn(
     return {
       ...(await readTurnDelivery(db, built.gameId)),
       ok: applied.ok,
-      plan: built.plan,
+      plan,
       loopSuccess: built.loopSuccess,
       effects: applied.effects,
     };

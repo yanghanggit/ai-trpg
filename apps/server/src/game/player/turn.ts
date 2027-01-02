@@ -40,7 +40,12 @@ import type { ActorTurnResult, GameStateSlice } from "../kernel/game-state";
 import type { ActorPlan } from "../kernel/plan/actor";
 import type { StageState } from "../kernel/stage-state";
 import { isPlayerControlled } from "../persistence/actor-controls";
-import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../persistence/plans";
+import {
+  insertTurnPlan,
+  readReadyTurnPlan,
+  removeTurnPlan,
+  type TurnPlanMeta,
+} from "../persistence/plans";
 import { findStage } from "../stage-state/locate";
 import { auditPlannedDialogues } from "./audit";
 import {
@@ -494,7 +499,13 @@ export async function submitPlayerTurn(
     meta: built.meta,
   });
   try {
-    const result = await applyActorPlan(db, built.gameId, built.subject.id, built.plan, true, {
+    const plan = await readReadyTurnPlan<ActorPlan>(db, {
+      gameId: built.gameId,
+      planId,
+      kind: "actor",
+      subjectId: built.subject.id,
+    });
+    const result = await applyActorPlan(db, built.gameId, built.subject.id, plan, true, {
       ...(options.onStep === undefined ? {} : { onStep: options.onStep }),
       trace: built.trace,
       tracePlan: false,

@@ -9,7 +9,12 @@ import { parseStageSeq, stageSeqOf } from "../../kernel/addressing/refs";
 import type { TurnStepReporter, WorldTurnResult } from "../../kernel/game-state";
 import type { WorldAction, WorldPlan } from "../../kernel/plan/world";
 import { loadAgentMemory } from "../../memory/store";
-import { insertTurnPlan, removeTurnPlan, type TurnPlanMeta } from "../../persistence/plans";
+import {
+  insertTurnPlan,
+  readReadyTurnPlan,
+  removeTurnPlan,
+  type TurnPlanMeta,
+} from "../../persistence/plans";
 import { DEFAULT_WORLD_MAX_ITERATIONS } from "../loop-defaults";
 import { iterationProgress } from "../step-progress";
 import { runTurnLoop } from "../turn-loop/turn";
@@ -179,8 +184,14 @@ export async function runWorldTurn(
     meta: built.meta ?? {},
   });
   try {
+    const plan = await readReadyTurnPlan<WorldPlan>(db, {
+      gameId: built.gameId,
+      planId,
+      kind: "world",
+      subjectId: built.subject.id,
+    });
     await options.onStep?.("applying");
-    const ok = await applyWorldPlan(db, built.gameId, built.plan, built.loopSuccess, built.trace, {
+    const ok = await applyWorldPlan(db, built.gameId, plan, built.loopSuccess, built.trace, {
       consumePlanId: planId,
       tracePlan: false,
     });
@@ -193,7 +204,7 @@ export async function runWorldTurn(
     return {
       ...(await readTurnDelivery(db, built.gameId)),
       ok,
-      plan: built.plan,
+      plan,
       loopSuccess: built.loopSuccess,
     };
   } catch (error) {

@@ -123,6 +123,42 @@ export async function removeTurnPlan(
   return rows.length > 0;
 }
 
+/** 一份就绪计划的身份条件：读回与消费共用，两边不能各写一份。 */
+function readyPlanScope(input: {
+  gameId: string;
+  planId: string;
+  kind: TurnPlanKind;
+  subjectId: string;
+}) {
+  return and(
+    eq(turnPlans.id, input.planId),
+    eq(turnPlans.gameId, input.gameId),
+    eq(turnPlans.kind, input.kind),
+    eq(turnPlans.subjectId, input.subjectId),
+    eq(turnPlans.status, "ready"),
+  );
+}
+
+/**
+ * 读回一份就绪计划当落账输入：归属、主体、kind 与状态对不上就当作凭据不可用，
+ * 不退回调用方手里的副本。
+ */
+export async function readReadyTurnPlan<P extends TurnPlanPayload>(
+  db: PlanExecutor,
+  input: { gameId: string; planId: string; kind: TurnPlanKind; subjectId: string },
+): Promise<P> {
+  const rows = await db
+    .select({ plan: turnPlans.plan })
+    .from(turnPlans)
+    .where(readyPlanScope(input))
+    .limit(1);
+  const plan = rows[0]?.plan;
+  if (plan == null) {
+    throw new GameError("invalid_state", "计划已被消费或不存在");
+  }
+  return plan as P;
+}
+
 /**
  * 落账事务消费计划：必须是一份就绪、归属与主体都对得上的计划。
  *
@@ -134,15 +170,7 @@ export async function consumeTurnPlanInTx(
 ): Promise<void> {
   const rows = await tx
     .delete(turnPlans)
-    .where(
-      and(
-        eq(turnPlans.id, input.planId),
-        eq(turnPlans.gameId, input.gameId),
-        eq(turnPlans.kind, input.kind),
-        eq(turnPlans.subjectId, input.subjectId),
-        eq(turnPlans.status, "ready"),
-      ),
-    )
+    .where(readyPlanScope(input))
     .returning({ id: turnPlans.id });
   if (rows.length === 0) {
     throw new GameError("invalid_state", "计划已被消费或不存在");
