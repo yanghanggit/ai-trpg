@@ -1,5 +1,10 @@
+import {
+  compactFunctionSpec,
+  renderFunctionPrompts,
+  type WorldFunctions,
+  worldFunctionSpec,
+} from "../seeds/world-function-prompts";
 import { formatForm } from "../src/game/agents/appearance/form";
-import { FUNCTION_PROMPT_KEYS, type FunctionPromptKey } from "../src/game/kernel/world-function";
 import type { World } from "../src/game/world-definition/types";
 
 /**
@@ -10,43 +15,32 @@ import type { World } from "../src/game/world-definition/types";
 const TEST_WORLD_PREMISE = "这是一个用于验证服务层行为的封闭测试世界。";
 const TEST_GLOBAL_RULES = "角色只能沿舞台连接移动；行动结果由服务层结算。";
 
-const TEST_WORLD_FUNCTIONS: Record<FunctionPromptKey, string> = {
-  affixes: "词缀后果用灰烬、旧蜡与铜锈的语汇。",
-  recap: "用克制的第三人称过去时讲述。",
-  "compact.actor": "压缩时保住灰烬门廊与断钟中殿的原样，并记住角色自己的称呼。",
-  "compact.stage": "压缩时保住灰烬门廊与断钟中殿的原样。",
-  "compact.world": "压缩时保住灰烬门廊与断钟中殿的原样。",
-  dialogueAudit: "这个测试世界允许克制的暴力；现代器物按出界处理。",
-  statusEffectSettlement: "状态效果按规则文本判定去留。",
+const TEST_WORLD_FUNCTIONS: WorldFunctions = {
+  affixes: worldFunctionSpec("affixes", {
+    profile: "词缀后果用灰烬、旧蜡与铜锈的语汇。",
+  }),
+  recap: worldFunctionSpec("recap", {
+    profile: "用克制的第三人称过去时讲述。",
+  }),
+  compact: compactFunctionSpec({
+    owners: {
+      actor: { profile: "压缩时保住原文的专名与称谓，并记住角色自己的叫法。" },
+      stage: { profile: "压缩时保住原文的专名、地点与物件。" },
+      world: { profile: "压缩时保住原文的专名与事件。" },
+    },
+  }),
+  dialogueAudit: worldFunctionSpec("dialogueAudit", {
+    profile: "这个测试世界允许克制的暴力；现代器物按出界处理。",
+  }),
+  statusEffectSettlement: worldFunctionSpec("statusEffectSettlement", {
+    profile: "状态效果按规则文本判定去留。",
+  }),
 };
 
-/** 测试世界的职能宪法：与生产同构（身份 → 职责 → 世界前提 → 全局规则 → 口径），文本留给测试。 */
-function renderTestFunctionPrompts(): Record<FunctionPromptKey, string> {
-  const prompts = {} as Record<FunctionPromptKey, string>;
-  for (const key of FUNCTION_PROMPT_KEYS) {
-    const profile = TEST_WORLD_FUNCTIONS[key];
-    prompts[key] = `# ${key}
-
-你是这个世界的一项职能：${key}。
-
-## 职责
-
-测试职能。
-
-## 世界前提
-
-${TEST_WORLD_PREMISE}
-
-## 全局规则
-
-${TEST_GLOBAL_RULES}
-
-## 本职能
-
-${profile}`;
-  }
-  return prompts;
-}
+const TEST_WORLD_FUNCTION_PROMPTS = renderFunctionPrompts(TEST_WORLD_FUNCTIONS, {
+  worldPremise: TEST_WORLD_PREMISE,
+  globalRules: TEST_GLOBAL_RULES,
+});
 
 export const TEST_WORLD: World = {
   contentVersion: "test-world.v1",
@@ -55,7 +49,7 @@ export const TEST_WORLD: World = {
   profile: "一个封闭的测试世界：故事在门廊与中殿之间展开，没有别的出口。",
   worldPremise: TEST_WORLD_PREMISE,
   globalRules: TEST_GLOBAL_RULES,
-  functionPrompts: renderTestFunctionPrompts(),
+  functionPrompts: TEST_WORLD_FUNCTION_PROMPTS,
   stages: [
     {
       key: "gate",

@@ -22,7 +22,10 @@ export type WorldPremiseSource = {
  * 全局规则由引擎补齐，职能宪法由 `assembleWorld` 用同一来源渲染。
  */
 export type Script = Omit<World, "worldPremise" | "globalRules" | "functionPrompts"> & {
-  /** 按职能覆盖共享口径；省略项继续使用 `WORLD_FUNCTIONS`。 */
+  /**
+   * 按职能覆盖共享口径的扩展点：省略项继续使用 `WORLD_FUNCTIONS`。
+   * 内置剧本暂不覆盖，留作特殊题材单独设防时按条传入。
+   */
   functionSpecs?: Partial<WorldFunctions>;
 };
 

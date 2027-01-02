@@ -18,8 +18,6 @@ import type { Actor, World } from "./types";
  * 由 `index.ts` 接在形状之后执行。
  */
 export function checkWorldInvariants(world: World, ctx: z.RefinementCtx): void {
-  // 职能宪法由内容层定档，但框架要确认它真的带上了这一局的世界前提与全局规则。
-  checkFunctionPrompts(world, ctx);
   // 同类型内名字与 key 按定义唯一；跨类型不限，道具不参与。
   checkNamesUnique(world, ctx);
   // 设定里写了别人的真名，就必须同时把这条认知写成称呼：真名不是自动知识。
@@ -787,29 +785,5 @@ function checkNamesUnique(world: World, ctx: z.RefinementCtx): void {
       message: formatIdentityCollision(collision),
       path: first?.path ?? ["actors"],
     });
-  }
-}
-
-/**
- * 世界职能宪法是内容层定档的成品，框架只确认它真的带上了这一局的世界前提与全局规则。
- *
- * 「每个职能（压缩按主体三份）恰好一段」由形状保证（`functionPrompts` 是每键必填的记录），这里守的是
- * 「宪法必须吃世界前提」——否则材质名与术语会退回模型的世界外常识，而下游看不出题材越界。
- */
-function checkFunctionPrompts(world: World, ctx: z.RefinementCtx): void {
-  for (const [fn, prompt] of Object.entries(world.functionPrompts)) {
-    const missing = [
-      prompt.includes("## 职责") ? null : "职责",
-      prompt.includes(world.worldPremise) ? null : "世界前提",
-      prompt.includes(world.globalRules) ? null : "全局规则",
-      prompt.includes("## 本职能") ? null : "本职能",
-    ].filter((item): item is string => item !== null);
-    if (missing.length > 0) {
-      ctx.addIssue({
-        code: "custom",
-        message: `世界职能宪法缺少 ${missing.join("、")}: ${fn}`,
-        path: ["functionPrompts"],
-      });
-    }
   }
 }

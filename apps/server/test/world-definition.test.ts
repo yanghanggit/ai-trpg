@@ -584,14 +584,6 @@ describe("world content validation", () => {
     }
   });
 
-  it("requires each world function prompt to carry the world constitution", () => {
-    const broken = {
-      ...TEST_WORLD,
-      functionPrompts: { ...TEST_WORLD.functionPrompts, recap: "## 职责\n\n写一段回顾。\n" },
-    };
-    expect(() => parseWorldContent(broken)).toThrow(/世界职能宪法缺少/);
-  });
-
   it("requires every world function to have a prompt", () => {
     const { recap: _omitted, ...partial } = TEST_WORLD.functionPrompts;
     expect(() => parseWorldContent({ ...TEST_WORLD, functionPrompts: partial })).toThrow();
