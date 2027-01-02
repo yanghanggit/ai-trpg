@@ -37,7 +37,8 @@
     "rag:search": "tsx scripts/rag.ts search",
     "rag:smoke": "tsx scripts/rag-smoke.ts",
     "rag:eval": "tsx scripts/rag-eval.ts",
-    "jobs:prune": "tsx scripts/jobs-prune.ts"
+    "jobs:prune": "tsx scripts/jobs-prune.ts",
+    "plans:prune": "tsx scripts/plans-prune.ts"
   },
   "dependencies": {
     "@ai-trpg/embedding": "workspace:*",

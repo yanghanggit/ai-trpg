@@ -18,7 +18,7 @@ actor 长期 memory 是下一次 LLM request 的稳定上下文；`game_messages
 
 动作类别、同回合顺序与行动名额见[动作分类与回合内顺序](action-classes.md)，模型与玩家两路同一份。`whisper` 的目标按执行时所在舞台判在场、解析不到整份拒绝，隐匿只在第一个会暴露的动作前解除一次；玩家台词还要过审核，见[玩家对话审核](dialogue-audit.md)。
 
-长期 memory 只由引擎写入：system prompt、可选的 `openingBriefing`，之后是行动事实、观察、认知更新与检索记载。任务提示词与工具调用轨迹不进入长期 memory。每条事实由引擎盖上落账时的回合时刻，同一份记忆自带时间顺序；这个刻度不是墙钟时间。
+长期 memory 只由引擎写入：system prompt、可选的 `openingBriefing`，之后是行动事实、观察、认知更新与检索记载。任务提示词与工具调用轨迹不进入长期 memory。每条事实由引擎盖上写下那一刻的回合时刻，同一份记忆自带时间顺序；被拒的回合不推时刻，拒绝记忆沿用上一个刻度，同刻内按消息先后排；这个刻度不是墙钟时间。
 
 → 参见：[数据库](database.md)、[词缀](affixes.md)、[行动轮](round.md)
 
