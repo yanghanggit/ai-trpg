@@ -7,3 +7,4 @@
 | [伪装与变身](appearance-disguise.md)                 | 切换写外观、切回重推、身份事件     |
 | [立绘存储与访问](portrait-storage.md)                | A–F 六阶段、四个待定决策           |
 | [云服务器部署](cloud-deploy.md)                      | 公网对外的前置条件与上线步骤       |
+| [尸体掉落重写](corpse-drop.md)                       | 重写前待确认的决策与同步清单       |
