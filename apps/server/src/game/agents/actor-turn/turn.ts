@@ -12,7 +12,7 @@ import { createTurnTrace, type TraceContext, traceEvent } from "../../../var-fil
 import { actionClassOf, isDialogueKind } from "../../actions";
 import { ACTOR_ACTIONS } from "../../actions/registry";
 import { applyActorPlan, validateActorPlan } from "../../actor-plan";
-import { canonicalizeActorPlan } from "../../actor-plan/normalize";
+import { canonicalizeActorPlan, EMPTY_PLAN_NOTE } from "../../actor-plan/normalize";
 import { findActorByName } from "../../actor-state/locate";
 import { GameError } from "../../errors";
 import { getGameStateSlice, readTurnDelivery } from "../../game-state";
@@ -339,7 +339,7 @@ export async function buildAgentActorPlan(
       ? undefined
       : staged
         ? "本回合没有调用 finish_turn，暂存的行动与认知已作废，按 wait 兜底。"
-        : "本回合没有提交任何行动，已按 wait 兜底；原地观望请显式提交 wait。";
+        : EMPTY_PLAN_NOTE;
   const canonical = canonicalizeActorPlan(submitted, {
     loopSuccess: loop.success,
     ...(waitFallbackNote === undefined ? {} : { waitFallbackNote }),
